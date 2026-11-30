@@ -53,6 +53,13 @@ METRO = ("과천", "인천", "판교", "일산", "성남", "여의도", "부천"
 ODD = METRO + ("분당", "잠실", "강남", "송파", "김포", "파주", "군포", "남양주", "하남", "의왕",
                "안산", "시흥", "평촌", "킨텍스", "자택", "경산", "청주", "오창", "대덕", "유성")
 
+# 2026-11-30 승차권 대조(29행)에서 **맞다고 확인된** 교통비 — 다시 확인할 가치가 낮다.
+#  docs/decisions/004 의 '확인된 것' 표가 근거다.
+VERIFIED = {87000, 49600, 43500, 86200, 43100, 84800, 86900, 121200, 60900}
+# 같은 대조에서 **틀린 것으로 드러난** 교통비 — 이미 고칠 대상이라 다시 확인할 필요가 없다.
+#  43,000·43,300 은 두 구간 편도(유형 A) · 34,700 은 출발지 오기(유형 C).
+KNOWN_WRONG = {43000, 43300, 34700}
+
 
 # ───────────────────────── 공통 ─────────────────────────
 def load_rail(xls):
@@ -273,7 +280,58 @@ def cmd_sample(a, rows, eng):
             used.add(i)
             picked.append((i, why, check))
 
-    if a.odd:
+    #  같은 케이스 안에서는 **첨부가 있는 2026년 행**을 고른다 — 사용자가 출장 시스템에서 찾기 편하다(2026-11-30 요청).
+    #   2026년만 보고 고르면 첨부 없는 행이 뽑혀(첨부율이 해마다 다르다) 오히려 찾기 어려워진다 —
+    #   그래서 첨부 유무를 먼저, 2026년을 다음으로 본다.
+    def pick_row(pool):
+        return sorted(pool, key=lambda i: (not rows[i]["att"], rows[i]["year"] != "2026",
+                                           -int(rows[i]["year"] or 0), rows[i]["date"]))[0]
+
+    if a.best:
+        #  '가치' 를 두 가지로 본다 (2026-11-30 사용자 요청: 제일 가치 높은 것만 30개):
+        #   ① 커버리지 — 케이스 하나를 확인하면 그 케이스의 모든 행에서 엔진 규칙이 확인된다. 건수가 클수록 가치가 크다
+        #   ② 위험 — 같은 케이스에 섞여 든 '다른 역'(판교·과천·자택·경산 등)은 거리가 달라질 수 있다. 틀릴 확률이 높다
+        #  이미 승차권으로 확인된 교통비(VERIFIED)와 이미 틀린 걸 아는 교통비(KNOWN_WRONG)는 **뺀다** — 재확인 가치가 없다.
+        #  둘을 순위로 섞지 않고 20 + 10 으로 나눈다. 건수 규모가 10배 이상 달라(케이스 수백 ~ 어긋난 조합 수십)
+        #  한 줄로 순위를 매기면 어긋난 장소가 하나도 안 들어온다.
+        n_case = round(a.n * 2 / 3)
+        cases = defaultdict(list)
+        for i in A:
+            if rows[i]["fare"] in VERIFIED or rows[i]["fare"] in KNOWN_WRONG:
+                continue
+            cases[base[i]["basis"]].append(i)
+        order = sorted(cases, key=lambda k: -len(cases[k]))
+        cov = 0
+        for k in order[:n_case]:
+            pool = cases[k]
+            i = pick_row(pool)
+            used.add(i)
+            picked.append((i, f"① 커버리지 — 이 케이스의 A 행 {len(pool):,}개를 대표", "산정 결과가 승차권과 맞는지"))
+            cov += len(pool)
+
+        big = {k for k, _ in Counter(base[i]["basis"] for i in A).most_common(a.cases_top)}
+        groups = defaultdict(list)
+        for i in A:
+            if i in used or base[i]["basis"] not in big:
+                continue
+            r = rows[i]
+            if not any(k in t for t in (r["origin"], r["via"], r["dest"]) if t for k in ODD):
+                continue
+            groups[(base[i]["basis"], r["origin"], r["via"], r["dest"])].append(i)
+        cov2 = 0
+        for k in sorted(groups, key=lambda k: -len(groups[k]))[:a.n - len(picked)]:
+            pool = groups[k]
+            i = pick_row(pool)
+            used.add(i)
+            picked.append((i, f"② 위험 — 상위 케이스에 섞여 든 다른 역 (같은 조합 {len(pool):,}행)",
+                           "실제 타고 내린 역이 어디인가 (거리가 달라질 수 있다)"))
+            cov2 += len(pool)
+        y26 = sum(1 for i, _, _ in picked if rows[i]["year"] == "2026")
+        print(f"\n가치 높은 {len(picked)}행을 추렸다 (이미 확인된 교통비 {len(VERIFIED)}가지와 이미 틀린 {len(KNOWN_WRONG)}가지는 제외).")
+        print(f"  ① 커버리지 {n_case}개 케이스 → A 행 {cov:,}개 ({cov / len(A) * 100:.1f}%) 에서 엔진 규칙이 확인된다")
+        print(f"  ② 위험 {len(picked) - n_case}개 조합 → 상위 케이스에 섞여 든 다른 역 {cov2:,}행")
+        print(f"  2026년 행 {y26}/{len(picked)} — 같은 케이스에서는 2026년 건을 골랐다")
+    elif a.odd:
         #  --cases 로 케이스를 확인하면 '엔진이 이 금액을 이렇게 해석하는 것이 타당한가' 가 확인된다.
         #   남는 구멍은 **같은 케이스 안에서 장소 원문이 그 구간과 어긋나는 행**이다 (2026-11-30 사용자 지적):
         #   목적지가 '판교'·'과천'·'일산' 이면 키워드 규칙이 서울로 묶지만 실제 하차역은 서울역이 아닐 수 있고,
@@ -400,6 +458,8 @@ def main():
                    help="서로 다른 '케이스'(판정 근거)끼리 무작위로 뽑는다 — 같은 금액이 여러 번 나오지 않게")
     s.add_argument("--cases", action="store_true",
                    help="건수 많은 케이스부터 한 행씩 뽑는다 — 적은 수로 많은 행을 덮는다(확정 비율 검증용)")
+    s.add_argument("--best", action="store_true",
+                   help="가치 높은 것만 추려 뽑는다 — 이미 확인된 케이스를 빼고 '커버리지 큰 케이스'와 '어긋난 장소'를 섞는다")
     s.add_argument("--odd", action="store_true",
                    help="상위 케이스 안에서 장소 원문이 그 구간과 어긋날 수 있는 행 (판교·과천·자택·경산 등) — --cases 의 보완")
     s.add_argument("--cases-top", type=int, default=30, help="--odd 가 들여다볼 상위 케이스 수 (기본 30)")
