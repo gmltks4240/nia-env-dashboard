@@ -20,6 +20,11 @@ VERSION = "2026-11-13"
 # 판정기준표의 '대표 경로'에 나오는 역·권역 → 도시 (js/trip-engine.js 의 TRIP_STN_CITY 와 같은 기준)
 LABEL_CITY = {"동대구": "대구", "서대구": "대구", "대구권": "대구", "서울": "서울", "용산": "서울", "광명": "서울", "수서": "서울", "오송": "세종"}
 
+# 수서(SRT) 역간 영업거리 — (주)에스알 '경부선 영업거리' (공공데이터포털 15040194, 2021년 1분기 기준).
+#  js/trip-engine.js 의 TRIP_SUSEO_KM 과 같은 값이어야 한다. 2026-11-30 이 표를 받기 전에는 SRT 행의
+#  거리를 출처가 없어 전부 '추정' 으로 적었고, 그 때문에 수서 구간이 A 조건 ④(공식 거리)에서 탈락했다.
+SUSEO_KM = {32.4, 53.4, 78.5, 107.2, 142.3, 216.1, 269.2, 318.2, 348.2, 399.9}
+
 
 def label_cities(label):
     """'동대구→오송→서울' → ['대구', '서울'] (처음과 끝)"""
@@ -36,9 +41,9 @@ def main(src, out):
     for label, train, fare, count, km, *_ in rows("출장운임_판정기준"):
         km_q = "공식"
         if km is None:
-            km, km_q = 269.2, "추정"
-        if train == "SRT":
-            km_q = "추정"
+            km, km_q = 269.2, "공식"   # 수서–동대구 (SR 공식 영업거리)
+        if train == "SRT" and km not in SUSEO_KM:
+            km_q = "추정"              # SR 공식표에 없는 거리만 추정 (2026-11-30 이전에는 SRT 전부 추정이었다)
         judgment.append(dict(fare=fare, train=train, legs=1 if "편도 1회" in count else 2,
                              km=km, kmQ=km_q, label=label, cities=label_cities(label)))
 

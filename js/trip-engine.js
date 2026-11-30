@@ -15,6 +15,12 @@
   // 강릉선 역 — 서울역 기점 영업거리(km). 국토교통부고시 제2017-428호 철도거리표(위키백과 '강릉선 KTX' 역 목록에서 옮김) ·
   //  코레일 운영노선 '원주~강릉 120.7km'(2026-09-01 기준)와 대조함. 기준표(@trip-ref)의 거리표에는 강릉선 역이 없어 여기에 둠
   const TRIP_GANG_KM = { 강릉: 223.2, 진부: 182.9, 평창: 166.6, 둔내: 146.6, 횡성: 126.0 };
+  // 수서(SRT) 역간 영업거리 — (주)에스알 '경부선 영업거리' (공공데이터포털 식별자 15040194, 2021년 1분기 기준).
+  //  기준표(@trip-ref)의 거리표는 한국철도공사 자료라 수서가 없어 2026-11-30 까지 '서울까지 거리 − 17.5km' 로 추정했다.
+  //  공식 표를 받아 대조하니 거리표에 있는 7개 역(천안아산·오송·대전·김천구미·동대구·울산·부산)이 소수점까지 전부 같았다.
+  //  즉 거리가 틀린 게 아니라 '추정' 표시 때문에 A 조건 ④(공식 거리)에서 탈락하던 것이다 — docs/decisions/005
+  const TRIP_SUSEO_KM = { 동탄: 32.4, 지제: 53.4, 천안아산: 78.5, 오송: 107.2, 대전: 142.3,
+    김천구미: 216.1, 동대구: 269.2, 신경주: 318.2, 울산: 348.2, 부산: 399.9 };
   const TRIP_GANG_FARE = 27600;              // 서울–강릉 KTX 일반실 편도 — 편도·왕복을 가르는 데만 씀(역별 운임은 거리에 비례한다고 봄)
   const TRIP_STN_CITY = { 서울: '서울', 용산: '서울', 광명: '서울', 수서: '서울', 영등포: '서울', 동대구: '대구', 서대구: '대구', 오송: '세종' };
   // 같은 도시의 '부역' — 금액이 여러 역과 맞을 때는 대표역(서울·동대구)을 먼저 본다
@@ -53,14 +59,16 @@
   function tripBuildRef(REF, FARE) {
     const DT = new Map(REF.dist.map(([a, b, km]) => [tripPairKey(a, b), km]));
     const official = (a, b) => DT.get(tripPairKey(a, b));
-    // 역간 거리: 공식 거리표 → 수서·서대구는 참고값으로 추정
+    // 역간 거리: 공식 거리표 → 수서는 SR 공식표(TRIP_SUSEO_KM) → 서대구는 참고값으로 추정
     const dist = (a, b) => {
       if (a === b) return null;
       const d = official(a, b);
       if (d != null) return { km: d, q: '공식' };
       if (a === '수서' || b === '수서') {
         const o = a === '수서' ? b : a;
-        let v = o === '서대구' ? 261.8 : o === '동대구' ? 269.2 : official(o, '서울') != null ? official(o, '서울') - 17.5 : null;
+        if (TRIP_SUSEO_KM[o]) return { km: TRIP_SUSEO_KM[o], q: '공식' };   // SR 공식 영업거리 (2026-11-30)
+        //  공식표에 없는 역(서대구 등)은 참고값으로 추정 — 서대구는 SRT 경부선 역이 아니다
+        let v = o === '서대구' ? 261.8 : official(o, '서울') != null ? official(o, '서울') - 17.5 : null;
         if (v && v > 0) return { km: tripR1(v), q: '추정' };
         if (o !== '서대구') return null;
       }
@@ -121,7 +129,7 @@
       // 옛 기준표의 SRT 표에 섞여 있는 서울·광명 착발 행은 통합 뒤 운임이라 통합 전 기간에는 쓰지 않음(SRT는 2026-08 까지 수서에서만 다님)
       REF.fares.filter(f => f.train !== 'KTX' && ![f.a, f.b].some(x => x === '서울' || x === '광명')).forEach(f => add(f.a, f.b, f.fare, f.train, false, 'stops'));
       // 판정기준표의 편도 운임은 '두 구간 합' 계산의 재료로도 씀 (예: 80,400 = 43,500 + 36,900)
-      [36900, 37000, 37100, 37200, 37300].forEach(f => segs.push({ a: '동대구', b: '수서', fare: f, train: 'SRT', cls: '일반', km: 269.2, q: '추정', dk: 0, note: '', main: true, seat: '' }));
+      [36900, 37000, 37100, 37200, 37300].forEach(f => segs.push({ a: '동대구', b: '수서', fare: f, train: 'SRT', cls: '일반', km: TRIP_SUSEO_KM.동대구, q: '공식', dk: 0, note: '', main: true, seat: '' }));
       add('동대구', '서울', 43300, 'KTX(오송 환승)', true, 'nonstop');   // 판정기준표의 오송 환승 운임 — 특실·할증도 같이 만든다
     }
     const one = new Map(), two = new Map(), byCity = new Map(), push = (m, k, v) => { const l = m.get(k); l ? l.push(v) : m.set(k, [v]); };
@@ -141,7 +149,12 @@
         if (!seen.has(sig)) { seen.add(sig); push(two, sum, [L[i], L[j]]); }
       }
     });
-    const J = new Map(legacy ? REF.judgment.map(j => [j.fare, j]) : []);
+    //  판정기준표의 거리 품질 보정 — 생성기(build_trip_ref.py)는 SRT 행의 거리를 출처가 없어 전부 '추정' 으로 적었다.
+    //   2026-11-30 SR 공식 영업거리표가 들어왔으므로, 그 표에 있는 거리와 같은 값은 '공식' 으로 본다.
+    //   생성기도 같이 고쳤으니 기준표를 다시 만들면 이 보정은 아무것도 바꾸지 않는다(그때까지의 다리).
+    const suseoKm = new Set(Object.values(TRIP_SUSEO_KM));
+    const J = new Map(legacy ? REF.judgment.map(j => [j.fare,
+      j.kmQ !== '공식' && j.train === 'SRT' && suseoKm.has(j.km) ? { ...j, kmQ: '공식' } : j]) : []);
     return { one, two, byCity, J, pairs: new Map(), factors: REF.factors, version: REF.version, gang: FARE ? FARE.gangneung : null };
     };
     const ref = build(FARE ? FARE.periods[0].rows : null, true);

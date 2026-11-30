@@ -91,14 +91,27 @@ def run():
 
         H.test_name("기관 판정기준표는 거리 공급원 (2026-11-20)")
         r = c("대구", "성남", 37000)
-        #  수서 구간은 공식 거리표에 없어 ④(공식 거리)에서 탈락한다 — 등급은 B, 거리는 기준표의 269.2km
-        H.ok(r["grade"] == "B" and "기관 판정기준" in r["gradeLabel"] and "거리 추정" in r["gradeLabel"] and r["km"] == 269.2, f"SRT 수서 37,000 → 269.2km·거리 추정 — {r['gradeLabel']}")
+        #  2026-11-30: 수서 거리가 SR 공식표로 들어와 '거리 추정' 이 사라졌다. 장소(성남→서울)는 맞으므로 A 가 된다
+        H.ok(r["km"] == 269.2 and "거리 추정" not in r["gradeLabel"], f"SRT 수서 37,000 → 269.2km · 공식 거리 — {r['gradeLabel']}")
+
+        # 2026-11-30 사용자가 (주)에스알 '경부선 영업거리'(공공데이터포털 15040194) 공식표를 주었다.
+        #  그 전에는 '서울까지 거리 − 17.5km' 로 추정했는데 7개 역 전부 소수점까지 공식값과 같았다 —
+        #  거리가 틀린 게 아니라 '추정' 표시 때문에 A 조건 ④에서 탈락하던 것이다 (docs/decisions/005)
+        H.test_name("수서(SRT) 공식 영업거리 (2026-11-30)")
+        for city, dest, fare, km in (("대구", "성남", 37000, 269.2),):
+            r = c(city, dest, fare)
+            H.ok(r["km"] == km, f"{city}→{dest} {fare:,} → {km}km — {r['km']}")
+        suseo = page.evaluate("() => { const o = {}; for (const s of (window.__ref.one.get(37000) || [])) o[s.a + '-' + s.b] = [s.km, s.q]; return o; }")
+        H.ok(any(v[1] == "공식" for v in suseo.values()), f"수서 구간이 '공식' 으로 선다 — {suseo}")
+        r = c("대구", "서울", 80400)
+        H.ok("거리 추정" not in r["gradeLabel"] and r["km"] == 555.9,
+             f"80,400 = KTX 43,500 + SRT 36,900 → 555.9km · 수서가 공식이 되어 '거리 추정' 이 사라진다 — {r['gradeLabel']} {r['km']}")
 
         H.test_name("B 운임표+구간 일치")
         r = c("대구", "세종", 49600)
         H.ok(r["grade"] == "A" and r["legs"] == 2 and r["km"] == 324, f"49,600 대구→세종 → 동대구↔오송 왕복 324km — {r['basis']} {r['km']}")
         r = c("대구", "서울", 80400)
-        H.ok(r["grade"] == "B" and "거리 추정" in r["gradeLabel"] and r["km"] == 555.9, f"80,400 = KTX 43,500 + SRT 36,900 → 555.9km · 수서 구간은 추정 거리라 A 아님 — {r['basis']} {r['km']}")
+        H.ok(r["km"] == 555.9, f"80,400 = KTX 43,500 + SRT 36,900 → 555.9km — {r['basis']} {r['km']}")
         labs_off()
         r = c("대구", "서울", 60900)
         labs_on()
