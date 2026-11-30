@@ -267,7 +267,24 @@ def cmd_sample(a, rows, eng):
             used.add(i)
             picked.append((i, why, check))
 
-    if a.random:
+    if a.distinct:
+        #  '케이스' = 판정 근거(구간·좌석·횟수·할인이 다 들어간 설명). 같은 케이스는 한 행만 뽑는다.
+        #   같은 금액이 30행 중 5행씩 차지하는 것을 막아, 한 번에 여러 종류를 확인할 수 있다.
+        cases = defaultdict(list)
+        for i in A:
+            cases[base[i]["basis"]].append(i)
+        keys = list(cases)
+        rnd.shuffle(keys)
+        covered = 0
+        for k in keys[:a.n]:
+            pool = cases[k]
+            i = rnd.choice(pool)
+            used.add(i)
+            picked.append((i, f"케이스 — 이 설명의 A 행 {len(pool):,}개를 대표", "산정 결과가 승차권과 맞는지"))
+            covered += len(pool)
+        print(f"\nA 의 서로 다른 케이스(판정 근거) {len(keys):,}가지 중 {min(a.n, len(keys))}가지를 무작위로 뽑았다.")
+        print(f"뽑힌 케이스가 대표하는 A 행: {covered:,} / {len(A):,} ({covered / len(A) * 100:.1f}%)")
+    elif a.random:
         take(a.n, "무작위", "산정 결과가 승차권과 맞는지", list(A))
     else:
         fare_of = lambda f: [i for i in A if abs(rows[i]["fare"] - f) < 1]
@@ -303,7 +320,11 @@ def cmd_sample(a, rows, eng):
     print(f"\nA {len(A):,}행에서 {len(picked)}행 뽑음 → {a.out}  (원본 장소명·첨부 ID 포함 · 커밋하지 말 것)")
     for why, n in Counter(w for _, w, _ in picked).items():
         print(f"  {n:>2}행  {why}")
-    if not a.random:
+    if a.distinct:
+        print("\n케이스마다 한 행씩 뽑았으므로 '케이스 몇 가지가 맞았나' 는 셀 수 있지만 **행 기준 오류율은 아니다**.")
+        print("케이스는 대부분 건수가 적어(440가지 중 상위 몇 개에 행이 몰려 있다) 뽑힌 케이스가 덮는 행이 작다.")
+        print("행 기준 비율이 필요하면 --random 을 쓴다 — 30행에서 0건 틀리면 오류율 9.5% 이하(95% 신뢰).")
+    elif not a.random:
         print("\n층을 일부러 치우치게 뽑았으므로 오류율 계산에 쓰면 안 된다(오류 '유형'을 찾는 표본이다).")
         print("비율이 필요하면 --random 으로 무작위 표본을 따로 뽑는다 — 30행에서 0건 틀리면 오류율 9.5% 이하(95% 신뢰).")
 
@@ -330,6 +351,8 @@ def main():
     s.add_argument("--n", type=int, default=30)
     s.add_argument("--seed", type=int, default=1)
     s.add_argument("--random", action="store_true", help="층화 대신 무작위로 뽑는다 (오류율 측정용)")
+    s.add_argument("--distinct", action="store_true",
+                   help="서로 다른 '케이스'(판정 근거)끼리 무작위로 뽑는다 — 같은 금액이 여러 번 나오지 않게")
 
     a = ap.parse_args()
     import json
