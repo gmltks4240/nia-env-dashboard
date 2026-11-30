@@ -118,7 +118,7 @@ def run():
         p.select_option("#trip-review select", "대구")
         p.wait_for_timeout(400)
         c = cells(p)
-        ok(c[3] == "50.0%" and c[4] == "25.0%" and c[5] == "0.0%", f"지점을 고르면 C → A 로 다시 계산 (운임표 그대로 · 장소 일치) — A {c[3]} B {c[4]} C {c[5]}")
+        ok(c[5] == "0.0%" and c[4] == "50.0%", f"지점을 고르면 C 가 사라진다 — 43,100 은 편도라 B·횟수 확인 필요 (2026-11-30) — A {c[3]} B {c[4]} C {c[5]}")
         w = [x for x in mock.writes if x[1] == "trip_places"]
         ok(len(w) == 1 and w[0][2][0]["raw"] == "비상임감사집무실" and w[0][2][0]["points"] == ["대구"] and w[0][2][0]["source"] == "human",
            f"장소 사전에 '사람 확정'으로 저장 — {w[:1]}")
@@ -187,7 +187,7 @@ def run():
         br, ctx, p, errs3 = open_page(pw, mock, init_script=INIT)
         upload(p, FILE)
         c = cells(p)
-        ok(c[3] == "50.0%" and c[4] == "25.0%" and c[5] == "0.0%", f"사전이 분류하면 C → A — A {c[3]} B {c[4]} C {c[5]}")
+        ok(c[5] == "0.0%" and c[4] == "50.0%", f"사전이 분류하면 C 가 사라진다 — 43,100 은 편도라 B·횟수 확인 필요 (2026-11-30) — A {c[3]} B {c[4]} C {c[5]}")
         ok(review(p) == [], "확인 필요 없음")
         rv = review(p, "ai")
         ok(len(rv) == 1 and rv[0][2:6] == ["대구", "AI", "높음", "NIA 본원"], f"사전의 AI 분류는 출처·확신·이유가 보임 — {rv}")

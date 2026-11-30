@@ -268,11 +268,19 @@
       //      왕복 1회(편도 운임 × 2)는 산술이라 가정으로 보지 않고, 왕복 n회(n ≥ 2)는 가정으로 본다(아래 왕복 횟수 판정에서 B 로 내린다)
       //   ④ 거리: 공식 거리표에 있는 구간이다 — 추정 거리(수서·서대구·강릉선)는 탈락
       let seenKey = '';
+      //  편도 하나 때문에만 A 에서 떨어졌는가 — 그러면 '횟수 확인 필요' 를 붙여 왜 떨어졌는지 보이게 한다
+      let oneWayCheck = false;
       const aLabel = (() => {
         if (!(O.length && D.length && top === 2)) return '';          // ① 구간
         if (c.x14) return '';                                          // ② 금액 — 0원 '제외' 행은 x14 키가 없으므로 참거짓으로 본다
         const same = mm.every(x => x.legs === c.legs && Math.abs(x.km - c.km) <= TRIP_A_KM_TOL * Math.max(x.km, c.km));
         if (!same) return '';                                          // ③ 횟수
+        //  ③ 계속 — 편도는 A 가 될 수 없다 (2026-11-30 사용자 확인):
+        //   "왕복 출장인데 교통비를 편도만 적는 경우도 흔하다". 승차권 대조에서 편도 6행 중 2행이 실제 왕복이었다.
+        //   그러면 편도 운임 금액은 '편도' 와 '왕복인데 절반만 기록' 두 가지를 뜻하고, 거리가 2배 달라진다.
+        //   거리는 그대로 두고(운임이 횟수의 주 증거 — 설계서 §3.5) 등급만 내려 '횟수 확인 필요' 를 붙인다.
+        //   사용자 확인 라벨(위쪽에서 먼저 반환)은 승차권으로 확인된 설명이라 편도여도 A 로 남는다.
+        if (c.legs === 1) { oneWayCheck = true; return ''; }           // docs/decisions/006-편도는-A-가-아니다.md
         if (c.q !== '공식') return '';                                  // ④ 거리
         //  seenKey 는 등급에 쓰지 않는다 — 생성 도구(tools/build_trip_seen.py)가 파생 금액의 반복 횟수를 세어 라벨 우선순위를 매기는 열쇠다(설계서 §10)
         const der = !c.seats.length && c.dk > 0;
@@ -282,9 +290,11 @@
       })();
       const keep = r => { if (seenKey) r.seenKey = seenKey; r.pair = tripPairKey(c.c1, c.c2); return r; };   // seenKey: 생성 도구(tools/build_trip_seen.py)가 반복 횟수를 세는 열쇠
       if (aLabel) return keep(out('A', aLabel, c.legs, c.km, c.basis, c.x14));
-      if (j) return jOut();   // A 가 아니면 기준표 거리가 운임 역산보다 강한 근거다
-      if (top === 2) return keep(out('B', 'B 운임표+구간 일치' + tag, c.legs, c.km, c.basis, c.x14));
-      if (!od.length && spread <= 0.05) return out('C', 'C 운임표만 일치' + tag, c.legs, c.km, c.basis, c.x14);
+      //  편도만 걸린 행은 '횟수 확인 필요' 를 달고 check 를 세워, 화면·CSV 에서 왜 추정인지 보이게 한다
+      const ck = (r) => { if (!oneWayCheck) return r; r.gradeLabel += ' · 횟수 확인 필요'; r.check = true; return r; };
+      if (j) return ck(jOut());   // A 가 아니면 기준표 거리가 운임 역산보다 강한 근거다
+      if (top === 2) return ck(keep(out('B', 'B 운임표+구간 일치' + tag, c.legs, c.km, c.basis, c.x14)));
+      if (!od.length && spread <= 0.05) return ck(out('C', 'C 운임표만 일치' + tag, c.legs, c.km, c.basis, c.x14));
     }
     if (j) return jOut();   // 후보가 아예 없을 때도 기준표 거리를 쓴다
     // 운임 불일치 — 출발·목적 도시의 구간 거리를 쓰고, 기준 편도 운임의 1.5배 미만이면 편도
