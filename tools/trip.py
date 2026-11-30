@@ -267,23 +267,34 @@ def cmd_sample(a, rows, eng):
             used.add(i)
             picked.append((i, why, check))
 
-    if a.distinct:
-        #  '케이스' = 판정 근거(구간·좌석·횟수·할인이 다 들어간 설명). 같은 케이스는 한 행만 뽑는다.
-        #   같은 금액이 30행 중 5행씩 차지하는 것을 막아, 한 번에 여러 종류를 확인할 수 있다.
+    if a.distinct or a.cases:
+        #  '케이스' = 판정 근거(구간·좌석·횟수·할인이 다 들어간 설명).
+        #   엔진은 결정적이라 **같은 케이스는 같은 거리·같은 등급**이 된다. 그래서 케이스 하나를 확인하면
+        #   그 케이스의 모든 행에 대해 '엔진 규칙이 맞는가' 가 확인된다 (2026-11-30 사용자 지적).
+        #   --cases 는 건수 많은 케이스부터 뽑아 적은 수로 많은 행을 덮는다. --distinct 는 무작위로 뽑아
+        #   흔치 않은 계산 방식까지 넓게 본다.
+        #   한계: 케이스로 확인되는 것은 **엔진 규칙**이다. 기록 자체의 문제(왕복인데 편도만 적음,
+        #   출발지 오기)는 같은 케이스 안에서도 행마다 달라 이 표본으로는 잡히지 않는다 —
+        #   그 부분은 산정 경계(docs/decisions/007)로 다루거나 --random 표본이 필요하다.
         cases = defaultdict(list)
         for i in A:
             cases[base[i]["basis"]].append(i)
-        keys = list(cases)
-        rnd.shuffle(keys)
+        keys = sorted(cases, key=lambda k: -len(cases[k])) if a.cases else list(cases)
+        if not a.cases:
+            rnd.shuffle(keys)
         covered = 0
         for k in keys[:a.n]:
             pool = cases[k]
-            i = rnd.choice(pool)
+            i = pool[0] if a.cases else rnd.choice(pool)
             used.add(i)
             picked.append((i, f"케이스 — 이 설명의 A 행 {len(pool):,}개를 대표", "산정 결과가 승차권과 맞는지"))
             covered += len(pool)
-        print(f"\nA 의 서로 다른 케이스(판정 근거) {len(keys):,}가지 중 {min(a.n, len(keys))}가지를 무작위로 뽑았다.")
-        print(f"뽑힌 케이스가 대표하는 A 행: {covered:,} / {len(A):,} ({covered / len(A) * 100:.1f}%)")
+        how = "건수 많은 순으로" if a.cases else "무작위로"
+        print(f"\nA 의 케이스(판정 근거) {len(keys):,}가지 중 {min(a.n, len(keys))}가지를 {how} 뽑았다.")
+        print(f"뽑힌 케이스가 대표하는 A 행: {covered:,} / {len(A):,} (**{covered / len(A) * 100:.1f}%**)")
+        print("엔진은 결정적이라 같은 케이스는 같은 거리·등급이 된다 — 한 행을 확인하면 그 케이스 전체의")
+        print("'엔진 규칙이 맞는가' 가 확인된다. 다만 기록 자체의 문제(왕복인데 편도만 적음 등)는")
+        print("같은 케이스 안에서도 행마다 달라 이 표본으로는 잡히지 않는다.")
     elif a.random:
         take(a.n, "무작위", "산정 결과가 승차권과 맞는지", list(A))
     else:
@@ -353,6 +364,8 @@ def main():
     s.add_argument("--random", action="store_true", help="층화 대신 무작위로 뽑는다 (오류율 측정용)")
     s.add_argument("--distinct", action="store_true",
                    help="서로 다른 '케이스'(판정 근거)끼리 무작위로 뽑는다 — 같은 금액이 여러 번 나오지 않게")
+    s.add_argument("--cases", action="store_true",
+                   help="건수 많은 케이스부터 한 행씩 뽑는다 — 적은 수로 많은 행을 덮는다(확정 비율 검증용)")
 
     a = ap.parse_args()
     import json
