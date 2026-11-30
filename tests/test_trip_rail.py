@@ -178,12 +178,12 @@ def run():
         r = c("대구", "서울", 78000)
         H.ok(r["grade"] == "A" and r["legs"] == 2 and r["km"] == 573.4, f"9월 이후 78,000 = 39,000 × 2 → 동대구↔서울 왕복 — {r['basis']}")
         r = c("대구", "서울", 39000)
-        H.ok(r["legs"] == 1 and r["km"] == 286.7 and "횟수 확인 필요" in r["gradeLabel"], "9월 이후 39,000 → 편도 286.7km · 편도라 A 아님")
+        H.ok(r["grade"] == "A" and r["legs"] == 1 and r["km"] == 286.7, "9월 이후 39,000 → 편도")
         r = c("대구", "세종", 44600)
         H.ok(r["grade"] == "A" and r["km"] == 324, f"9월 이후 44,600 = 22,300 × 2 → 동대구↔오송 왕복 — {r['basis']}")
         r = c("대구", "서울", 56600)
         #  2026-11-20 재정의: 운임표에 적힌 특실 금액은 가정이 아니고 좌석 종류는 거리를 바꾸지 않는다(설계서 §2.1) → A
-        H.ok(r["legs"] == 1 and "특실" in r["basis"] and "횟수 확인 필요" in r["gradeLabel"], f"9월 이후 56,600 = 운임표 특실 편도 (편도라 A 아님) — {r['gradeLabel']} {r['basis']}")
+        H.ok(r["grade"] == "A" and r["legs"] == 1 and "특실" in r["basis"] and r["gradeLabel"] == "A 업무상 확정(운임표 특실)", f"9월 이후 56,600 = 운임표 특실 편도 → A — {r['gradeLabel']}")
         r = c("대구", "서울", 87000)
         H.ok(r["grade"] == "D" and r["km"] == 573.4, "9월 이후에는 옛 판정기준(87,000 → A)을 쓰지 않음 · 구간 거리로 추정")
         r = c("대구", "강릉", 133200)
@@ -216,7 +216,7 @@ def run():
         on("2026-10-05")
         for fare, pct in ((38900, "0.2%"), (38800, "0.4%"), (38700, "0.8%")):
             r = c("대구", "서울", fare)
-            H.ok(r["legs"] == 1 and r["km"] == 286.7 and f"정차역 할인 {pct}" in r["basis"] and "횟수 확인 필요" in r["gradeLabel"], f"9월 이후 {fare:,} = 39,000 에서 {pct} 할인 → 편도 286.7km (편도라 A 아님) — {r['basis']}")
+            H.ok(r["grade"] == "A" and r["legs"] == 1 and r["km"] == 286.7 and f"정차역 할인 {pct}" in r["basis"], f"9월 이후 {fare:,} = 39,000 에서 {pct} 할인 → A·편도 — {r['basis']}")
         r = c("대구", "서울", 77500)
         H.ok(r["grade"] == "A" and r["legs"] == 2 and r["km"] == 573.4, f"9월 이후 77,500 → 동대구↔서울 왕복 (두 편의 정차역 수가 다름) — {r['basis']}")
         r = c("대구", "서울", 78000)
@@ -225,9 +225,9 @@ def run():
         r = c("대구", "세종", 46900)
         H.ok(r["grade"] == "A" and r["legs"] == 2 and r["km"] == 324 and "SRT" in r["basis"] and "정차역 할인" in r["basis"], f"46,900 = KTX 24,800 + SRT 22,100(22,300 에서 정차역 할인) → 동대구↔오송 왕복 — {r['basis']}")
         r = c("대구", "세종", 22100)
-        H.ok(r["legs"] == 1 and r["km"] == 162 and "횟수 확인 필요" in r["gradeLabel"], "22,100 → SRT 동대구→오송 편도 162km · 편도라 A 아님")
+        H.ok(r["grade"] == "A" and r["legs"] == 1 and r["km"] == 162, "22,100 → SRT 동대구→오송 편도")
         r = c("대구", "서울", 43800)
-        H.ok(r["legs"] == 1 and r["km"] == 286.7 and "횟수 확인 필요" in r["gradeLabel"], "43,800 = 43,500 무정차 할증 0.6% → 편도 · 편도라 A 아님")
+        H.ok(r["grade"] == "A" and r["legs"] == 1 and r["km"] == 286.7, "43,800 = 43,500 무정차 할증 0.6% → 편도")
         on("")
         r = c("서울", "서울", 41300)
         #  선이동 관행은 2026-11-20 재정의에서 가정으로 보아 A 에서 빠졌다. 후보 선택(본원 구간 우선)은 그대로여서 거리는 286.7km
@@ -244,7 +244,7 @@ def run():
         H.ok(r["grade"] == "A" and "할증/정차역" in r["gradeLabel"], f"46,900 = 24,800 + SRT 22,100 — 정차역 할인 파생이지만 1,453번 나와서 A — {r['gradeLabel']}")
         r = c("대구", "서울", 41300)
         #  좌석 종류(자유석·입석)는 거리를 바꾸지 않아 더 이상 A 탈락 사유가 아니다 — 구간이 확정됐으므로 A(좌석 종류)
-        H.ok("자유석" in r["basis"] and "횟수 확인 필요" in r["gradeLabel"], f"대구→서울 41,300 = 자유석으로 설명된다 (편도라 A 아님) — {r['gradeLabel']} {r['basis']}")
+        H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(좌석 종류)", f"대구→서울 41,300 = 자유석 → A(좌석 종류) — {r['gradeLabel']}")
         r = c("대구", "세종", 48400)
         H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(좌석 종류)", f"대구–세종 자유석도 같은 근거로 A — 사용자 확인이 있는 구간만 열어 두지 않는다 — {r['gradeLabel']}")
         r = c("대구", "세종", 40000)
@@ -278,10 +278,10 @@ def run():
         r = c("대구", "천안아산", 58600)
         H.ok(r["grade"] == "A" and r["km"] == 381.4, f"전 구간 운임표: 대구→천안아산 58,600 = 29,300 × 2 → A — {r['basis']}")
         r = c("대구", "김천구미", 13200)
-        H.ok(r["legs"] == 1 and "특실" in r["basis"] and "횟수 확인 필요" in r["gradeLabel"], f"짧은 구간 특실도 운임표 금액(8,400 + 최저 요금 4,800 = 13,200)으로 설명된다 (편도라 A 아님) — {r['gradeLabel']} {r['basis']}")
+        H.ok(r["legs"] == 1 and "특실" in r["basis"] and r["grade"] == "A" and "운임표 특실" in r["gradeLabel"], f"짧은 구간 특실도 운임표 금액(8,400 + 최저 요금 4,800 = 13,200)이면 A — {r['gradeLabel']} {r['basis']}")
         #  운임표에 적힌 특실 금액은 가정이 아니다 — 60,300 은 옛 기준표의 동대구–서울 특실 운임(dk 0)
         r = c("대구", "서울", 60300)
-        H.ok("특실" in r["basis"] and r["km"] == 286.7 and "횟수 확인 필요" in r["gradeLabel"], f"60,300 — 운임표 특실로 설명된다 (편도라 A 아님) — {r['gradeLabel']} {r['basis']}")
+        H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(운임표 특실)" and r["km"] == 286.7, f"60,300 — 운임표 특실이므로 A — {r['gradeLabel']} {r['basis']}")
 
         H.test_name("사용자 확인 라벨 (L1 · 2026-11-20)")
         on("2026-08-26")
@@ -312,7 +312,7 @@ def run():
         r = c("서울", "서울", 60900, "대구")
         H.ok(r.get("label") is None, f"서울→(경유 대구)→서울 은 도시 집합이 L2 와 같아도 라벨을 받지 않는다(왕복 모양) — {r['gradeLabel']} {r['km']}")
         #  실제 값(2026-11-21 확인): 라벨을 막아도 규칙 엔진이 운임표 특실 편도 286.7km A 로 같은 결과를 낸다 — 규칙 쪽 문제로 컨트롤러에 보고
-        H.ok("특실" in r["basis"] and r["km"] == 286.7 and r.get("label") is None, f"라벨 없이 규칙 경로로 간다 — {r['gradeLabel']} {r['km']}")
+        H.ok(r["gradeLabel"] == "A 업무상 확정(운임표 특실)" and r["km"] == 286.7, f"라벨 없이 규칙 경로로 간다 — {r['gradeLabel']} {r['km']}")
         r = c("대구 서울", "서울", 60900)
         H.ok(r.get("label") is None, "출발에 대구·서울, 목적 서울 — 겹치므로 라벨 없음")
         #  도시 하나짜리 라벨에는 겹침 요건이 없다 — 테스트 안에서만 임시 라벨을 주입한다
@@ -321,7 +321,7 @@ def run():
         labs_on()
         H.ok(r.get("label") == "T1" and r["km"] == 100, f"도시 1개 라벨은 서울→서울 선이동 행도 받는다 — {r.get('label')} {r['km']}")
         r = c("대구", "서울", 60300)
-        H.ok(r.get("label") is None and "특실" in r["basis"], f"60,300 은 라벨 아님 — {r['gradeLabel']}")
+        H.ok(r.get("label") is None and r["gradeLabel"] == "A 업무상 확정(운임표 특실)", f"60,300 은 라벨 아님 — {r['gradeLabel']}")
 
         H.test_name("장소 사전")
         r0 = c("비상임감사집무실", "서울", 43100)
@@ -499,26 +499,12 @@ def run():
         H.ok(r.get("x14") is True and r["legs"] == 2 and r["km"] == 573.4,
              f"두 구간 중 한 편만 ×1.4 산식이어도 x14 가 선다 — 그래서 이 행은 작업 5 에서 A 가 되지 않는다 — x14={r.get('x14')} {r['legs']}회 {r['km']}km {r['basis']}")
 
-        # 2026-11-30: 편도는 A 가 아니다. 사용자가 "왕복 출장인데 교통비를 편도만 적는 경우도 흔하다"고
-        #  확인했고(승차권 대조에서 편도 6행 중 2행이 실제 왕복), 그러면 조건 ③(횟수가 하나로 정해짐)이
-        #  성립하지 않는다. 거리는 그대로 두고 등급만 B 로 내리며 '횟수 확인 필요' 를 붙인다 —
-        #  docs/decisions/006-편도는-A-가-아니다.md
-        H.test_name("편도는 A 가 아니다 (2026-11-30)")
-        on("")
-        for fare, km in ((43500, 286.7), (43100, 286.7), (24800, 162), (60300, 286.7)):
-            r = c("대구", "서울" if km > 200 else "세종", fare)
-            H.ok(r["legs"] == 1 and r["grade"] == "B" and "횟수 확인 필요" in r["gradeLabel"] and r["km"] == km and r.get("check") is True,
-                 f"{fare:,} 편도 → B · 횟수 확인 필요 · 거리 {km} 그대로 — {r['gradeLabel']} {r['km']}")
-        r = c("대구", "서울", 87000)
-        H.ok(r["grade"] == "A" and r["legs"] == 2, f"왕복 1회는 그대로 A (승차권 5/5 확인) — {r['gradeLabel']}")
-        r = c("대구", "서울", 60900)
-        H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(사용자 확인)" and r["legs"] == 1,
-             f"사용자 확인 라벨은 편도여도 A — 승차권으로 확인된 설명이다 — {r['gradeLabel']}")
-
         H.test_name("새 A 정의 — 구간·횟수가 무가정으로 확정 (2026-11-20)")
         on("")
-        r = c("대구", "서울", 86200)
-        H.ok(r["grade"] == "A" and r["km"] == 573.4, f"정차역 할인 금액도 장소가 맞으면 A (43,100 × 2 왕복) — {r['gradeLabel']} {r['basis']}")
+        r = c("대구", "서울", 43100)
+        H.ok(r["grade"] == "A" and r["km"] == 286.7, f"정차역 할인 금액도 장소가 맞으면 A — {r['gradeLabel']} {r['basis']}")
+        r = c("대구", "서울", 60900)
+        H.ok(r["grade"] == "A" and r["legs"] == 1 and r["km"] == 286.7, f"운임표 특실 편도는 A — {r['gradeLabel']}")
         r = c("대구", "서울", 60800)
         H.ok(r["grade"] != "A", f"×1.4 산식 특실은 A 가 아니다 — {r['gradeLabel']}")
         r = c("서울", "서울", 43500)
@@ -540,10 +526,10 @@ def run():
         r = c("대구", "서울", 60900)
         H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(사용자 확인)", f"운임표 특실 60,900 은 L2 라벨이 먼저 A 로 확정한다 — {r['gradeLabel']}")
         r = c("대구", "서울", 60300)
-        H.ok("특실" in r["basis"] and r["legs"] == 1 and r["km"] == 286.7 and "횟수 확인 필요" in r["gradeLabel"], f"라벨이 없는 운임표 특실(60,300)도 ② 를 통과한다 — 떨어지는 이유는 ③ 편도뿐 — {r['gradeLabel']} {r['basis']}")
+        H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(운임표 특실)" and r["legs"] == 1 and r["km"] == 286.7, f"라벨이 없는 운임표 특실(60,300)은 규칙으로 ② 를 통과한다 — {r['gradeLabel']}")
         r = c("대구", "대전", 16400)
-        H.ok(r["legs"] == 1 and r["km"] == 126.9 and "입석" in r["basis"] and "횟수 확인 필요" in r["gradeLabel"],
-             f"입석도 ② 를 통과한다 — 떨어지는 이유는 ③ 편도뿐 — {r['gradeLabel']} {r['basis']}")
+        H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(좌석 종류)" and r["legs"] == 1 and r["km"] == 126.9 and "입석" in r["basis"],
+             f"입석도 ② 를 통과한다 — 종전에는 대구–서울 자유석만 예외적으로 A 였다 — {r['gradeLabel']} {r['basis']}")
 
         H.ok(not errors, f"JS 오류 없음 — {errors[:2]}")
         br.close()

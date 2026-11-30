@@ -170,6 +170,17 @@ def cmd_eval(a, rows, eng):
     x14 = [o for o in calc if o["x14"]]
     print(f"\n×1.4 산식 특실(A 아님): {len(x14):,}행 · {kgt(x14):.1f} tCO2e")
 
+    # ── 산정 경계 밖 — 미기록 이동 (docs/decisions/007) ──
+    #  산정 대상은 '교통비가 기록된 이동' 이다. 왕복했으나 한쪽 편만 적은 행은 경계 밖이고,
+    #  그 규모를 **매번 함께 내야** 한다. 이 한 줄이 빠지면 007 의 선택이 정직하지 않게 된다.
+    one = [o for o in calc if o["legs"] == 1]
+    print(f"\n== 산정 경계 (docs/decisions/007) ==")
+    print(f"산정 대상은 '교통비가 기록된 이동' 이다. 편도로 기록된 {len(one):,}행 · {kgt(one):.1f} t"
+          f" ({kgt(one) / kg_all * 100:.1f}%) 에는")
+    print(f"왕복했으나 한쪽 편만 적은 행이 섞여 있을 수 있다 — 그만큼이 **미기록 이동의 상한**이다.")
+    print(f"승차권 표본(편도 6행 중 2행이 실제 왕복)을 적용하면 약 {kgt(one) / 3:.1f} t 로 추정된다.")
+    print(f"공시 문구에 이 수치를 반드시 함께 적는다.")
+
     ov = [o for o in calc if o["overlap"]]
     print(f"\n== 출발·목적에 같은 도시가 있는 행 ==\n{len(ov):,}행 · 편도로 봄 {kgt(ov):.1f} tCO2e"
           f" · 왕복이었다면 {kgt(ov) * 2:.1f} tCO2e (차이 {kgt(ov):+.1f} t, 총량의 {kgt(ov) / kg_all * 100:.1f}%)")
