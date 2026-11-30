@@ -95,8 +95,9 @@ def run():
         upload(p, FILE)
         ok(p.evaluate("()=>!document.getElementById('trip-out').hidden"), "요약이 나타남")
         c = cells(p)
-        ok(len(c) == 10 and c[1] == "4" and c[2] == "1", f"2025년: 산정 4건 · 제외 1건 — {c}")
-        ok(c[3] == "25.0%" and c[4] == "25.0%" and c[5] == "25.0%" and c[6] == "25.0%", f"A·B·C·D 각 25% — {c[3:7]}")
+        ok(len(c) == 8 and c[1] == "4" and c[2] == "1", f"2025년: 산정 4건 · 제외 1건 — {c}")
+        #  작업 7(2026-11-30): 화면은 확정/추정 2단계만 보여 준다. A 1건 = 25% 확정 · B·C·D 3건 = 75% 추정
+        ok(c[3] == "25.0%" and c[4] == "75.0%", f"확정 25% · 추정 75% (내부 등급 A·B·C·D 는 화면에 쓰지 않는다) — {c[3:5]}")
         info = p.text_content("#trip-info")
         ok("항공운임 1" in info, f"철도 외 교통편은 미산정 건수로 — '{info[:80]}'")
         ok("AI" not in info, f"AI 안내 문구가 없다 — 자동 호출을 지웠으므로(2026-11-26) '{info[:80]}'")
@@ -113,12 +114,19 @@ def run():
         # 사전에 없는 장소가 있어도 바깥으로 아무것도 보내지 않는다 — 유료 AI 호출을 지운 뒤의 핵심 보장
         ok(mock.calls == [], f"사전에 없는 장소가 있어도 Edge Function(유료 AI)을 부르지 않는다 — {mock.calls}")
 
+        test_name("대외 표기는 확정/추정 2단계 (2026-11-30 · 작업 7)")
+        hd = p.evaluate("()=>[...document.querySelectorAll('#trip-summary th')].map(th=>th.textContent.trim())")
+        ok(hd[3] == "확정" and hd[4] == "추정", f"표 머리글이 확정·추정 — {hd}")
+        note = p.text_content(".trip-note")
+        ok("확정" in note and "추정" in note and "업무상 확정" not in note and "운임표만 일치" not in note,
+           f"설명문도 2단계로 — '{note[:70]}'")
+
         test_name("사람 확정")
         mock.writes.clear()
         p.select_option("#trip-review select", "대구")
         p.wait_for_timeout(400)
         c = cells(p)
-        ok(c[3] == "50.0%" and c[4] == "25.0%" and c[5] == "0.0%", f"지점을 고르면 C → A 로 다시 계산 (운임표 그대로 · 장소 일치) — A {c[3]} B {c[4]} C {c[5]}")
+        ok(c[3] == "50.0%" and c[4] == "50.0%", f"지점을 고르면 확정이 25% → 50% — 확정 {c[3]} 추정 {c[4]}")
         w = [x for x in mock.writes if x[1] == "trip_places"]
         ok(len(w) == 1 and w[0][2][0]["raw"] == "비상임감사집무실" and w[0][2][0]["points"] == ["대구"] and w[0][2][0]["source"] == "human",
            f"장소 사전에 '사람 확정'으로 저장 — {w[:1]}")
@@ -187,7 +195,7 @@ def run():
         br, ctx, p, errs3 = open_page(pw, mock, init_script=INIT)
         upload(p, FILE)
         c = cells(p)
-        ok(c[3] == "50.0%" and c[4] == "25.0%" and c[5] == "0.0%", f"사전이 분류하면 C → A — A {c[3]} B {c[4]} C {c[5]}")
+        ok(c[3] == "50.0%" and c[4] == "50.0%", f"사전이 분류하면 확정이 25% → 50% — 확정 {c[3]} 추정 {c[4]}")
         ok(review(p) == [], "확인 필요 없음")
         rv = review(p, "ai")
         ok(len(rv) == 1 and rv[0][2:6] == ["대구", "AI", "높음", "NIA 본원"], f"사전의 AI 분류는 출처·확신·이유가 보임 — {rv}")
@@ -202,7 +210,8 @@ def run():
         upload(p, FILE)
         rv = review(p)
         ok(len(rv) == 1 and rv[0][2:6] == ["모름", "AI", "—", "위치를 알 수 없음"], f"사전에 '모름'인 장소는 확인 필요에 남음 — {rv}")
-        ok(cells(p)[5] == "25.0%", "모름인 장소의 행은 운임만으로 판정(C)")
+        #  화면은 2단계라 C 칸이 없다 — 모름인 장소의 행이 추정으로 남는지는 추정 비율로 본다
+        ok(cells(p)[4] == "75.0%", f"모름인 장소의 행은 추정에 남는다 — 추정 {cells(p)[4]}")
         errs += errs_u
         br.close()
 

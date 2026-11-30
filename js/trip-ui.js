@@ -93,9 +93,12 @@
     if (!trip) return;
     const n0 = v => Math.round(v).toLocaleString('ko-KR'), pc = (a, b) => b ? `${(a / b * 100).toFixed(1)}%` : '—';
     const years = Object.keys(trip.summary.byYear).sort();
-    $('trip-summary').innerHTML = `<thead><tr><th>연도</th><th class="r">산정</th><th class="r">제외(0원)</th><th class="r">A 확정</th><th class="r">B 일치</th><th class="r">C 운임만</th><th class="r">D 추정</th><th class="r">만 인·km</th><th class="r">배출량 tCO₂eq</th><th class="r">그중 추정</th></tr></thead><tbody>` +
+    //  대외 표기는 확정/추정 2단계만 보여 준다 (작업 7, 2026-11-30).
+    //   A·B·C·D 는 우리가 일하려고 만든 내부 구분이라, 대외 공시·검증에서 'B 는 뭐냐' 가 된다.
+    //   확정 = A(가정을 하나도 하지 않은 행) · 추정 = B·C·D. 내부 등급은 행별 CSV 와 검토표에만 남긴다
+    $('trip-summary').innerHTML = `<thead><tr><th>연도</th><th class="r">산정</th><th class="r">제외(0원)</th><th class="r">확정</th><th class="r">추정</th><th class="r">만 인·km</th><th class="r">배출량 tCO₂eq</th><th class="r">그중 추정</th></tr></thead><tbody>` +
       years.map(y => { const s = trip.summary.byYear[y];
-        return `<tr data-year="${y}"><td>${y}${isClosed(y) ? ' ' + icn('lock') : ''}</td><td class="r">${n0(s.n)}</td><td class="r">${n0(s.excluded)}</td>${['A', 'B', 'C', 'D'].map(g => `<td class="r">${pc(s[g], s.n)}</td>`).join('')}
+        return `<tr data-year="${y}"><td>${y}${isClosed(y) ? ' ' + icn('lock') : ''}</td><td class="r">${n0(s.n)}</td><td class="r">${n0(s.excluded)}</td><td class="r">${pc(s.A, s.n)}</td><td class="r">${pc(s.B + s.C + s.D, s.n)}</td>
           <td class="r">${(s.km / 1e4).toFixed(1)}</td><td class="r"><b>${(s.kg / 1000).toFixed(1)}</b></td><td class="r">${(s.kgD / 1000).toFixed(1)}</td></tr>`; }).join('') + '</tbody>';
     tripRenderReview();
     const dm = new Map();

@@ -1259,7 +1259,10 @@
             <button class="btn-primary" id="trip-save" type="button" data-need="edit">저장</button>
           </span></div>
         <div class="trip-scroll"><table class="mini-tbl" id="trip-summary"></table></div>
-        <p class="set-desc trip-note">A 업무상 확정(판정기준표) · B 운임표와 구간이 모두 일치 · C 운임표만 일치 · D 추정(구간 거리 또는 운임 역산) · 계수 0.0219 kgCO₂eq/인·km (강릉선 0.0716)</p>
+        <p class="set-desc trip-note"><b>확정</b> — 출발·목적지와 교통비가 공식 운임표·거리표의 한 구간을 가리키고, 가정을 하나도 하지 않은 행이에요.
+          <b>추정</b> — 좌석 종류나 경로를 가정했거나, 운임표에 없는 금액이라 거리를 역산한 행이에요.<br>
+          계수 0.0219 kgCO₂eq/인·km (강릉선 0.0716) · 산정 대상은 <b>교통비가 기록된 이동</b>이에요 — 왕복했지만 한쪽 편만 적힌 이동은 들어가지 않아요.<br>
+          행별 등급과 판정 근거는 <b>행별 결과 CSV</b>에서 볼 수 있어요.</p>
         <div class="trip-h4-row"><h4 class="basis-h4">장소 분류 검토 <small id="trip-rv-n"></small></h4>
           <span class="trip-acts">
             <label for="trip-rv-filter" class="save-info">보기</label>
@@ -1637,7 +1640,7 @@
 <!-- Scope 3 출장: 데이터 → 엔진 → 화면 순서 -->
 <script src="js/trip-data.js?v=01b3bfe72b"></script>
 <script src="js/trip-engine.js?v=2682d294ed"></script>
-<script src="js/trip-ui.js?v=88201abe0a"></script>
+<script src="js/trip-ui.js?v=0377197118"></script>
 <script src="js/main.js?v=d41338f156"></script>
 </body>
 </html>
