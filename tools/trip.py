@@ -47,6 +47,12 @@ EVAL_JS = """([rows, pm]) => rows.map(r => {
 # 수도권 지명 — 키워드 규칙이 '서울' 로 묶지만 실제 하차역이 서울역이 아닐 수 있다
 METRO = ("과천", "인천", "판교", "일산", "성남", "여의도", "부천", "수원", "고양", "안양", "용인", "의정부")
 
+# 케이스의 역과 실제로 타고 내린 역이 다를 수 있는 장소 이름 (--odd 가 쓴다).
+#  METRO 외에 '자택'(어디인지 모름) · 경산(→대구) · 청주·오창(→세종) · 대덕·유성(→대전) 처럼
+#  도시로는 묶이지만 실제 역이 케이스의 대표역과 다를 수 있는 것들.
+ODD = METRO + ("분당", "잠실", "강남", "송파", "김포", "파주", "군포", "남양주", "하남", "의왕",
+               "안산", "시흥", "평촌", "킨텍스", "자택", "경산", "청주", "오창", "대덕", "유성")
+
 
 # ───────────────────────── 공통 ─────────────────────────
 def load_rail(xls):
@@ -267,7 +273,35 @@ def cmd_sample(a, rows, eng):
             used.add(i)
             picked.append((i, why, check))
 
-    if a.distinct or a.cases:
+    if a.odd:
+        #  --cases 로 케이스를 확인하면 '엔진이 이 금액을 이렇게 해석하는 것이 타당한가' 가 확인된다.
+        #   남는 구멍은 **같은 케이스 안에서 장소 원문이 그 구간과 어긋나는 행**이다 (2026-11-30 사용자 지적):
+        #   목적지가 '판교'·'과천'·'일산' 이면 키워드 규칙이 서울로 묶지만 실제 하차역은 서울역이 아닐 수 있고,
+        #   '자택'·'경산' 은 출발역이 동대구가 아닐 수 있다. 거리가 달라지므로 따로 확인해야 한다.
+        big = [k for k, _ in Counter(base[i]["basis"] for i in A).most_common(a.cases_top)]
+        bigset = set(big)
+        groups = defaultdict(list)
+        for i in A:
+            if base[i]["basis"] not in bigset:
+                continue
+            r = rows[i]
+            if not any(k in t for t in (r["origin"], r["via"], r["dest"]) if t for k in ODD):
+                continue
+            groups[(base[i]["basis"], r["origin"], r["via"], r["dest"])].append(i)
+        order = sorted(groups, key=lambda k: -len(groups[k]))
+        covered = 0
+        for k in order[:a.n]:
+            pool = groups[k]
+            i = pool[0]
+            used.add(i)
+            picked.append((i, f"상위 케이스 안의 어긋난 장소 — 같은 조합 {len(pool):,}행",
+                           "실제 타고 내린 역이 어디인가 (거리가 달라질 수 있다)"))
+            covered += len(pool)
+        tot = sum(len(v) for v in groups.values())
+        print(f"\n상위 {a.cases_top}개 케이스 안에서 장소 원문이 그 구간과 어긋날 수 있는 행: {tot:,}행 · {len(groups):,}조합")
+        print(f"그중 건수 많은 {min(a.n, len(order))}조합을 뽑았다 — 대표하는 행 {covered:,} ({covered / max(tot, 1) * 100:.1f}% of 어긋난 행)")
+        print("--cases 가 '엔진 규칙' 을 확인한다면, 이 표본은 '그 케이스에 섞여 든 다른 역' 을 확인한다.")
+    elif a.distinct or a.cases:
         #  '케이스' = 판정 근거(구간·좌석·횟수·할인이 다 들어간 설명).
         #   엔진은 결정적이라 **같은 케이스는 같은 거리·같은 등급**이 된다. 그래서 케이스 하나를 확인하면
         #   그 케이스의 모든 행에 대해 '엔진 규칙이 맞는가' 가 확인된다 (2026-11-30 사용자 지적).
@@ -366,6 +400,9 @@ def main():
                    help="서로 다른 '케이스'(판정 근거)끼리 무작위로 뽑는다 — 같은 금액이 여러 번 나오지 않게")
     s.add_argument("--cases", action="store_true",
                    help="건수 많은 케이스부터 한 행씩 뽑는다 — 적은 수로 많은 행을 덮는다(확정 비율 검증용)")
+    s.add_argument("--odd", action="store_true",
+                   help="상위 케이스 안에서 장소 원문이 그 구간과 어긋날 수 있는 행 (판교·과천·자택·경산 등) — --cases 의 보완")
+    s.add_argument("--cases-top", type=int, default=30, help="--odd 가 들여다볼 상위 케이스 수 (기본 30)")
 
     a = ap.parse_args()
     import json
