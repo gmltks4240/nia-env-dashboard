@@ -223,10 +223,16 @@
     //   버리면 이 유형 전체(45.1%)의 거리가 움직여 총 배출량이 조용히 바뀐다. 아래 후보 경로를 먼저 돌린 뒤에 쓴다.
     const jOut = () => out('B', 'B 기관 판정기준(장소 미확인)' + (j.kmQ === '공식' ? '' : '(거리 추정)'), j.legs, j.km, `${j.train} ${j.label}`);
     const score = (c1, c2) => (O.includes(c1) && D.includes(c2)) || (O.includes(c2) && D.includes(c1)) ? 2 : [c1, c2].some(c => O.includes(c) || D.includes(c)) ? 1 : 0;
+    //  장소 글자에 부역 이름이 적혀 있으면 그 역을 대표역보다 먼저 본다 (2026-12-01 사용자 기준).
+    //   2026-12-01 승차권 판별: 41,300원은 목적지가 '광명' 인 행에서는 광명역, '서울사무소' 인 행에서는 서울역이었다.
+    //   종전에는 대표역(서울) 후보만 보아 광명이 후보에서 빠졌다 — 2026-11-17 '직원들은 서울역을 쓴다' 의 부작용이다.
+    //   글자에 역 이름이 있는 것은 **가정이 아니라 기록된 증거**이므로, 그 역을 쓰는 설명이 먼저다. docs/decisions/009
+    const namedSub = new Set(TRIP_SUB_STN.filter(st => [row.origin, row.via, row.dest].some(t => String(t ?? '').includes(st))));
+    const named = (a, b) => namedSub.size > 0 && (namedSub.has(a) || namedSub.has(b));
     const cands = [];
-    (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
+    (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
     (ref.two.get(f) || []).forEach(([s1, s2]) => cands.push({
-      sc: score(s1.c1, s1.c2), legs: 2, km: tripR1(s1.km + s2.km), q: s1.q === '공식' && s2.q === '공식' ? '공식' : '추정', train: s1.train, cls: s1.cls,
+      sc: score(s1.c1, s1.c2), nm: named(s1.a, s1.b) || named(s2.a, s2.b), legs: 2, km: tripR1(s1.km + s2.km), q: s1.q === '공식' && s2.q === '공식' ? '공식' : '추정', train: s1.train, cls: s1.cls,
       same: s1.a === s2.a && s1.b === s2.b, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
         ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls} (${s1.fare.toLocaleString('ko-KR')}${s1.note} + ${s2.fare.toLocaleString('ko-KR')}${s2.note})`
         : `${s1.train} ${s1.a}-${s1.b}${s1.note} + ${s2.train} ${s2.a}-${s2.b}${s2.note} 왕복 ${s1.cls}`)
@@ -246,12 +252,14 @@
       //  같은 도시로 적힌 행은 본원(대구)과의 구간을 먼저 본다 — 전날 올라가서 '서울 → 서울'로 적는 관행
       const oneCity = O.length === 1 && D.length === 1 && O[0] === D[0];
       const home = x => (oneCity && (x.c1 === TRIP_HOME || x.c2 === TRIP_HOME) ? 0 : 1);
-      const best = okc.filter(c => c.sc === top).sort((x, y) => home(x) - home(y) || (!x.main) - (!y.main) || x.dk - y.dk || (x.cls !== '일반') - (y.cls !== '일반') || (x.q !== '공식') - (y.q !== '공식') || (x.train !== 'KTX') - (y.train !== 'KTX'));
+      const best = okc.filter(c => c.sc === top).sort((x, y) => home(x) - home(y) || (!x.nm) - (!y.nm) || (!x.main) - (!y.main) || x.dk - y.dk || (x.cls !== '일반') - (y.cls !== '일반') || (x.q !== '공식') - (y.q !== '공식') || (x.train !== 'KTX') - (y.train !== 'KTX'));
       // 같은 금액을 설명하는 가장 단순한 방법부터: 운임표 금액 그대로(dk 0) → 편도 한 장 → 같은 구간 왕복 → 서로 다른 두 구간 왕복
       //  (예: 서울→서울 41,300 은 '광명-동대구 편도'와 '광명-대전 + 대전-수서 왕복' 둘 다 맞지만 편도로 본다)
       const tier = x => (x.legs === 1 ? 0 : x.same ? 1 : 2);
       const h0 = Math.min(...best.map(home)), hb = best.filter(c => home(c) === h0);
-      const m0 = hb.some(c => c.main), mm = hb.filter(c => !!c.main === m0);   // 대표역 후보가 있으면 그것만 본다
+      //  장소 글자에 적힌 역을 쓰는 후보가 있으면 그것만 본다 → 없으면 대표역 후보만 본다
+      const n0 = hb.some(c => c.nm), nb = hb.filter(c => !!c.nm === n0);
+      const m0 = nb.some(c => c.main), mm = nb.filter(c => !!c.main === m0);
       const dk0 = Math.min(...mm.map(c => c.dk)), lo = mm.filter(c => c.dk === dk0);
       const t0 = Math.min(...lo.map(tier)), exact = lo.filter(c => tier(c) === t0);
       const kms = exact.map(c => c.km), spread = (Math.max(...kms) - Math.min(...kms)) / Math.max(...kms), c = exact[0];
