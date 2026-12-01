@@ -288,7 +288,27 @@ def cmd_sample(a, rows, eng):
         return sorted(pool, key=lambda i: (not rows[i]["att"], rows[i]["year"] != "2026",
                                            -int(rows[i]["year"] or 0), rows[i]["date"]))[0]
 
-    if a.best:
+    if a.stations:
+        #  2026-12-01: A 가 아닌 11,615행의 **44%(약 5,050행)** 가 한 가지 원인이다 —
+        #   대구↔서울권 왕복 금액이 서울역(286.7km)·수서역(269.2km)·광명역(264.7km) 조합으로 여러 가지로 읽히고,
+        #   세 역의 거리 차가 8% 라 A 조건 ③(2% 이내로 유일)을 넘긴다. 금액만으로는 역을 정할 수 없다.
+        #  **같은 금액 = 같은 조합**이므로 승차권 한 장이 그 금액의 모든 행을 확정한다.
+        #   그래서 '건수 큰 금액부터 한 행씩' 이 가장 가치가 높다. docs/decisions/012 뒤 다음 작업.
+        amb = [i for i, o in enumerate(base)
+               if o["g"] != "A" and ("수서" in (o["basis"] or "") or "광명" in (o["basis"] or ""))
+               and rows[i]["fare"] not in VERIFIED]
+        byf = defaultdict(list)
+        for i in amb:
+            byf[rows[i]["fare"]].append(i)
+        for fare, pool in sorted(byf.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:a.n]:
+            i = pick_row(pool)
+            used.add(i)
+            picked.append((i, f"역 모호 — 이 금액 {len(pool):,}행을 대표", "실제로 서울역·수서역·광명역 중 어디였나"))
+        print(f"\n역 모호성이 원인인 비A 행 {len(amb):,}행 · 금액 {len(byf):,}가지에서 {len(picked)}가지를 뽑았다.")
+        cov = sum(len(byf[rows[i]['fare']]) for i, _, _ in picked)
+        print(f"  이 {len(picked)}장이 확정하는 행 = {cov:,}행 (역 모호 전체의 {cov/max(1,len(amb))*100:.0f}%)")
+        print("  같은 금액은 같은 조합이므로 한 장이 그 금액 전체를 확정한다.")
+    elif a.best:
         #  '가치' 를 두 가지로 본다 (2026-11-30 사용자 요청: 제일 가치 높은 것만 30개):
         #   ① 커버리지 — 케이스 하나를 확인하면 그 케이스의 모든 행에서 엔진 규칙이 확인된다. 건수가 클수록 가치가 크다
         #   ② 위험 — 같은 케이스에 섞여 든 '다른 역'(판교·과천·자택·경산 등)은 거리가 달라질 수 있다. 틀릴 확률이 높다
@@ -464,6 +484,8 @@ def main():
     s.add_argument("--odd", action="store_true",
                    help="상위 케이스 안에서 장소 원문이 그 구간과 어긋날 수 있는 행 (판교·과천·자택·경산 등) — --cases 의 보완")
     s.add_argument("--cases-top", type=int, default=30, help="--odd 가 들여다볼 상위 케이스 수 (기본 30)")
+    s.add_argument("--stations", action="store_true",
+                   help="A 가 **아닌** 행 중 역 모호성(수서·광명 vs 서울)이 원인인 금액대를 건수 큰 순으로 한 행씩 — A 비율을 올리는 표본")
 
     a = ap.parse_args()
     import json
