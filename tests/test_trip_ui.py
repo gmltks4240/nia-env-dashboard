@@ -31,7 +31,7 @@ def trip(i, serial, o, d, mode, fare):
 # 2025-01-02 = 45659
 SHEET_2025 = HEAD + [
     trip(1, 45659, "대구", "서울", "철도운임", 87000),          # A
-    trip(2, 45659, "대구", "세종", "철도운임", 40000),          # B (서대구 입석 — 좌석 종류 가정 · 추정 거리라 A 아님, 2026-11-20 재정의)
+    trip(2, 45659, "대구", "세종", "철도운임", 40000),          # D (2026-12-01: 종전 설명은 SRT 서대구 금액이었는데 SRT 는 서대구에 안 서고 그 금액은 2026년 KTX 운임이었다 — decisions/010)
     trip(3, 45660, "대구", "서울", "철도운임", 0),              # 제외
     trip(4, 45660, "비상임감사집무실", "서울", "철도운임", 43100),   # 장소 미분류 → C
     trip(5, 45690, "대구", "서울", "철도운임", 70010),          # D
@@ -151,7 +151,7 @@ def run():
         ok(s.get("n") == 4 and s.get("excluded") == 1 and "2025-01" in s.get("months", {}) and "2025-02" in s.get("months", {}), f"묶음 요약에 월별 합계 — {list(s.get('months', {}))}")
         rows = r[0][2] if r else []
         ok(len(rows) == 5 and all(x["batch_id"] == b[0][2][0]["id"] for x in rows), f"철도 행 5건(제외 포함) — {len(rows)}")
-        ok({x["grade"] for x in rows} == {"A", "B", "D", "제외"}, f"행마다 판정 등급 — {sorted({x['grade'] for x in rows})}")
+        ok({x["grade"] for x in rows} == {"A", "D", "제외"}, f"행마다 판정 등급 — {sorted({x['grade'] for x in rows})}")
         ok(not any(k in rows[0] for k in ("email", "dept")) and rows[0]["factor"] == 0.0219, "행에 계수·근거가 남음")
         pt = [x for x in mock.writes if x[0] == "PATCH" and x[1] == "trip_batches"]
         ok(len(pt) == 2 and pt[0][2] == {"status": "active"} and pt[1][2] == {"status": "replaced"}, f"새 묶음 활성 → 이전 묶음 교체 — {[x[2] for x in pt]}")
