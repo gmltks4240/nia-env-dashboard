@@ -21,9 +21,20 @@
   //  즉 거리가 틀린 게 아니라 '추정' 표시 때문에 A 조건 ④(공식 거리)에서 탈락하던 것이다 — docs/decisions/005
   const TRIP_SUSEO_KM = { 동탄: 32.4, 지제: 53.4, 천안아산: 78.5, 오송: 107.2, 대전: 142.3,
     김천구미: 216.1, 동대구: 269.2, 신경주: 318.2, 울산: 348.2, 부산: 399.9 };
-  // 서대구–동대구 역간거리 — 한국철도공사 '철도운행거리 2024-09-01' 의 5-경부(2) 시트 (공식).
-  //  서대구는 KTX 운행거리 시트에 없어 이 값을 더하고 빼서 구한다. 자세한 근거는 아래 dist() 의 서대구 분기 주석.
-  const TRIP_SEODAEGU_DK = 7.4;
+  // 서대구는 KTX 운행거리 시트에 없다. 거리는 같은 엑셀(한국철도공사 '철도운행거리 2024-09-01')의
+  //  공식 수치를 **경로대로 이어 붙여** 구한다 — 서대구 정차 열차는 고속선을 직통하지 않고 연결선으로 우회한다.
+  //  근거: docs/decisions/012-서대구-연결선-우회거리.md
+  //    1-경부KTX운행거리(경부고속선): 서울–대구북연결선 278.9 · 대구북연결선–대구 4.6 · –동대구 7.8
+  //       (278.9+4.6 = 283.5 = 서울–대구 ✓ · 278.9+7.8 = 286.7 = 서울–동대구 ✓ 시트 자체 검산)
+  //    3-연결선 · 1-경부KTX운행거리(블록2): 대구북연결선 북단–남단 = 3.5
+  //    1-경부KTX운행거리(블록2): 남단–지천 5.1 · 남단–대구 14.9 · 지천–대구 9.8
+  //    5-경부(2): 서대구–대구 4.2 · 서대구–동대구 7.4 · 대구–동대구 3.2
+  //  남단–서대구 = 14.9 − 4.2 = 10.7 = 5.1 + (9.8 − 4.2)   ← 두 경로가 같은 값
+  //  북쪽 역에서 서대구까지 = (그 역–동대구 고속선 거리) − 7.8 + 3.5 + 10.7 = **동대구 거리 + 6.4**
+  //    서울 : 286.7 + 6.4 = 293.1   ·   수서 : 269.2 + 6.4 = 275.6
+  const TRIP_SEODAEGU_UP = 6.4;      // 북쪽 역: 동대구까지 거리에 더한다 (연결선 우회)
+  //  남쪽 역에서 서대구까지는 우회가 없다 — 열차는 동대구·대구를 지나 서대구에 선다
+  const TRIP_SEODAEGU_DN = 7.4;      // 남쪽 역: 동대구까지 거리에 더한다 (서대구–동대구 역간거리)
   const TRIP_GANG_FARE = 27600;              // 서울–강릉 KTX 일반실 편도 — 편도·왕복을 가르는 데만 씀(역별 운임은 거리에 비례한다고 봄)
   const TRIP_STN_CITY = { 서울: '서울', 용산: '서울', 광명: '서울', 수서: '서울', 영등포: '서울', 동대구: '대구', 서대구: '대구', 오송: '세종' };
   // 같은 도시의 '부역' — 금액이 여러 역과 맞을 때는 대표역(서울·동대구)을 먼저 본다
@@ -70,12 +81,12 @@
       if (a === '수서' || b === '수서') {
         const o = a === '수서' ? b : a;
         if (TRIP_SUSEO_KM[o]) return { km: TRIP_SUSEO_KM[o], q: '공식' };   // SR 공식 영업거리 (2026-11-30)
-        //  공식표에 없는 역은 참고값으로 추정. 서대구–수서는 SRT 가 실제로 정차하는 구간이지만(docs/decisions/011),
-        //  어느 공식표에도 거리가 없고 SR 거리표(수서 기점)와 코레일 역간거리를 섞어 빼는 것이 타당한지
-        //  확인되지 않아 **추정으로 남긴다** — A 조건 ④에서 탈락한다
-        let v = o === '서대구' ? 261.8 : official(o, '서울') != null ? official(o, '서울') - 17.5 : null;
+        //  서대구–수서: SR 공식 수서–동대구 269.2 에 연결선 우회분 +6.4 를 더한다 → 275.6 (docs/decisions/012).
+        //   우회분은 전부 코레일 공식 수치이고 수서 열차와 서울 열차가 대구북연결선 이후 **같은 선로**를 쓴다
+        if (o === '서대구') return { km: tripR1(TRIP_SUSEO_KM.동대구 + TRIP_SEODAEGU_UP), q: '공식' };
+        //  그 밖에 공식표에 없는 역은 참고값으로 추정 (수서–서울 17.5km 를 뺀 값)
+        const v = official(o, '서울') != null ? official(o, '서울') - 17.5 : null;
         if (v && v > 0) return { km: tripR1(v), q: '추정' };
-        if (o !== '서대구') return null;
       }
       if (a === '서대구' || b === '서대구') {
         //  서대구는 KTX 운행거리 시트에 없지만 **공식 수치로 계산된다** (2026-12-01 사용자가 원본 엑셀 제공):
@@ -87,7 +98,7 @@
         //   경위: docs/decisions/010-서대구-공식-운행거리.md
         const o = a === '서대구' ? b : a, d0 = official(o, '동대구');
         if (d0 == null) return null;
-        return { km: tripR1(TRIP_NORTH.includes(o) ? d0 - TRIP_SEODAEGU_DK : d0 + TRIP_SEODAEGU_DK), q: '공식' };
+        return { km: tripR1(d0 + (TRIP_NORTH.includes(o) ? TRIP_SEODAEGU_UP : TRIP_SEODAEGU_DN)), q: '공식' };
       }
       return null;
     };
@@ -215,8 +226,9 @@
       const stn = t => (String(t ?? '').match(/강릉|진부|평창|둔내|횡성/g) || []);
       const gs = [...new Set([row.origin, row.dest, row.via].flatMap(stn))].sort((a, b) => TRIP_GANG_KM[b] - TRIP_GANG_KM[a]);
       const far = gs[0] || '강릉', others = [...new Set([...O, ...D])].filter(c => c !== '강릉선');
+      //  대표역 먼저 — 서대구 거리가 연결선 우회로 동대구보다 길어졌으므로 'km 큰 것' 만 보면 안 된다(docs/decisions/012)
       const feed = others.filter(c => c !== '서울').flatMap(c => (ref.byCity.get(tripPairKey(c, '서울')) || []).filter(s => s.cls === '일반' && s.train === 'KTX'))
-        .sort((x, y) => y.km - x.km || y.fare - x.fare)[0];
+        .sort((x, y) => (y.main ? 1 : 0) - (x.main ? 1 : 0) || y.km - x.km || y.fare - x.fare)[0];
       const within = !others.length && O.includes('강릉선') && D.includes('강릉선') && gs.length >= 2;
       if (!feed && !others.includes('서울') && !within)   // 반대쪽이 어딘지 모름 → 운임으로 거리 역산
         return out('D', 'D 추정', f < 40000 ? 1 : 2, tripR1(Math.min(f / TRIP_RATE, TRIP_KM_CAP)), `강릉선(${far}): 반대쪽 장소를 몰라 운임÷km당 운임`);
@@ -322,7 +334,10 @@
     // 운임 불일치 — 출발·목적 도시의 구간 거리를 쓰고, 기준 편도 운임의 1.5배 미만이면 편도
     const plain = od.filter(s => s.cls === '일반'), ktx = plain.filter(s => s.train === 'KTX'), L = ktx.length ? ktx : plain;
     if (L.length) {
-      const s = [...L].sort((x, y) => y.km - x.km || y.fare - x.fare)[0], legs = f < 1.5 * s.fare ? 1 : 2;
+      //  대표역(동대구·서울)을 부역(서대구·광명·영등포·용산)보다 먼저 본다 — 2026-11-17 사용자 확인("직원들은 대표역을 쓴다").
+      //   2026-12-01: 서대구 거리가 연결선 우회로 293.1 이 되어 동대구 286.7 보다 길어졌다. 'km 큰 것' 만 보면
+      //   대구–서울 D 행의 기준 구간이 동대구 → 서대구 로 바뀐다. 그건 거리 변경이 의도한 바가 아니다(docs/decisions/012)
+      const s = [...L].sort((x, y) => (y.main ? 1 : 0) - (x.main ? 1 : 0) || y.km - x.km || y.fare - x.fare)[0], legs = f < 1.5 * s.fare ? 1 : 2;
       return out('D', 'D 추정', legs, tripR1(s.km * legs), `구간 ${s.a}-${s.b} 거리 적용(운임 불일치, 기준 편도 ${s.fare.toLocaleString('ko-KR')})`);
     }
     return out('D', 'D 추정', f < 65000 ? 1 : 2, tripR1(Math.min(f / TRIP_RATE, TRIP_KM_CAP)), '운임÷km당 운임(151.7원/km)');
