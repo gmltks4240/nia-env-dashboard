@@ -144,12 +144,13 @@ def dump_csv(path, rows, res, only=None):
     pair = [(a, b) for a, b in zip(rows, res) if not only or b["g"] == only]
     with open(path, "w", encoding="utf-8-sig", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["연도", "날짜", "출발지", "경유지", "목적지", "방문처", "교통비", "출장일수",
+        w.writerow(["연도", "날짜", "부서명", "직위", "출발지", "경유지", "목적지", "방문처", "교통비", "출장일수", "출장목적",
                     "등급", "판정", "근거", "구간수", "거리km", "배출kgCO2eq",
                     "출발도시", "목적도시", "특실×1.4산식", "파일첨부"])
         for r, o in pair:
-            w.writerow([r["year"], r["date"], r["origin"], r["via"], r["dest"], r["visit"],
-                        int(r["fare"]), r["days"], o["g"], o["label"], o["basis"], o["legs"], o["km"], o["kg"],
+            w.writerow([r["year"], r["date"], r["dept"], r["pos"], r["origin"], r["via"], r["dest"], r["visit"],
+                        int(r["fare"]), r["days"], r["purpose"],
+                        o["g"], o["label"], o["basis"], o["legs"], o["km"], o["kg"],
                         "+".join(o["oc"]), "+".join(o["dc"]), "예" if o["x14"] else "", r["att"]])
     print(f"\n행별 CSV {len(pair):,}행 → {path}  (원본 장소명·첨부 ID 포함 · 커밋하지 말 것)")
 
