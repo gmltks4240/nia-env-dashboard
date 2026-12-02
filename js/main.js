@@ -25,6 +25,10 @@
     document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
+    // 좁은 화면에서 탭 바는 가로로 밀린다. 바 밖에 있는 탭으로 옮기면(메인 아래
+    // '전망 보기' 같은 바로가기로) 선택 표시가 화면 밖에 남아, 지금 어느 화면인지
+    // 알 수 없었다. 활성 탭을 바 안으로 끌어온다
+    b.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     $('tab-' + b.dataset.tab).classList.add('active');
     syncNavSite();   // 메인·목표·로드맵·입력·관리에서는 거점 선택 줄을 숨김
     syncStick();
