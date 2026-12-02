@@ -25,7 +25,9 @@ def run():
     frac = re.findall(r"font-size:\s*([0-9]+\.[0-9]+)px", SRC)
     H.ok(not frac, f"소수점 크기 없음 — {sorted(set(frac)) if frac else '0곳'}")
     sizes = sorted({int(v) for v in re.findall(r"font-size:\s*([0-9]+)px", SRC)})
-    STEPS = {10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 40, 44}
+    # 10px 은 뺐다 — 좁은 화면에서 읽히지 않는다. 연도 지도(26~50)처럼 꼭 읽어야
+    # 하는 숫자까지 10px 이었다. 다시 들어오지 않게 척도에서 제거 (#26)
+    STEPS = {11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 40, 44}
     off = sorted(set(sizes) - STEPS)
     H.ok(not off, f"글자 크기가 정해진 단계 안 — 벗어난 값 {off if off else '없음'}")
     weights = sorted({int(v) for v in re.findall(r"font-weight:\s*([0-9]+)", SRC)})
