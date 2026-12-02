@@ -820,8 +820,10 @@
     <span class="year-chip" id="o-span-chip">지금 → 2050년</span>
     <nav class="h-toc d-toc o-toc" id="o-toc" aria-label="전망 바로가기"></nav>
   </div>
-  <details class="kpi-section fold-sec o-guide" id="o-guide-sec" open>
-    <summary class="kpi-section-hd">이 화면에서 알 수 있는 것 <span class="hd-note">궁금한 질문을 누르면 그 자리로 가요 · 익숙해지면 접어 두세요</span></summary>
+  <!-- 기본 접힘 — 펴 두면 좁은 화면에서 안내가 첫 화면을 다 먹고, 정작 결론
+       ('지금처럼 가면 목표 ...개를 놓칠 수 있어요')이 스크롤 밖으로 밀린다 -->
+  <details class="kpi-section fold-sec o-guide" id="o-guide-sec">
+    <summary class="kpi-section-hd">이 화면에서 알 수 있는 것 <span class="hd-note">궁금한 질문을 누르면 그 자리로 가요</span></summary>
     <div class="o-qs">
       <button type="button" class="o-qb" data-go="outlook" data-scroll="o-sum-sec" title="한눈에 보기로 가기"><span class="o-qi"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></span><b>목표를 지킬 수 있나요?</b><small>한눈에 보기</small></button>
       <button type="button" class="o-qb" data-go="outlook" data-scroll="o-ghg-sec" title="온실가스 전망로 가기"><span class="o-qi"><svg class="ic" aria-hidden="true"><use href="#i-factory"/></svg></span><b>온실가스는 얼마나 줄어드나요?</b><small>온실가스 전망</small></button>
