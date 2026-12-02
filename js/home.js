@@ -8,7 +8,9 @@
     { tab: 'dashboard', k: `${icn('chart')} 올해 현황`, d: '올해 온실가스·에너지·폐기물이 지금 얼마인지, 연말에 얼마가 될지 봐요.', go: '거점별로 보기' },
     { tab: 'history', k: `${icn('history')} 지난 실적`, d: '지난 연도와 견줘 무엇이 늘고 줄었는지, 보고서에 넣을 문구까지 봐요.', go: '연도별 비교하기' },
     { tab: 'roadmap', k: `${icn('target')} 목표·로드맵`, d: '2050 Net-Zero까지 연도별 목표와 지금 달성 전망을 봐요.', go: '목표 보기' },
-    { tab: 'outlook', k: `${icn('trend')} 전망`, d: '지금처럼 가면 2030·2050년에 어디쯤일지, 태양광·절감을 더하면 어떻게 달라지는지 봐요.', go: '전망 보기' },
+    // scroll — 전망 탭 맨 위가 아니라 '만약에 계산'(o-wi-sec)으로 바로 내려간다.
+    // 처음 온 사람이 직접 만져 볼 수 있는 곳이 여기뿐인데 탭을 눌러 한참 내려야 나왔다.
+    { tab: 'outlook', scroll: 'o-wi-sec', k: `${icn('trend')} 전망`, d: '태양광을 몇 kW 깔면, 얼마나 아끼면 목표를 맞추는지 숫자를 넣어 봐요. 2050년까지 바로 다시 계산돼요.', go: '직접 넣어보기' },
     { tab: 'input', k: `${icn('plus')} 데이터 입력`, d: '달마다 사용량을 넣어요. 엑셀·CSV를 끌어다 놓으면 한꺼번에 들어가요.', go: '입력하기', need: 'edit' },
     { tab: 'manage', k: `${icn('sliders')} 데이터 관리`, d: '저장된 값을 고치고, 연도 마감·목표 설정·변경 이력을 관리해요.', go: '관리하기', need: 'edit' },
   ];
@@ -411,7 +413,7 @@
     // ③ 탭 바로가기
     const navs = HOME_NAV.filter(n => !n.need || canEdit());
     $('home-nav').innerHTML = navs.map(n =>
-      `<button type="button" class="nav-card" data-go="${n.tab}"><span class="nc-k">${n.k}</span>` +
+      `<button type="button" class="nav-card" data-go="${n.tab}"${n.scroll ? ` data-scroll="${n.scroll}"` : ''}><span class="nc-k">${n.k}</span>` +
       `<span class="nc-d">${esc(n.d)}</span><span class="nc-go">${esc(n.go)}</span></button>`).join('');
     $('home-nav').style.setProperty('--cols', colsFor(navs.length, 4, 2));   // 6개 → 3+3 · 4개 → 한 줄 (혼자 남는 칸 없게)
   }
