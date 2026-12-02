@@ -163,7 +163,21 @@
       //   입석이 아니라 **365 할인 좌석**이었다(43,500 × 0.85 = 36,975 → 37,000).
       //   좌석 종류는 거리를 바꾸지 않으므로 배출량에는 영향이 없다 — 그래서 **근거 문구만** 정직하게 고친다.
       //   경위: docs/decisions/016-365-할인.md
-      if (seatOK) { putG(r100(fare * 0.85), TRIP_SEAT_DK, ' 15% 할인(입석 또는 365 할인)', '입석'); putG(r100(fare * 0.95), TRIP_SEAT_DK, ' 자유석(5% 할인)', '자유석'); }
+      //  **할인율은 5·10·15·30% 네 가지다** — 2026-12-02 승차권 2차 표본 30장에서 확인했다(docs/decisions/017).
+      //    5%  자유석(코레일 안내) · **전환 할인**(#5: 43,500 × 0.95 = 41,325 → 41,300)
+      //    10% **365 할인의 하단**(#30: 43,500 × 0.90 = 39,150 → 39,100). 365 는 '최대 15%' 라 10% 도 있다
+      //    15% 입석(코레일 안내) · 365 할인 상단(#7)
+      //    30% **P22 할인**(#6 43,500 × 0.70 = 30,450 → 30,400 · #8 24,800 × 0.70 = 17,360 → 17,400 · #19)
+      //  30%·10% 를 넣는 것이 **A 를 깎지 않는다**(측정: A 를 잃는 행 0 · D 2,983 → 2,299 · A +801행).
+      //   할인을 모르면 '왕복 운임의 절반 수준' 판정이 어긋나 **왕복을 편도로 보고 거리가 절반이 된다** —
+      //   표본 #6(60,800 = 30,400×2)이 그 예다. 그래서 할인율을 넣는 것은 과소 계상을 바로잡는 일이다.
+      //  **50% 는 아직 넣지 않았다** — #17(21,700 = 43,500 × 0.499)에 이름이 적혀 있지 않다. 017 참조
+      if (seatOK) {
+        putG(r100(fare * 0.85), TRIP_SEAT_DK, ' 15% 할인(입석 또는 365 할인)', '입석');
+        putG(r100(fare * 0.95), TRIP_SEAT_DK, ' 5% 할인(자유석 또는 전환 할인)', '자유석');
+        putG(r100(fare * 0.90), TRIP_SEAT_DK, ' 10% 할인(365 할인)', '할인');
+        putG(r100(fare * 0.70), TRIP_SEAT_DK, ' 30% 할인(P22)', '할인');
+      }
       //  특실 = 운임표의 특실 금액 + 일반실 금액 × 1.4 (특실요금 = 운임의 40%, 100원 단위)
       //   할증·할인이 붙은 일반실에서도 다시 계산한다: 60,800 = 43,400(43,100 + 0.6% 할증) × 1.4
       if (special) {
@@ -300,7 +314,7 @@
     (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
     (ref.two.get(f) || []).forEach(([s1, s2]) => cands.push({
       sc: score(s1.c1, s1.c2), nm: named(s1.a, s1.b) || named(s2.a, s2.b), legs: 2, km: tripR1(s1.km + s2.km), q: s1.q === '공식' && s2.q === '공식' ? '공식' : '추정', train: s1.train, cls: s1.cls,
-      same: s1.a === s2.a && s1.b === s2.b, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
+      same: s1.a === s2.a && s1.b === s2.b, sym: s1 === s2, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
         ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls} (${s1.fare.toLocaleString('ko-KR')}${s1.note} + ${s2.fare.toLocaleString('ko-KR')}${s2.note})`
         : `${s1.train} ${s1.a}-${s1.b}${s1.note} + ${s2.train} ${s2.a}-${s2.b}${s2.note} 왕복 ${s1.cls}`)
     }));
@@ -308,7 +322,18 @@
     O.forEach(co => D.forEach(cd => { if (co !== cd) od.push(...(ref.byCity.get(tripPairKey(co, cd)) || [])); }));
     //  가는 편·오는 편이 모두 입석·자유석인 왕복은 후보로 만들지 않는다 (2026-11-20 사용자 확인: 그런 출장은 실제로 없다 — 11-17 의 '전부 입석도 있음' 은 철회).
     //  한쪽만 할인 좌석인 왕복(입석+일반실)은 그대로 둔다. 남겨 두면 멀쩡한 금액이 '설명이 여러 개'라 내려간다 (60,900 이 특실 편도 286.7km 가 아닌 입석 두 편 왕복 546.8km 로 잡혔음)
-    const okAll = cands.filter(c => c.dk <= TRIP_DK_MAX && !(c.legs === 2 && c.seats.length === 2));
+    //  양쪽 모두 **할인 좌석**(입석·자유석)인 왕복은 후보에서 뺀다 — 2026-11-20 사용자 확인.
+    //   **상품 할인(P22·365)은 다르다**: 승차권 2차 표본 #6(60,800 = 30,400×2) · #8(34,800 = 17,400×2)이
+    //   **양쪽 모두 30% 할인인 왕복**이었다. 왕복을 한 번에 할인가로 끊은 것이다(docs/decisions/017).
+    //   종전 규칙을 그대로 두면 엔진이 증거가 있는 '양쪽 모두 P22' 를 막고 증거가 없는 '한 편만 P22'(929행)를
+    //   대신 쓴다 — 승차권과 정반대였다. 그래서 좌석 종류(입석·자유석)만 세어 막는다.
+    const seatOnly = c => c.seats.filter(x => x === '입석' || x === '자유석').length;
+    //  상품 할인(P22·365)이 든 왕복은 **양쪽이 똑같을 때만** 둔다(sym) — 승차권이 보여 준 모양이 그것이다
+    //   (#6 동대구↔서울 30,400 × 2 · #8 동대구↔오송 17,400 × 2). 섞인 조합을 열어 두면
+    //   '동대구–서울 30% + 동대구–수서 30%' 처럼 **두 역·두 할인을 겹친 억지 설명**이 A 로 올라간다 —
+    //   실제로 56,600(통합 뒤 특실 금액)·61,800 이 그렇게 A 가 되는 것을 보고 막았다(docs/decisions/017).
+    const okAll = cands.filter(c => c.dk <= TRIP_DK_MAX && !(c.legs === 2 && seatOnly(c) === 2)
+      && !(c.legs === 2 && c.seats.includes('할인') && !c.sym));
     //  후보가 여럿이면 가정 개수가 적은 설명부터 (f7aaad4 의 원칙 복구, 2026-11-20 — 사용자가 세 차례 확정: 60,900 은 특실 편도다).
     //  '특실은 왠만하면 없다'를 특실 후보를 뒤로 미루는 분기로 구현했더니 특실 편도(좌석 가정 1개)가 입석 두 편 왕복(2개)에 졌다.
     //  특실이 드물다는 사실은 2순위 선호로만 쓴다 — 아래 best 정렬: 파생 단계 dk(가정 수) → 일반실 > 입석·자유석 > 특실 → 대표역·공식거리 → KTX
@@ -352,7 +377,7 @@
         //  seenKey 는 등급에 쓰지 않는다 — 생성 도구(tools/build_trip_seen.py)가 파생 금액의 반복 횟수를 세어 라벨 우선순위를 매기는 열쇠다(설계서 §10)
         const der = !c.seats.length && c.dk > 0;
         if (der) seenKey = tripPairKey(c.c1, c.c2) + '|' + period + '|' + f;
-        const why = c.seats.length ? '좌석 종류' : c.cls !== '일반' ? '운임표 특실' : der ? '운임표 · 할증/정차역' : '운임표';
+        const why = c.seats.length ? '좌석·할인 종류' : c.cls !== '일반' ? '운임표 특실' : der ? '운임표 · 할증/정차역' : '운임표';
         return 'A 업무상 확정(' + why + ')' + (c.q === '공식' ? '' : '(거리 추정)');   // ④ 때문에 '(거리 추정)' 은 서지 않지만 접미사 규칙은 남긴다
       })();
       const keep = r => { if (seenKey) r.seenKey = seenKey; r.pair = tripPairKey(c.c1, c.c2); return r; };   // seenKey: 생성 도구(tools/build_trip_seen.py)가 반복 횟수를 세는 열쇠
