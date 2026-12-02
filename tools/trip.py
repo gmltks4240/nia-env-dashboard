@@ -297,19 +297,25 @@ def cmd_sample(a, rows, eng):
         #   세 역의 거리 차가 8% 라 A 조건 ③(2% 이내로 유일)을 넘긴다. 금액만으로는 역을 정할 수 없다.
         #  **같은 금액 = 같은 조합**이므로 승차권 한 장이 그 금액의 모든 행을 확정한다.
         #   그래서 '건수 큰 금액부터 한 행씩' 이 가장 가치가 높다. docs/decisions/012 뒤 다음 작업.
+        #  2026-12-02: 라벨은 **기간별**로 붙는다(통합 전/후 운임표가 다르다 · docs/decisions/013).
+        #   그래서 같은 금액이라도 기간이 다르면 다른 케이스다 — (교통비, 기간)으로 묶는다.
+        #   도시가 둘 다 풀린 행만 본다(장소 문제는 사전으로 풀 일이고 승차권으로 풀 일이 아니다).
         amb = [i for i, o in enumerate(base)
-               if o["g"] != "A" and ("수서" in (o["basis"] or "") or "광명" in (o["basis"] or ""))
+               if o["g"] not in ("A", "제외") and rows[i]["fare"] > 0
+               and o.get("oc") and o.get("dc") and o["oc"] != o["dc"]
                and rows[i]["fare"] not in VERIFIED]
+        per = lambda i: "후" if str(rows[i]["date"]) >= "2026-09-01" else "전"
         byf = defaultdict(list)
         for i in amb:
-            byf[rows[i]["fare"]].append(i)
-        for fare, pool in sorted(byf.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:a.n]:
+            byf[(rows[i]["fare"], per(i))].append(i)
+        for (fare, pp), pool in sorted(byf.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:a.n]:
             i = pick_row(pool)
             used.add(i)
-            picked.append((i, f"역 모호 — 이 금액 {len(pool):,}행을 대표", "실제로 서울역·수서역·광명역 중 어디였나"))
-        print(f"\n역 모호성이 원인인 비A 행 {len(amb):,}행 · 금액 {len(byf):,}가지에서 {len(picked)}가지를 뽑았다.")
-        cov = sum(len(byf[rows[i]['fare']]) for i, _, _ in picked)
-        print(f"  이 {len(picked)}장이 확정하는 행 = {cov:,}행 (역 모호 전체의 {cov/max(1,len(amb))*100:.0f}%)")
+            picked.append((i, f"구간 미확정 — {pp}({'2026-09-01 이후' if pp == '후' else '통합 전'}) {fare:,}원 {len(pool):,}행을 대표",
+                           "실제로 어느 역에서 어느 역까지였나 (편도마다)"))
+        print(f"\n구간이 확정되지 않은 행(A·제외 빼고) {len(amb):,}행 · (금액,기간) {len(byf):,}가지에서 {len(picked)}가지를 뽑았다.")
+        cov = sum(len(byf[(rows[i]['fare'], per(i))]) for i, _, _ in picked)
+        print(f"  이 {len(picked)}장이 확정하는 행 = {cov:,}행 (대상 전체의 {cov/max(1,len(amb))*100:.0f}%)")
         print("  같은 금액은 같은 조합이므로 한 장이 그 금액 전체를 확정한다.")
     elif a.best:
         #  '가치' 를 두 가지로 본다 (2026-11-30 사용자 요청: 제일 가치 높은 것만 30개):
