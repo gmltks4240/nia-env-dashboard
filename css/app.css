@@ -2079,6 +2079,12 @@ body:has(#tab-home.active) .btn-login{border-color:var(--h-line);color:var(--h-p
 .login-btn:hover{background:rgba(255,255,255,.24)}
 .login-btn:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .login-btn[hidden]{display:none}
+/* 머리글 GitHub 링크 — 로그인 단추와 같은 모양이되 한 단계 조용하게 (주행동은 로그인) */
+.gh-link{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:1px solid rgba(255,255,255,.26);border-radius:999px;font-size:13px;font-weight:600;color:#fff;text-decoration:none}
+.gh-link:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45)}
+.gh-link:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.gh-link .ic{width:15px;height:15px}
+@media (max-width:600px){.gh-link{padding:4px 10px}.gh-link .gh-tx{display:none}}
 /* 승인 대기 · 권한 없음 안내 띠 (보기만 할 수 있는 이유) */
 .role-note{display:block;margin-bottom:16px;padding:10px 14px;border:1px solid rgba(217,119,6,.45);border-radius:12px;background:rgba(217,119,6,.08);font-size:13px;line-height:1.55;color:var(--text2)}
 .role-note[hidden]{display:none}
