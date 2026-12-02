@@ -2355,9 +2355,10 @@ body.intro-min :is(#tab-dashboard,#tab-history) :is(.chart-note,.sec-note,.k-why
   :is(#yv,#y-yv) .tbar-row-label{width:30px}
   :is(#yv,#y-yv) [id$="tgt-base-yr"]{font-size:11px!important}
   :is(#yv,#y-yv) .kpi-placeholder .kpi-value{font-size:11px!important}
-  .h-toc a{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px}
-  .intro-x{min-height:30px}
-  :is(.mini-seg button,.si-tag.si-v,.tg-key,.status-chip){min-height:36px}
+  /* 손으로 누르는 곳은 44px — 애플 44pt · 구글 48dp 권장. 36·30px 이던 것을 올렸다 */
+  .h-toc a{display:inline-flex;align-items:center;min-height:44px;padding:4px 12px}
+  .intro-x{min-height:44px}
+  :is(.mini-seg button,.si-tag.si-v,.tg-key,.status-chip){min-height:44px}
   .si-tag.si-v{align-items:center}
   .tg-nums b{font-size:16px}
   .kpi-click::after{content:'›';top:6px;right:9px;font-size:16px;font-weight:600}   /* 좁은 화면은 '›'만 */
@@ -2624,6 +2625,15 @@ table.main-tbl tbody tr:hover>td,.sb-tbl tbody tr:hover>td{background:rgba(255,2
   #tab-outlook .o-terms dl{grid-template-columns:1fr}
   #tab-outlook .o-lead{padding:16px}
   #tab-outlook .o-lead .ol-h{font-size:18px}
+}
+
+/* 위 640px 블록에서 못 덮은 나머지 누르는 곳 — 글자는 그대로 두고 높이만 */
+@media(max-width:640px){
+  #tab-outlook :is(.o-qb,.o-fit,.btn-sm,.o-terms>summary),.btn-export,.evy-b{min-height:44px}
+  .evy-b{display:inline-flex;align-items:center}
+  /* 연도 지도(.om-c)는 그대로 둔다 — 26~50년 25칸짜리 격자라 칸을 44px 로 키우면
+     가로가 1,100px 이 되어 지도를 한눈에 볼 수 없다. 칸을 눌러 계산 근거를 여는
+     것 말고 같은 내용을 표에서도 볼 수 있어, 유일한 길도 아니다 */
 }
 
 /* 데모 안내 띠 — 설정(js/config.js)을 바꾸지 않은 채 다른 곳에서 띄웠을 때만 보임 */
