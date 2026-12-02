@@ -284,8 +284,11 @@ def cmd_sample(a, rows, eng):
     #  같은 케이스 안에서는 **첨부가 있는 2026년 행**을 고른다 — 사용자가 출장 시스템에서 찾기 편하다(2026-11-30 요청).
     #   2026년만 보고 고르면 첨부 없는 행이 뽑혀(첨부율이 해마다 다르다) 오히려 찾기 어려워진다 —
     #   그래서 첨부 유무를 먼저, 2026년을 다음으로 본다.
+    #  2026-12-02 사용자 요청: 같은 금액이면 **2026-07 이후** 행을 쓴다(출장 시스템에서 찾기 쉽다).
+    #   없으면 기존 순서(2026년 → 최근 연도 → 이른 날짜)로 내려간다 — "안 되는 건 기존 거 해도 된다".
     def pick_row(pool):
-        return sorted(pool, key=lambda i: (not rows[i]["att"], rows[i]["year"] != "2026",
+        return sorted(pool, key=lambda i: (not rows[i]["att"], (rows[i]["date"] or "") < "2026-07-01",
+                                           rows[i]["year"] != "2026",
                                            -int(rows[i]["year"] or 0), rows[i]["date"]))[0]
 
     if a.stations:
