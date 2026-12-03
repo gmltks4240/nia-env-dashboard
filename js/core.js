@@ -261,6 +261,18 @@
   // data-need="edit"(입력·수정·관리자) · "admin"(관리자) 요소를 지금 권한으로 쓸 수 있는지
   const needOk = el => !((el.dataset.need === 'edit' && !canEdit()) || (el.dataset.need === 'admin' && !isAdmin()));
   const forAdmin = s => isAdmin() ? s : '';   // 관리자만 할 수 있는 일을 안내하는 문구
+  /* 원본 CSV 내려받기는 로그인한 사람만 (docs/decisions/001-공개-범위.md).
+     차트·표는 공개 그대로다. CSV 는 화면에 이미 떠 있는 값을 브라우저가 묶는 것이라
+     이 확인은 '막는 것'이 아니라 '누가 받아 갔는지 남기는 것'이다 — 작정하면 우회된다.
+     보던 화면은 그대로 두고 안내만 띄운다 — 로그인은 오른쪽 위 '로그인' 단추로.
+     (showToast 는 글자만 넣으므로 icn() 을 쓰면 태그가 그대로 보인다) */
+  function requireLogin() {
+    if (session) return true;
+    showToast('원본 내려받기는 로그인한 뒤에 할 수 있어요 · 화면 보기는 그대로예요', 'err');
+    $('btn-login')?.classList.add('nudge');
+    setTimeout(() => $('btn-login')?.classList.remove('nudge'), 1200);
+    return false;
+  }
   // 보기만 할 때 팝업 아래 안내 (로그인 안 함 · 승인 대기 · 모니터링·권한 없음)
   const viewOnlyMsg = () => !session ? '보기 전용이에요 · 입력·수정은 로그인 후 (권한 필요)'
     : !me?.role && !me?.approved_by ? '보기 전용이에요 · 관리자가 승인하면 고칠 수 있어요' : '보기 전용이에요 (입력·수정 권한 없음)';
