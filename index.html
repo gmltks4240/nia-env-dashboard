@@ -5,6 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
 <title>환경경영 모니터링</title>   <!-- 기관 약칭은 js/config.js 의 org.short 가 앞에 붙는다 -->
+<!-- 링크를 공유했을 때 뜨는 미리보기 (카카오톡·슬랙·디스코드·X)
+     og:image 는 반드시 절대 주소여야 한다. 상대 경로를 쓰면 썸네일이 아예 안 뜬다.
+     다른 주소에 올려 쓸 때는 아래 4곳의 도메인을 함께 바꾼다. -->
+<meta name="description" content="공공기관 온실가스·에너지·폐기물 실적과 경영평가 점수를 한 화면에서. 태양광·절감량을 넣으면 2050년까지의 전망이 바로 다시 계산됩니다. 로그인 없이 볼 수 있어요.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NIA 환경경영 모니터링">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="태양광 몇 kW를 깔면 2050 목표를 맞출까?">
+<meta property="og:description" content="숫자를 넣으면 2050년까지의 전망이 그 자리에서 다시 그려집니다. 공공기관 온실가스·경영평가 대시보드 · 로그인 없이 바로.">
+<meta property="og:url" content="https://gmltks4240.github.io/nia-env-dashboard/">
+<meta property="og:image" content="https://gmltks4240.github.io/nia-env-dashboard/img/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="만약에 계산 화면 — 태양광 설치 용량을 넣는 칸과 2050년 전망 표">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="태양광 몇 kW를 깔면 2050 목표를 맞출까?">
+<meta name="twitter:description" content="숫자를 넣으면 2050년까지의 전망이 그 자리에서 다시 그려집니다. 로그인 없이 바로.">
+<meta name="twitter:image" content="https://gmltks4240.github.io/nia-env-dashboard/img/og-card.png">
 <!-- 외부 사이트가 막히거나 느려도 화면이 바로 열리게:
      글꼴은 화면을 막지 않고 따로 받음(못 받으면 기본 글꼴) · 차트 도구는 같은 서버(vendor 폴더)에서, 없을 때만 cdnjs -->
 <link rel="preconnect" href="https://yyvfxecvcgfvqpydhqsh.supabase.co" crossorigin>
@@ -16,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=d995bd5faa">
+<link rel="stylesheet" href="css/app.css?v=9594225415">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -125,6 +143,8 @@
           <button type="button" role="menuitem" id="btn-logout">↩ 로그아웃</button>
         </div>
       </div>
+      <!-- 저장소로 가는 길 — 데모를 둘러본 사람이 코드를 보거나 받아갈 수 있게 -->
+      <a class="gh-link" href="https://github.com/gmltks4240/nia-env-dashboard" target="_blank" rel="noopener" title="GitHub 저장소 열기 (새 창)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" stroke="none"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg> <span class="gh-tx">GitHub</span></a>
       <button type="button" class="login-btn" id="btn-login" hidden title="입력·수정은 로그인 후 (권한 필요)"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg> 로그인</button>
     </div>
   </div>
@@ -265,7 +285,7 @@
       </div>
       <div class="kpi-card kpi-click" id="tc-base" role="button" tabindex="0" data-calc="k-tgt-base">
         <div class="kpi-label">기준배출량</div>
-        <div style="font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.3px;margin-bottom:2px" id="k-tgt-base-yr">올해 적용값</div>
+        <div style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.3px;margin-bottom:2px" id="k-tgt-base-yr">올해 적용값</div>
         <div class="kpi-row"><div class="kpi-value num" id="k-tgt-base">—</div><span class="kpi-u">tCO₂eq</span></div>
         <div class="kpi-sub" id="k-tgt-base-sub"></div>
       </div>
@@ -273,7 +293,7 @@
         <div class="kpi-label">자체 배출목표</div>
         <div class="kpi-row" style="flex-wrap:wrap">
           <div class="kpi-value num" id="k-tgt-own">—</div><span class="kpi-u">tCO₂eq</span>
-          <span style="font-size:10px;color:#60A5FA;font-weight:600" id="k-tgt-own-rate"></span>
+          <span style="font-size:11px;color:#60A5FA;font-weight:600" id="k-tgt-own-rate"></span>
         </div>
         <div style="margin:6px 0 2px">
           <div class="tbar-row">
@@ -293,7 +313,7 @@
         <div class="kpi-label">법적 배출목표</div>
         <div class="kpi-row" style="flex-wrap:wrap">
           <div class="kpi-value num" id="k-tgt-law">—</div><span class="kpi-u">tCO₂eq</span>
-          <span style="font-size:10px;color:#4ADE80;font-weight:600" id="k-tgt-law-rate"></span>
+          <span style="font-size:11px;color:#4ADE80;font-weight:600" id="k-tgt-law-rate"></span>
         </div>
         <div style="margin:6px 0 2px">
           <div class="tbar-row">
@@ -821,8 +841,10 @@
     <span class="year-chip" id="o-span-chip">지금 → 2050년</span>
     <nav class="h-toc d-toc o-toc" id="o-toc" aria-label="전망 바로가기"></nav>
   </div>
-  <details class="kpi-section fold-sec o-guide" id="o-guide-sec" open>
-    <summary class="kpi-section-hd">이 화면에서 알 수 있는 것 <span class="hd-note">궁금한 질문을 누르면 그 자리로 가요 · 익숙해지면 접어 두세요</span></summary>
+  <!-- 기본 접힘 — 펴 두면 좁은 화면에서 안내가 첫 화면을 다 먹고, 정작 결론
+       ('지금처럼 가면 목표 ...개를 놓칠 수 있어요')이 스크롤 밖으로 밀린다 -->
+  <details class="kpi-section fold-sec o-guide" id="o-guide-sec">
+    <summary class="kpi-section-hd">이 화면에서 알 수 있는 것 <span class="hd-note">궁금한 질문을 누르면 그 자리로 가요</span></summary>
     <div class="o-qs">
       <button type="button" class="o-qb" data-go="outlook" data-scroll="o-sum-sec" title="한눈에 보기로 가기"><span class="o-qi"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></span><b>목표를 지킬 수 있나요?</b><small>한눈에 보기</small></button>
       <button type="button" class="o-qb" data-go="outlook" data-scroll="o-ghg-sec" title="온실가스 전망로 가기"><span class="o-qi"><svg class="ic" aria-hidden="true"><use href="#i-factory"/></svg></span><b>온실가스는 얼마나 줄어드나요?</b><small>온실가스 전망</small></button>
@@ -1633,7 +1655,7 @@
 <script src="js/ui.js?v=f9498c9a2f"></script>
 <script src="js/charts.js?v=44b540af25"></script>
 <script src="js/dashboard.js?v=e766432bef"></script>
-<script src="js/home.js?v=a06a62363a"></script>
+<script src="js/home.js?v=3be8b2e85e"></script>
 <script src="js/outlook.js?v=c674f83ced"></script>
 <script src="js/input.js?v=870d33fd95"></script>
 <script src="js/manage.js?v=56d0cf70b4"></script>
@@ -1641,6 +1663,6 @@
 <script src="js/trip-data.js?v=e02b9ccc49"></script>
 <script src="js/trip-engine.js?v=85b089d4ea"></script>
 <script src="js/trip-ui.js?v=0377197118"></script>
-<script src="js/main.js?v=d41338f156"></script>
+<script src="js/main.js?v=407c50ccbd"></script>
 </body>
 </html>

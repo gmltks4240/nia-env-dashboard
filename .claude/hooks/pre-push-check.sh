@@ -15,7 +15,14 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 # 한글 파일명을 그대로 보여 준다
 git() { command git -c core.quotepath=false "$@"; }
 
-payload=$(cat)
+# Claude Code 가 넘겨주는 JSON 을 읽는다. 손으로 그냥 돌리면 여기서 영원히
+# 기다리게 되므로(무엇을 기다리는지 화면에 안 나온다) 2초만 기다리고 안내한다
+payload=$(timeout 2 cat 2>/dev/null)
+if [ -z "$payload" ] && [ -z "${PREPUSH_SELFTEST:-}" ]; then
+  echo "[푸시 전 겹침 검사] 손으로 돌리려면 검사할 명령을 넘겨 주세요:" >&2
+  echo "  echo '{\"tool_input\":{\"command\":\"git push\"}}' | $0" >&2
+  exit 0
+fi
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 
 # git push 가 아니면 통과
@@ -35,6 +42,13 @@ upstream=$(git rev-parse --abbrev-ref --symbolic-full-name "@{u}" 2>/dev/null ||
 # 비교 기준을 최신으로. 실패해도 있는 것으로 검사한다.
 timeout 20 git fetch --quiet --prune origin >/dev/null 2>&1
 
+# 얕은 클론(git clone --depth)에서는 상대 브랜치와의 공통 조상을 찾을 수 없어
+# 아래 merge-base 가 실패하고, 그 브랜치가 통째로 건너뛰어진다. 겹치는데도
+# '겹침 없음' 으로 통과하게 된다 — 검사가 있으나 마나인 가장 나쁜 경우라 먼저 깊게 받는다
+if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
+  timeout 60 git fetch --quiet --deepen=200 origin >/dev/null 2>&1
+fi
+
 git rev-parse --verify -q origin/main >/dev/null || exit 0
 
 # 내가 main 이후 건드린 파일
@@ -43,6 +57,7 @@ mine=$(git diff --name-only "$base" HEAD 2>/dev/null)
 [ -n "$mine" ] || exit 0
 
 report=""
+unknown=""
 while read -r other; do
   [ -n "$other" ] || continue
   case "$other" in origin/main|origin/HEAD|"origin/$me"|"$upstream") continue ;; esac
@@ -50,7 +65,7 @@ while read -r other; do
   # 이미 main 에 다 들어간 브랜치는 건너뛴다
   [ "$(git rev-list --count "origin/main..$other" 2>/dev/null || echo 0)" -gt 0 ] || continue
 
-  ob=$(git merge-base "$other" origin/main 2>/dev/null) || continue
+  ob=$(git merge-base "$other" origin/main 2>/dev/null) || { unknown="${unknown} ${other#origin/}"; continue; }
   theirs=$(git diff --name-only "$ob" "$other" 2>/dev/null)
   [ -n "$theirs" ] || continue
 
@@ -63,6 +78,13 @@ while read -r other; do
   ${other#origin/}  (${who} · ${when})
 $(printf '%s\n' "$both" | sed 's/^/      /')"
 done < <(git for-each-ref --format='%(refname:short)' refs/remotes/origin)
+
+# 비교하지 못한 브랜치가 있으면, 겹침이 없더라도 그 사실을 알린다
+if [ -n "$unknown" ]; then
+  echo "[푸시 전 겹침 검사] 아래 브랜치는 비교하지 못했습니다 (공통 조상을 못 찾음):" >&2
+  echo "  $unknown" >&2
+  echo "  git fetch --unshallow 뒤 다시 돌리면 정확해집니다." >&2
+fi
 
 [ -n "$report" ] || exit 0
 
