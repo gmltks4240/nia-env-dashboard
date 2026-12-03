@@ -134,7 +134,7 @@
     const csv = [head, ...lines].map(l => l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' })), a = document.createElement('a');
     a.href = url; a.download = `NIA_출장_장소분류_검토표_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
-    showToast(`${icn('download')} 장소 ${lines.length.toLocaleString('ko-KR')}개 CSV 내보내기 완료`);
+    showToast(`장소 ${lines.length.toLocaleString('ko-KR')}개 CSV 내보내기 완료`, 'ok', 'download');
   }
   function tripDownload() {
     if (!trip) return;
@@ -143,7 +143,7 @@
     const csv = [head, ...lines].map(l => l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' })), a = document.createElement('a');
     a.href = url; a.download = `NIA_출장_철도_Scope3_행별_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
-    showToast(`${icn('download')} ${lines.length.toLocaleString('ko-KR')}건 CSV 내보내기 완료`);
+    showToast(`${lines.length.toLocaleString('ko-KR')}건 CSV 내보내기 완료`, 'ok', 'download');
   }
   // 사람이 장소를 지정 → 사전에 '사람 확정'으로 남기고 다시 계산 (AI가 덮어쓰지 않음)
   async function tripSetPlace(raw, point) {

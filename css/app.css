@@ -2006,6 +2006,8 @@ body:has(#tab-home.active) .btn-login{border-color:var(--h-line);color:var(--h-p
 .toasts .toast{position:static;pointer-events:auto;max-width:min(420px,calc(100vw - 32px))}
 .toast.ok{border-color:color-mix(in srgb,var(--green) 55%,var(--border))}
 .toast.err{border-color:color-mix(in srgb,var(--red) 55%,var(--border))}
+/* 알림 쪽지 앞 아이콘 (showToast 의 세 번째 인자) — 마스코트 그림이 서던 자리 */
+.toast>.ic{width:18px;height:18px;margin-right:8px;vertical-align:-4px}
 
 /* ── 반응형 ──────────────────────────────────────────── */
 @media(max-width:767px){
