@@ -2,12 +2,14 @@
    한 덩어리였던 js/app.js 를 순서 그대로 나눈 것. 파일들은 index.html 에 적힌 순서(core → … → main)로 불러오고,
    최상위 const·let·function 은 모든 파일이 함께 쓴다. 새 파일을 만들면 index.html 에도 넣을 것. */
   /* ── 토스트 ─────────────────────────────────────────── */
-  function showToast(msg, type = 'ok') {
+  /* 알림 쪽지. msg 는 글자로만 넣는다 (서버 오류 메시지가 그대로 들어오므로 태그로 해석하면 안 된다).
+     그래서 아이콘은 msg 안에 icn() 을 섞지 말고 세 번째 인자에 이름만 준다 — 예: showToast('…', 'ok', 'download') */
+  function showToast(msg, type = 'ok', icon = '') {
     const box = $('toasts'); if (!box) return;
     while (box.children.length >= 3) box.firstElementChild.remove();   // 최대 3장
     const t = document.createElement('div'); box.appendChild(t);
-    const icon = (type === 'ok') ? '<img src=\"img/mascot-toast-ok.png\" style=\"width:28px;height:28px;vertical-align:middle;margin-right:8px;object-fit:contain\">' : '';
-    t.innerHTML = icon;
+    t.innerHTML = icon ? icn(icon)
+      : (type === 'ok') ? '<img src=\"img/mascot-toast-ok.png\" style=\"width:28px;height:28px;vertical-align:middle;margin-right:8px;object-fit:contain\">' : '';
     t.appendChild(document.createTextNode(msg));
     t.className = `toast ${type}`;
     requestAnimationFrame(() => t.classList.add('show'));   // 다음 프레임에 켜야 떠오르는 전환이 보인다

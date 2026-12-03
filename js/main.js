@@ -168,7 +168,7 @@
       try { ok = document.execCommand('copy'); } catch { ok = false; }
       ta.remove();
     }
-    if (ok) showToast(icn('clipboard') + ' 보고서 문구를 복사했어요 — 보고서에 붙여넣으세요');
+    if (ok) showToast('보고서 문구를 복사했어요 — 보고서에 붙여넣으세요', 'ok', 'clipboard');
     else { $('h-copy-text').closest('details').open = true; showToast('복사하지 못했어요 — 아래 문구를 직접 선택해 복사하세요', 'err'); }
   });
   $('h-export').addEventListener('click', () => { if (requireLogin()) exportHistory('compare'); });
@@ -1024,7 +1024,7 @@
     const m = await loadMe(), before = me?.role;
     me = m; applyRole();
     if (m.role !== before) {
-      if (m.role) showToast(`${icn('key')} 권한이 ${ROLE_NAME[m.role]}${m.role === 'admin' ? '로' : '으로'} 바뀌었어요`);
+      if (m.role) showToast(`권한이 ${ROLE_NAME[m.role]}${m.role === 'admin' ? '로' : '으로'} 바뀌었어요`, 'ok', 'key');
       else { closeOverlays(); showToast('입력·수정 권한이 없어졌어요 · 이제 보기만 할 수 있어요', 'err'); }
     }
     return true;
@@ -1217,7 +1217,7 @@
     if (pw.length < 8) { $('pw-err').textContent = '비밀번호는 8자 이상으로 해 주세요'; return; }
     if (pw !== $('pw-new2').value) { $('pw-err').textContent = '비밀번호 확인이 달라요'; return; }
     busy('pw-save', true);
-    try { await ensureToken(); await authApi('user', { password: pw }, 'PUT', session.access_token); pwModal(false); showToast(icn('key') + ' 비밀번호를 바꿨어요'); }
+    try { await ensureToken(); await authApi('user', { password: pw }, 'PUT', session.access_token); pwModal(false); showToast('비밀번호를 바꿨어요', 'ok', 'key'); }
     catch (err) { $('pw-err').textContent = err.message; }
     finally { busy('pw-save', false); }
   });

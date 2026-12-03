@@ -158,7 +158,7 @@
     a.download = `NIA_환경경영_${tags.length ? tags.join('_') + '_' : ''}${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`${icn('download')} ${rows.length}건 CSV 내보내기 완료`);
+    showToast(`${rows.length}건 CSV 내보내기 완료`, 'ok', 'download');
   }
 
   /* ── 연도 마감 (env_settings.closed_years) ─────────────── */
@@ -199,7 +199,7 @@
       const next = closing ? [...new Set([...list, y])].sort() : list.filter(x => x !== y);
       await sb('POST', 'env_settings', '?on_conflict=key', [{ key: 'closed_years', value: next }], 'resolution=merge-duplicates,return=minimal');
       await refresh();
-      showToast(closing ? `${icn('lock')} ${y}년을 마감했어요` : `${icn('unlock')} ${y}년 마감을 해제했어요`);
+      showToast(closing ? `${y}년을 마감했어요` : `${y}년 마감을 해제했어요`, 'ok', closing ? 'lock' : 'unlock');
     } catch (err) { showToast('설정 저장 실패: ' + err.message, 'err'); setBusy(b, false); b.disabled = false; }
   });
 
@@ -830,7 +830,7 @@
     const a = document.createElement('a');
     a.href = url; a.download = `NIA_변경이력_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     URL.revokeObjectURL(url);
-    showToast(`${icn('download')} ${logRows.length}건 내보내기 완료`);
+    showToast(`${logRows.length}건 내보내기 완료`, 'ok', 'download');
   }
   $('log-table').addEventListener('change', loadChangeLog);
   $('log-who').addEventListener('change', loadChangeLog);
