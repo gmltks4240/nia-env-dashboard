@@ -1,5 +1,6 @@
 """
 CSV 내보내기 검증
+─ 로그인 전에는 내려받기가 막히고 로그인 안내가 뜬다
 ─ 실적 조회 → 제주·재생에너지 월별 CSV 다운로드
 ─ 데이터 관리 → 제주·재생에너지 CSV 다운로드
 ─ 폐기물 선택 시 항목 필터 숨김
@@ -7,7 +8,7 @@ CSV 내보내기 검증
 import sys, pathlib, tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from harness import *
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
 E = []
 i = 0
@@ -33,6 +34,25 @@ def run():
 
     with sync_playwright() as pw:
         br, ctx, p, errs = open_page(pw, mock, accept_downloads=True)
+
+        # ── ⓪ 로그인 전: 내려받기 대신 로그인 안내 ──
+        # (docs/decisions/001-공개-범위.md — 화면 보기는 공개, 원본은 로그인한 사람만)
+        test_name("로그인 전 내려받기 차단")
+        p.evaluate("()=>document.querySelector('button[data-tab=history]').click()")
+        p.wait_for_timeout(300)
+        blocked = False
+        try:
+            with p.expect_download(timeout=1500):
+                p.evaluate("()=>document.getElementById('h-mon-export').click()")
+        except PWTimeout:
+            blocked = True
+        ok(blocked, "로그인 전에는 CSV 가 내려가지 않음")
+        toast = p.text_content("#toasts") or ""
+        ok("로그인한 뒤에" in toast, f"로그인 안내 토스트 — got '{toast.strip()[:50]}'")
+        ok("<" not in toast, "토스트에 태그가 그대로 보이지 않음")
+        ok(p.eval_on_selector("#app", "e=>!e.hidden"), "보던 화면은 그대로 (로그인 화면으로 튕기지 않음)")
+
+        sign_in(p)
 
         # ── ① 실적 조회 → 제주·재생에너지 월별 CSV ──
         test_name("월별 CSV")

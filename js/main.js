@@ -54,7 +54,7 @@
     if (k === 'cut') $('wi-cut').value = b.dataset.v;
     clearTimeout(wiT); renderOutlookTab();
   });
-  $('o-export').addEventListener('click', exportOutlook);
+  $('o-export').addEventListener('click', () => { if (requireLogin()) exportOutlook(); });
   document.querySelectorAll('#tab-outlook .o-all').forEach(b => b.addEventListener('click', () => {
     const all = !$(`o-${b.dataset.all}-tbl`).classList.toggle('o-ms');
     b.setAttribute('aria-expanded', String(all)); b.textContent = all ? '주요 연도만 ▴' : '모든 연도 보기 ▾';
@@ -157,6 +157,7 @@
   $('h-cs-by').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v !== histMixBy) { histMixBy = b.dataset.v; renderHistory(); } });
   // 핵심 변화 → 보고서 문구 복사 (클립보드를 못 쓰는 환경이면 선택 후 복사로 대신)
   $('h-copy').addEventListener('click', async () => {
+    if (!requireLogin()) return;
     if (!histCopy) { showToast('복사할 문구가 없어요', 'err'); return; }
     let ok = false;
     try { await navigator.clipboard.writeText(histCopy); ok = true; } catch { /* 아래 방식으로 */ }
@@ -170,8 +171,8 @@
     if (ok) showToast(icn('clipboard') + ' 보고서 문구를 복사했어요 — 보고서에 붙여넣으세요');
     else { $('h-copy-text').closest('details').open = true; showToast('복사하지 못했어요 — 아래 문구를 직접 선택해 복사하세요', 'err'); }
   });
-  $('h-export').addEventListener('click', () => exportHistory('compare'));
-  $('h-export-site').addEventListener('click', () => exportHistory('site'));
+  $('h-export').addEventListener('click', () => { if (requireLogin()) exportHistory('compare'); });
+  $('h-export-site').addEventListener('click', () => { if (requireLogin()) exportHistory('site'); });
   $('bs-site').addEventListener('change', renderWxChart);
   document.addEventListener('click', e => { if (e.target.closest('a[href="#sec-basis"]')) $('sec-basis').open = true; });
   // 올해 현황의 입력 누락 칩 → 데이터 입력 탭의 현황판
@@ -1113,6 +1114,11 @@
      지금 보고 있는 탭·서브탭이 숨겨지면 보이는 곳으로 */
   function applyRole() {
     document.body.dataset.role = me?.role || '';
+    // 로그인 여부 — CSS 가 [data-login-only] (원본 내려받기) 를 흐리게 하는 데 쓴다
+    document.body.toggleAttribute('data-signedin', !!session);
+    document.querySelectorAll('[data-login-only]').forEach(el => {
+      el.title = session ? '' : '로그인한 뒤에 받을 수 있어요 · 화면 보기는 그대로예요';
+    });
     const nm = me?.name || (me?.email || '').split('@')[0];
     const lbl = !me ? '' : ROLE_NAME[me.role] || (me.approved_by ? '권한 없음' : '승인 대기');
     $('user-menu').hidden = !session || !me;

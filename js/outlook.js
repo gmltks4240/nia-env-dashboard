@@ -2076,8 +2076,8 @@
     lb.textContent = on ? '5년 단위로 접기 ▴' : lb.dataset.more || '모든 해 보기 ▾';
   }
   $('rmap-ghg-long').addEventListener('click', () => setRmgAll(!rmgAll));
-  $('rmap-ghg-export').addEventListener('click', () => exportHistory('ghgRoadmap'));
-  $('h-mon-export').addEventListener('click', () => exportHistory('monthly'));
+  $('rmap-ghg-export').addEventListener('click', () => { if (requireLogin()) exportHistory('ghgRoadmap'); });
+  $('h-mon-export').addEventListener('click', () => { if (requireLogin()) exportHistory('monthly'); });
 
   // 실적 조회 표 CSV 내보내기 (엑셀 한글 호환)
   function exportHistory(kind) {
