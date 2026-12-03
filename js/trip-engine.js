@@ -177,6 +177,7 @@
         putG(r100(fare * 0.95), TRIP_SEAT_DK, ' 5% 할인(자유석 또는 전환 할인)', '자유석');
         putG(r100(fare * 0.90), TRIP_SEAT_DK, ' 10% 할인(365 할인)', '할인');
         putG(r100(fare * 0.70), TRIP_SEAT_DK, ' 30% 할인(P22)', '할인');
+        putG(r100(fare * 0.50), TRIP_SEAT_DK, ' 50% 할인', '할인50');
       }
       //  특실 = 운임표의 특실 금액 + 일반실 금액 × 1.4 (특실요금 = 운임의 40%, 100원 단위)
       //   할증·할인이 붙은 일반실에서도 다시 계산한다: 60,800 = 43,400(43,100 + 0.6% 할증) × 1.4
@@ -214,7 +215,12 @@
     // 두 구간 합: 같은 도시쌍·같은 좌석끼리. 정차역 변형 때문에 조합이 많아지므로 [합계·거리·좌석]이 같은 것은 가장 단순한 조합(변형이 적고 KTX인 것) 하나만 둠
     byCity.forEach(L0 => {
       if (L0[0].c1 === L0[0].c2) return;
-      const L = [...L0].sort((x, y) => x.dk - y.dk || (x.train !== 'KTX') - (y.train !== 'KTX')), seen = new Set();
+      //  **50% 할인은 왕복 조합에 넣지 않는다**(편도 후보로만 쓴다) — 2026-12-03.
+      //   반값은 '두 배 하면 다른 운임' 이라 왕복까지 열면 같은 금액이 편도·왕복 둘로 읽힌다
+      //   (24,800 = 동대구–오송 편도 162km 또는 양쪽 50% 왕복 324km → 거리가 2배 차이).
+      //   섞인 조합도 생긴다('동대구-영등포 + 서대구-수서 50% 왕복' 같은 것이 깨끗한 P22 왕복을 밀어냈다).
+      //   경위: docs/decisions/020
+      const L = [...L0].filter(s => s.seat !== '할인50').sort((x, y) => x.dk - y.dk || (x.train !== 'KTX') - (y.train !== 'KTX')), seen = new Set();
       for (let i = 0; i < L.length; i++) for (let j = i; j < L.length; j++) {
         if (L[i].cls !== L[j].cls) continue;
         const sum = L[i].fare + L[j].fare, sig = sum + '|' + tripR1(L[i].km + L[j].km) + '|' + L[i].cls + '|' + (L[i].q === '공식' && L[j].q === '공식');
