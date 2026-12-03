@@ -2091,6 +2091,10 @@ body:has(#tab-home.active) .btn-login{border-color:var(--h-line);color:var(--h-p
 .login-btn:hover{background:rgba(255,255,255,.24)}
 .login-btn:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .login-btn[hidden]{display:none}
+/* 내려받기를 눌렀는데 로그인이 안 돼 있을 때 — 어디로 가야 하는지 잠깐 짚어 준다 */
+.login-btn.nudge{animation:login-nudge .6s ease-in-out 2}
+@keyframes login-nudge{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 0 0 4px rgba(255,255,255,.5)}}
+@media (prefers-reduced-motion:reduce){.login-btn.nudge{animation:none;box-shadow:0 0 0 3px rgba(255,255,255,.5)}}
 /* 머리글 GitHub 링크 — 로그인 단추와 같은 모양이되 한 단계 조용하게 (주행동은 로그인) */
 .gh-link{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:1px solid rgba(255,255,255,.26);border-radius:999px;font-size:13px;font-weight:600;color:#fff;text-decoration:none}
 .gh-link:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45)}
@@ -2122,6 +2126,10 @@ body:has(#tab-home.active) .btn-login{border-color:var(--h-line);color:var(--h-p
 /* 권한별로 숨김: data-need="edit" = 입력·수정·관리자만 · data-need="admin" = 관리자만 */
 body:not([data-role="admin"]):not([data-role="editor"]) [data-need="edit"],
 body:not([data-role="admin"]) [data-need="admin"]{display:none!important}
+
+/* 원본 CSV 내려받기 · 보고서 문구 복사 — 로그인 전에는 흐리게 (숨기지는 않는다:
+   무엇을 받을 수 있는지는 보이고, 누르면 로그인 안내가 뜬다) */
+body:not([data-signedin]) [data-login-only]{opacity:.6}
 .tab-badge.warn{background:#D97706!important;color:#fff!important}
 .tab-badge[hidden]{display:none}
 /* 사용자·권한 (관리자) */

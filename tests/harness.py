@@ -162,6 +162,26 @@ def open_page(pw, mock, *, width=1280, height=900, accept_downloads=False,
     return br, ctx, page, errors
 
 
+# ─── 로그인 흉내 ───────────────────────────────────
+def sign_in(page, role="admin", name="테스트 관리자", email="test@example.com"):
+    """로그인한 상태로 만든다.
+
+    원본 CSV 내려받기·보고서 문구 복사는 로그인해야 쓸 수 있다
+    (docs/decisions/001-공개-범위.md). 서버를 거치지 않고 화면 쪽 상태만 세운다.
+    """
+    page.evaluate(
+        """([role, name, email]) => {
+            session = { access_token: 'test-token', refresh_token: 'test-refresh',
+                        expires_at: Date.now() / 1000 + 3600,
+                        user: { id: 'u-test', email } };
+            me = { user_id: 'u-test', email, name, dept: '', role, approved_by: 'u-admin' };
+            applyRole();
+        }""",
+        [role, name, email],
+    )
+    page.wait_for_timeout(100)
+
+
 # ─── 어서션 유틸 ───────────────────────────────────
 _pass = 0
 _fail = 0

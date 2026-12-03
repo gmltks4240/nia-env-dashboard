@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=9594225415">
+<link rel="stylesheet" href="css/app.css?v=ba7771d5c7">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -616,7 +616,7 @@
       <summary><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg> 거점별 실적 표 <span class="hd-note">세 거점과 합계를 한 표로 — 보고서용 숫자와 CSV 내보내기</span></summary>
       <div class="kpi-section">
         <div class="kpi-section-hd det-hd">거점별 실적 <span class="hd-note" id="h-detail-note"></span>
-          <button class="btn-export" id="h-export-site" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button></div>
+          <button class="btn-export" id="h-export-site" data-login-only type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button></div>
         <div class="table-wrap cmp-wrap"><table class="main-tbl cmp-tbl" id="h-site-tbl"></table></div>
       </div>
     </details>
@@ -626,7 +626,7 @@
   <div id="h-cmp-view" role="tabpanel" aria-labelledby="hv-cmp">
     <div class="kpi-section h-anchor" id="h-sec-sum">
       <div class="kpi-section-hd det-hd">핵심 성과 <span class="hd-note" id="h-sum-note"></span>
-        <button class="btn-export" id="h-copy" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> 보고서 문구 복사</button></div>
+        <button class="btn-export" id="h-copy" data-login-only type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> 보고서 문구 복사</button></div>
       <div class="sum-grid" id="h-sum"></div>
       <p class="tidy-note" id="h-sum-na" hidden></p>
       <details class="copy-prev"><summary>복사될 보고서 문구 보기</summary><pre id="h-copy-text"></pre></details>
@@ -667,7 +667,7 @@
             <div class="mini-seg" id="h-cum-seg" role="group" aria-label="보기 방식">
               <button type="button" data-cum="0" aria-pressed="true">월별</button><button type="button" data-cum="1" aria-pressed="false">누적</button>
             </div>
-            <button class="btn-export" id="h-mon-export" type="button" title="지금 보는 거점·항목·비교 연도를 월 × 연도 표로 내려받아요"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button>
+            <button class="btn-export" id="h-mon-export" data-login-only type="button" title="지금 보는 거점·항목·비교 연도를 월 × 연도 표로 내려받아요"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button>
           </div>
         </div>
         <details class="yr-fold" id="h-mon-fold">
@@ -711,7 +711,7 @@
       <summary><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg> 연도별 핵심 지표 표 <span class="hd-note">연도마다 값 · 전년 대비 증감 · 에너지 칸 아래 = 온실가스 환산</span></summary>
       <div class="kpi-section">
         <div class="kpi-section-hd det-hd">연도별 핵심 지표 <span class="hd-note" id="h-cmp-note"></span>
-          <button class="btn-export" id="h-export" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button></div>
+          <button class="btn-export" id="h-export" data-login-only type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button></div>
         <div class="table-wrap cmp-wrap"><table class="main-tbl cmp-tbl" id="h-cmp-tbl"></table></div>
       </div>
     </details>
@@ -814,7 +814,7 @@
       <div class="kpi-section" style="margin-bottom:0">
         <div class="kpi-section-hd det-hd">온실가스 감축 로드맵 <span class="hd-note" id="rmap-ghg-note"></span>
           <button class="btn-sm btn-edit rmg-long" id="rmap-ghg-long" type="button" aria-expanded="false">31~50년 모두 보기 ▾</button>
-          <button class="btn-export" id="rmap-ghg-export" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button></div>
+          <button class="btn-export" id="rmap-ghg-export" data-login-only type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button></div>
         <div class="table-wrap cmp-wrap rmg-wrap"><table class="main-tbl cmp-tbl rmg-tbl" id="rmap-ghg-tbl"></table></div>
         <div class="rmg-foot" id="rmap-ghg-foot"></div>
       </div>
@@ -869,7 +869,7 @@
   </details>
   <div class="kpi-section" id="o-sum-sec">
     <div class="kpi-section-hd o-sum-hd"><span class="o-q">Q. 지금처럼 가면 목표를 지킬 수 있나요?</span>한눈에 보기 <span class="hd-note" id="o-sum-note"></span>
-      <span class="o-hd-btns"><button type="button" class="btn-export" data-go="outlook" data-scroll="o-how-sec">ⓘ 어떻게 셈했나</button><button type="button" class="btn-export" id="o-export"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button></span></div>
+      <span class="o-hd-btns"><button type="button" class="btn-export" data-go="outlook" data-scroll="o-how-sec">ⓘ 어떻게 셈했나</button><button type="button" class="btn-export" id="o-export" data-login-only><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> CSV</button></span></div>
     <div class="o-lead" id="o-lead" hidden></div>
     <h4 class="o-sub">목표별 결론 <small>줄을 누르면 계산 근거</small></h4>
     <ul class="o-verdict" id="o-verdict" aria-label="목표별 결론"></ul>
@@ -1651,18 +1651,18 @@
 </script>
 <!-- 앱 스크립트: 순서가 중요함 (core → … → main). 고친 뒤 python tools/bump_version.py -->
 <script src="js/config.js?v=6523d0a278"></script>
-<script src="js/core.js?v=603d5756fb"></script>
+<script src="js/core.js?v=aba9f2b2fc"></script>
 <script src="js/ui.js?v=f9498c9a2f"></script>
 <script src="js/charts.js?v=44b540af25"></script>
 <script src="js/dashboard.js?v=e766432bef"></script>
 <script src="js/home.js?v=3be8b2e85e"></script>
-<script src="js/outlook.js?v=c674f83ced"></script>
+<script src="js/outlook.js?v=c0052c49a1"></script>
 <script src="js/input.js?v=870d33fd95"></script>
 <script src="js/manage.js?v=56d0cf70b4"></script>
 <!-- Scope 3 출장: 데이터 → 엔진 → 화면 순서 -->
 <script src="js/trip-data.js?v=0b74c85c8f"></script>
 <script src="js/trip-engine.js?v=18c0bad643"></script>
 <script src="js/trip-ui.js?v=0377197118"></script>
-<script src="js/main.js?v=407c50ccbd"></script>
+<script src="js/main.js?v=7f7ded0a7b"></script>
 </body>
 </html>
