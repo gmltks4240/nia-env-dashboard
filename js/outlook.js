@@ -1549,7 +1549,7 @@
     const a = document.createElement('a');
     a.href = url; a.download = `NIA_전망_${y0}-${OUTLOOK.to}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     URL.revokeObjectURL(url);
-    showToast(`${icn('download')} ${rows.length}개 연도 내보내기 완료`);
+    showToast(`${rows.length}개 연도 내보내기 완료`, 'ok', 'download');
   }
   // 셈 방법 — 숫자는 지금 설정값으로
   function renderOHow(ROL) {
@@ -2088,6 +2088,6 @@
     const a = document.createElement('a');
     a.href = url; a.download = `NIA_${histExport.prefix || '실적조회'}_${histExport.name}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     URL.revokeObjectURL(url);
-    showToast(`${icn('download')} ${histExport.rows.length}행 내보내기 완료`);
+    showToast(`${histExport.rows.length}행 내보내기 완료`, 'ok', 'download');
   }
 
