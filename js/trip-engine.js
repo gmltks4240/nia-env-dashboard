@@ -53,6 +53,7 @@
   // 같은 도시의 '부역' — 금액이 여러 역과 맞을 때는 대표역(서울·동대구)을 먼저 본다
   //  (2026-11-17 사용자 확인: 서울→서울 41,300 은 광명 좌석이 아니라 서울역 자유석이다. 직원들은 서울역을 쓴다)
   const TRIP_SUB_STN = ['광명', '영등포', '용산', '서대구'];
+  const TRIP_HOME_RE = /자택|사택|관사|^집$|집$/;   // 거주지를 뜻하는 장소 표기 — 주소(참고용)로 바꿔 푼다 (docs/decisions/021)
   const TRIP_HOME = '대구';                  // 본원이 있는 도시 — '서울→서울'처럼 같은 도시로 적힌 행(선이동 관행)은 이 도시와의 구간으로 본다
   const TRIP_NORTH = ['서울', '용산', '광명', '천안아산', '오송', '대전', '김천구미', '영등포'];   // 서대구 기준 북쪽 역
   // 표준 지점(도시) — AI 분류 함수도 이 목록 안에서만 고름
@@ -257,7 +258,12 @@
     ref = tripRefFor(ref, row);
     const f = Math.round(Number(row.fare) || 0);
     if (f <= 0) return { grade: '제외', gradeLabel: '제외(교통비 0원)', legs: 0, km: 0, factor: 0, kg: 0, basis: '교통비 0원 — 미이동' };
-    const O = tripCities(row.origin, placeMap), D = [...new Set([...tripCities(row.dest, placeMap), ...tripCities(row.via, placeMap)])];
+    //  **'자택'·'관사'·'집' 은 그 사람의 거주지다** — 2026-12-04 양식에 '주소(참고용)' 가 들어왔다.
+    //   장소 이름으로는 풀 수 없던 칸(자택 322 · 관사 9 · 집 3)을 **주소 문자열로 바꿔** 기존 키워드 규칙에 통과시킨다.
+    //   가정이 아니라 사실이므로 A 조건 ①을 정상적으로 통과할 수 있다.
+    //   '현지'·'현지출근'(14건)은 넣지 않았다 — 거주지인지 출장지인지 뜻이 갈린다. 경위: docs/decisions/021
+    const homeTxt = t => TRIP_HOME_RE.test(String(t ?? '')) && row.addr ? row.addr : t;
+    const O = tripCities(homeTxt(row.origin), placeMap), D = [...new Set([...tripCities(homeTxt(row.dest), placeMap), ...tripCities(homeTxt(row.via), placeMap)])];
     const gang = O.includes('강릉선') || D.includes('강릉선'), factor = gang ? ref.factors.gangneung : ref.factors.rail;
     //  x14: 특실 금액이 '일반실 × 1.4' 산식에서 나왔는가 — 후보에서만 올라온다(작업 5 의 aLabel 이 !c.x14 로 쓴다)
     const out = (grade, gradeLabel, legs, km, basis, x14 = false) => ({ grade, gradeLabel, legs, km, factor, kg: Math.round(km * factor * 1000) / 1000, basis, x14 });
@@ -501,6 +507,9 @@
     // 출장시작일도 머리글 아랫줄에 있을 수 있다 (2026-11-23 양식: 윗줄 '출장시간' · 아랫줄 '출장시작일')
     const iS = [h, h2].map(x => x.findIndex(v => /시작일/.test(v))).find(i => i >= 0) ?? -1;
     const iEnd = [h, h2].map(x => x.findIndex(v => /종료일/.test(v))).find(i => i >= 0) ?? -1;
+    //  '주소(참고용)' — 2026-12-04 양식에 들어온 **출장자 거주지**(읍면동까지). 있으면 읽고 없으면 -1.
+    //   '자택'·'관사'·'집' 처럼 적힌 칸을 이 주소로 바꿔 장소를 푼다(docs/decisions/021). 개인정보라 화면·근거에는 남기지 않는다
+    const iAddr = [h, h2].map(x => x.findIndex(v => /^주소/.test(v))).find(i => i >= 0) ?? -1;
     const c = { o: col('출발지'), v: col('경유지'), d: col('목적지'), m: col('교통편'), f: col('교통비'), s: iS >= 0 ? iS : 1 };
     const toDate = v => {
       if (v instanceof Date) return isNaN(v) ? '' : new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -520,7 +529,8 @@
       const span = date && end ? Math.round((Date.parse(end) - Date.parse(date)) / 86400000) + 1 : NaN;
       const days = dn >= 1 ? Math.floor(dn) : span >= 1 ? span : null;
       rows.push({ year: sheetYear || date.slice(0, 4), seq: seq > 0 ? seq : null, date, origin: String(r[c.o] ?? '').trim(), via: c.v >= 0 ? String(r[c.v] ?? '').trim() : '',
-        dest: String(r[c.d] ?? '').trim(), mode: norm(r[c.m]), fare: Number.isFinite(fare) ? fare : 0, days });
+        dest: String(r[c.d] ?? '').trim(), mode: norm(r[c.m]), fare: Number.isFinite(fare) ? fare : 0, days,
+        addr: iAddr >= 0 ? String(r[iAddr] ?? '').trim() : '' });
     });
     return { rows, error: rows.length ? '' : `'${name}' 시트에 출장 행이 없어요` };
   }

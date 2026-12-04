@@ -33,7 +33,7 @@ def open_engine(pw):
     page.set_content("<!doctype html><title>trip</title>")
     page.add_script_tag(content=ref_source())
     page.add_script_tag(content=trip_source() + "\nwindow.__ref = tripBuildRef(window.TRIP_REF, window.TRIP_FARE);"
-                        "\nwindow.__c = (o, d, f, via, pm, days) => classifyRail({ origin: o, dest: d, via: via || '', fare: f, days, date: window.__date || '' }, window.__ref, pm || {});"
+                        "\nwindow.__c = (o, d, f, via, pm, days, addr) => classifyRail({ origin: o, dest: d, via: via || '', fare: f, days, date: window.__date || '', addr: addr || '' }, window.__ref, pm || {});"
                         "\nwindow.__parse = tripParseSheet; window.__sum = tripSummarize;"
                         "\nwindow.__pairs = f => tripFarePairs(f, window.__ref).map(p => [...p].sort().join('-'));"
                         "\nwindow.__ev = (rows, pm) => Object.fromEntries(tripPlaceEvidence(rows, window.__ref, pm || {}));"
@@ -193,6 +193,24 @@ def run():
         r = c("대전", "대구", 20500)
         H.ok("입석" not in r["basis"] or "365" in r["basis"],
              f"15% 파생 금액의 문구에 365 할인이 함께 적힌다 — {r['basis']}")
+
+        #  2026-12-04: 양식에 '주소(참고용)'(출장자 거주지)이 들어왔다. '자택'·'관사'·'집' 으로 적힌 칸을
+        #   그 주소로 바꿔 장소를 푼다 — 가정이 아니라 사실이므로 A 조건 ①을 정상 통과한다. docs/decisions/021
+        #   주소는 화면·근거·CSV 에 남기지 않는다(개인정보).
+        H.test_name("'자택' 은 거주지 주소로 푼다 (2026-12-04)")
+        r = page.evaluate("() => window.__c('자택','서울',43500,'',{},null,'대구광역시 동구 율하동')")
+        H.ok(r["grade"] == "A" and r["km"] == 286.7,
+             f"자택(대구 거주) → 서울 43,500 · 동대구–서울 편도 · A — {r['gradeLabel']} {r['km']}")
+        r = page.evaluate("() => window.__c('자택','서울',43500,'',{},null,'')")
+        H.ok(r["grade"] != "A", f"주소가 없으면 자택은 풀리지 않는다 — {r['gradeLabel']}")
+        #  거주지가 서울권(판교)이면 '자택 → 서울' 이 서울→서울 이 된다. 그때는 선이동 관례(docs/decisions/019)가
+        #   받아 본원(대구)과의 구간으로 본다 — 서울권 안에서 43,500원이 나올 수 없으므로 결과는 같다
+        r = page.evaluate("() => window.__c('자택','서울',43500,'',{},null,'경기도 성남시 분당구 판교')")
+        H.ok(r["grade"] == "A" and r["km"] == 286.7,
+             f"서울권 거주자의 자택→서울 은 선이동 관례로 이어져 같은 답이 된다 — {r['gradeLabel']} {r['km']}")
+        #  '현지'·'현지출근' 은 넣지 않았다 — 거주지인지 출장지인지 뜻이 갈린다
+        r = page.evaluate("() => window.__c('현지','서울',43500,'',{},null,'대구광역시 동구 율하동')")
+        H.ok("자택" not in str(r.get("basis", "")), f"'현지' 는 거주지로 치환하지 않는다 — {r['gradeLabel']}")
 
         H.test_name("거리 추정을 걷어냈다 (2026-12-02)")
         #  ① '신경주' 는 2021년에 경주역이 됐다 — SR 표는 옛 이름, 코레일 표는 새 이름이라 어긋나 있었다

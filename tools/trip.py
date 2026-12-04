@@ -36,7 +36,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # 한 행을 산정하고, 등급·거리·배출량과 장소 판정을 함께 돌려준다
 EVAL_JS = """([rows, pm]) => rows.map(r => {
-    const x = classifyRail({ origin: r.origin, via: r.via, dest: r.dest, fare: r.fare, days: r.days, date: r.date }, window.__ref, pm);
+    const x = classifyRail({ origin: r.origin, via: r.via, dest: r.dest, fare: r.fare, days: r.days, date: r.date, addr: r.addr }, window.__ref, pm);
     const oc = tripCities(r.origin, pm), dc = tripCities(r.dest, pm), vc = tripCities(r.via, pm);
     return { g: x.grade, label: x.gradeLabel, basis: x.basis || '', legs: x.legs, km: x.km, kg: x.kg,
              x14: !!x.x14, seenKey: x.seenKey || '',
@@ -81,7 +81,8 @@ def load_rail(xls):
         iE = sub.index("출장종료일") if "출장종료일" in sub else pos("출장종료일")
         iDay = name.index("일") if "일" in name else (sub.index("일") if "일" in sub else pos("출장일수"))
         c = {k: pos(k) for k in ("교통편", "출발지", "경유지", "목적지", "교통비", "방문처",
-                                 "부서명", "직위", "파일첨부", "출장목적")}
+                                 "부서명", "직위", "파일첨부", "출장목적",
+                                 "주소(참고용)", "사번(가명)")}
         year = sh.name.strip() if sh.name.strip().isdigit() else ""
         xl = lambda v: (datetime.date(1899, 12, 30) + datetime.timedelta(days=int(v))).isoformat() if isinstance(v, float) and v > 20000 else ""
         for r in range(3, sh.nrows):
@@ -108,6 +109,9 @@ def load_rail(xls):
                 "fare": float(v[c["교통비"]] or 0), "visit": g("방문처"), "dept": g("부서명"),
                 "pos": g("직위"), "att": g("파일첨부"), "purpose": g("출장목적"), "date": date,
                 "days": days,
+                #  2026-12-04 양식: 사번(가명)·주소(참고용) 가 들어왔다. 주소는 '자택' 류를 푸는 데 쓰고(엔진),
+                #   사번(가명)은 사람별 집계에 쓴다. 둘 다 출력 CSV·커밋에는 넣지 않는다(docs/decisions/021)
+                "addr": g("주소(참고용)"), "pid": g("사번(가명)"),
             })
     assert out, "철도운임 행을 찾지 못했습니다 (머리글에 출발지·목적지·교통편·교통비가 있어야 합니다)"
     return out
