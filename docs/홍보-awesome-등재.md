@@ -1,0 +1,178 @@
+# awesome 목록 등재 — 조사 결과와 제출문
+
+조사일: 2026-12-08
+전제: [`홍보-실행안.md`](홍보-실행안.md) 의 1·2번(About·스크린샷)과 영문 README 가 끝난 뒤에 하는 일.
+
+**왜 하나** — 긱뉴스는 올린 날 하루 반응이 전부다. awesome 목록은 한 번 올라가면
+1년 내내 조금씩 들어온다. 영문 README 가 없을 때는 의미가 없었고, 이제 생겼다.
+
+각 목록의 기여 규칙을 직접 읽고 확인한 것만 적는다. 추측한 것은 그렇다고 표시한다.
+
+---
+
+## 결론 요약
+
+| 목록 | 별 | 제출 | 판단 |
+|---|---|---|---|
+| [open-sustainable-technology](https://github.com/protontypes/open-sustainable-technology) | 2.6k | 가능 | **1순위.** 다만 조건 하나를 먼저 확인해야 한다 (아래) |
+| [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) | 87 | 가능 | **2순위.** 규칙이 명확하고 통과 가능성이 높다 |
+| [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) | 7 | 가능 | 3순위. 목록 자체가 작아 유입은 거의 없다 |
+| [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted) | 344k | **하지 않는다** | 규칙상 자격 미달 + AI 작성 기여 금지 (아래) |
+
+---
+
+## 1. open-sustainable-technology (별 2.6k) — 1순위
+
+가장 크고, 주제가 정확히 맞는다.
+
+**들어갈 자리** — `## Emissions` 아래 `### Carbon Intensity and Accounting`
+
+**형식** (그 섹션의 실제 항목을 그대로 옮긴 것)
+
+```
+- [NMF.earth app](https://github.com/NMF-earth/nmf-app) - iOS & Android app to understand and reduce your carbon footprint.
+```
+
+별·언어·라이선스 같은 부가 정보 없이 **링크 + 한 문장**이다. 손으로 쓴 목록이다.
+
+**제출할 줄**
+
+```
+- [NIA Environmental Management Dashboard](https://github.com/gmltks4240/nia-env-dashboard) - Greenhouse gas and energy inventory dashboard for public sector organizations, projecting the year-end landing point against reduction targets while the year is still open. Static files, no build step.
+```
+
+**방법** — 저장소를 fork → `README.md` 의 해당 섹션에 알파벳 순서로 끼워 넣기 → PR
+
+### ⚠️ 먼저 확인할 것
+
+기여 규칙에 이런 조건이 있다.
+
+> You need to show that others beyond the project's main developers are using the project.
+> (만든 사람들 말고 다른 사람이 쓰고 있다는 것을 보여야 한다)
+
+**이것이 사실인지 먼저 판단해야 한다.** NIA 환경경영 담당자가 실제로 이 화면을 쓰고
+있다면 조건을 만족한다. 아직 만드는 중이고 쓰는 사람이 팀원뿐이라면 **지금은 해당하지
+않는다.** 그 경우 PR 을 올려도 `Under Observation` 라벨이 붙어 보류되며, 그것 자체는
+거절이 아니다 — 규칙에 보류 처리가 명시돼 있다.
+
+거짓으로 쓰지 않는다. 보류를 감수하고 올리거나, 실사용이 확인된 뒤에 올린다.
+
+---
+
+## 2. awesome-sustainable-finance (별 87) — 2순위
+
+규칙이 짧고 명확하다. 통과 가능성이 가장 높다.
+
+**들어갈 자리** — `# Open Source Frameworks` 아래 `Other Carbon Footprint`
+
+**형식**
+
+```
+[Brief Name](repository link) - Brief Description (tagline)
+```
+
+같은 섹션의 실제 항목
+
+```
+*   [CityCatalyst](https://github.com/Open-Earth-Foundation/CityCatalyst) - Open Source carbon accounting for cities.
+```
+
+**제출할 줄**
+
+```
+*   [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) - Open source greenhouse gas and energy accounting for public sector organizations (Scope 1/2 inventory with year-end target projection).
+```
+
+**규칙 요약**
+
+- 오픈소스 코드나 공개 데이터여야 한다 (웹사이트·논문 링크는 대상 아님) — 해당함
+- **제안 하나당 PR 하나**
+- 저장소 링크는 `https://` 를 포함한 전체 주소
+- PR 제목과 커밋 메시지를 구체적으로
+- 별 개수·프로젝트 나이 조건 **없음**
+
+---
+
+## 3. awesome-decarbonization (별 7) — 3순위
+
+규칙이랄 게 없다. README 에 "Contributions are very welcome!" 한 줄뿐이다.
+**다만 목록 자체가 작아서(별 7개) 들어와도 유입은 거의 없다.** 10분이면 되니
+1·2번을 하는 김에 같이 하는 정도.
+
+**들어갈 자리** — `Visualization & Dashboard Tools`
+(대안: `Carbon Accounting & LCA`)
+
+**형식** — 별표 뒤 공백 3칸, 설명 앞은 **en 대시(–)** 다. 하이픈(-)이 아니다.
+
+```
+*   [OSeMOSYS](https://github.com/OSeMOSYS/OSeMOSYS) – Open Source Energy Modelling System for long-term energy planning.
+```
+
+**제출할 줄**
+
+```
+*   [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) – Monthly greenhouse gas and energy inventory dashboard for public sector organizations, with year-end projection against reduction targets.
+```
+
+---
+
+## 4. awesome-selfhosted (별 344k) — 올리지 않는다
+
+가장 크고 탐나는 목록이지만, **규칙을 읽어 보니 두 가지 이유로 해당하지 않는다.**
+
+### (1) AI 가 쓴 기여를 금지한다
+
+기여 규칙에 이렇게 적혀 있다.
+
+> Machine/LLM-generated contributions are not allowed and will result in a ban.
+
+게다가 규칙 문서 안에 AI 에이전트를 향한 주석이 따로 들어 있다 — PR·이슈를 올리지
+말 것, **사람이 제출하도록 항목 문구를 대신 써 주지도 말 것.** 그래서 이 문서에는
+awesome-selfhosted 용 제출문을 **의도적으로 적지 않았다.** 규칙을 우회하는 셈이 된다.
+
+직접 쓰셔서 직접 올리는 것은 당연히 됩니다. 다만 아래 (2)를 먼저 보세요.
+
+### (2) 자격 조건에 걸린다
+
+| 조건 | 이 프로젝트 |
+|---|---|
+| 첫 릴리스 후 **4개월** 경과 | 태그된 릴리스가 **없음** → 현재 미달 |
+| 특정 클라우드 제공자에 의존하면 제외 | Supabase 에 의존 → 최소한 `⚠` (외부 독점 서비스 의존) 표시 대상 |
+| 데이터는 별도 저장소의 YAML 로 제출 | `awesome-selfhosted-data` 의 `software/이름.yml` |
+
+목록 규칙이 "자기 서버에 올릴 수 있는 것"을 전제로 하는데, 이 프로젝트는 데이터를
+Supabase(호스팅 서비스)에 둔다. Supabase 자체는 셀프호스팅이 가능하지만 이 저장소의
+설치 안내는 supabase.com 가입을 전제로 한다.
+
+**나중에 자격을 갖추려면** — 릴리스 태그를 달고(4개월 대기), 셀프호스팅 Supabase
+설치 안내를 추가하면 다시 검토할 수 있다. 지금 할 일은 아니다.
+
+---
+
+## 기대 효과 — 솔직하게
+
+| | |
+|---|---|
+| 1·2·3번 모두 등재 성공 | 2주 유입 수십 명, 별 5~15개 추가 |
+| 1번만 성공 | 유입 대부분이 여기서 온다. 목록 크기 차이가 그만큼 크다 |
+| 전부 거절 | 가능성 있다. 특히 1번은 위 조건 때문에 보류될 수 있다 |
+
+awesome 목록의 가치는 **터지는 것이 아니라 꾸준한 것**이다. 긱뉴스가 하루 100명이면
+awesome 은 한 달에 열 명씩 1년이다. 둘 다 해야 의미가 있다.
+
+**거절당해도 기록이 남는다.** PR 주소와 받은 피드백은 그 자체로 "외부 커뮤니티에
+내보고 반응을 받았다"는 증거다. 통과 여부보다 시도한 기록이 남는 쪽이 중요하다.
+
+---
+
+## 하는 순서
+
+1. **1번의 ⚠️ 조건을 먼저 판단한다** — NIA 담당자가 실제로 쓰고 있나
+2. 쓰고 있으면 → 1번 PR
+3. 2번 PR (조건 없음, 바로 가능)
+4. 여유 있으면 3번
+5. 올린 PR 주소를 이 문서 아래에 기록한다
+
+## 올린 PR 기록
+
+(아직 없음 — 올린 뒤 여기에 주소와 결과를 적는다)
