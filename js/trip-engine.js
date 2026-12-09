@@ -11,7 +11,8 @@
   const TRIP_SEAT_DK = 9;                    // 입석·자유석은 정차역 변형보다 뒤에 보도록 주는 가중치
   const TRIP_A_KM_TOL = 0.02;                // A 로 볼 때 다른 설명과의 거리 차이 허용 폭 (2%)
   const TRIP_DK_MAX = 2 * (TRIP_SEAT_DK + TRIP_STOP_STEPS);   // 폭은 그대로 — 왕복에서 한 편만 입석·자유석인 조합이 이 안에 들어와야 한다 (두 편 모두 할인 좌석인 왕복은 classifyRail 에서 후보로 만들지 않음)
-  const TRIP_KM_CAP = 573.4 * 1.5;           // 운임 역산 상한 (km)
+  const TRIP_RT_KM = 573.4;                  // 대구↔서울 왕복 (km) — 운임 역산 상한의 하루치 기준
+  const TRIP_KM_CAP = 573.4 * 1.5;           // 운임 역산 상한 (km) — 장소를 아예 모를 때
   // 강릉선 역 — 서울역 기점 영업거리(km). 국토교통부고시 제2017-428호 철도거리표(위키백과 '강릉선 KTX' 역 목록에서 옮김) ·
   //  코레일 운영노선 '원주~강릉 120.7km'(2026-09-01 기준)와 대조함. 기준표(@trip-ref)의 거리표에는 강릉선 역이 없어 여기에 둠
   const TRIP_GANG_KM = { 강릉: 223.2, 진부: 182.9, 평창: 166.6, 둔내: 146.6, 횡성: 126.0 };
@@ -53,6 +54,24 @@
   // 같은 도시의 '부역' — 금액이 여러 역과 맞을 때는 대표역(서울·동대구)을 먼저 본다
   //  (2026-11-17 사용자 확인: 서울→서울 41,300 은 광명 좌석이 아니라 서울역 자유석이다. 직원들은 서울역을 쓴다)
   const TRIP_SUB_STN = ['광명', '영등포', '용산', '서대구'];
+  //  **방문처 권역으로 서울권 역을 고른다** — 2026-12-08 사용자 지시.
+  //   같은 금액이 수서역(269.2km)과 서울역(286.7km) 둘로 읽히는 행(37,000원 계열)을 가리는 데 쓴다.
+  //   확정(A) 행으로 먼저 검증했다: **강남권 방문처는 수서 58%(951/1,626) · 도심권은 수서 10%(454/4,534)**.
+  //   도심권은 신호가 세지만 강남권은 58% 로 반반에 가깝다 — 그래도 사용자 지시에 따라 둘 다 쓴다.
+  //   **확률에 기댄 판정이므로 근거 문구에 '방문처 기준' 을 남겨 나중에 가려낼 수 있게 한다.** docs/decisions/022
+  const TRIP_AREA_SUSEO = /강남|서초|송파|강동|역삼|삼성동|대치|도곡|양재|수서|문정|가락|잠실|코엑스|성남|판교|분당|정자|수지|용인|과천|위례|브랜드콘텐츠|딥로딩/;
+  const TRIP_AREA_SEOUL = /광화문|중구|종로|용산|마포|여의도|서대문|남대문|을지로|충무로|명동|시청|정동|회현|서울역|공덕|아현|순화|프레스센터|무교/;
+  //  자주 적히는 건물 이름 — 권역 글자가 안 적힌 방문처를 가른다. 공개된 공공시설만 넣는다.
+  //   `서울사무소`·`서울청사`·`NIA청사`: 기관 서울사무소 — **광화문**이다(2026-12-09 사용자 확인: "무조건 서울역").
+  //   `정부서울청사`도 광화문이라 같은 글자로 걸린다. `정부세종청사`는 '서울청사' 가 아니므로 안 걸린다.
+  const TRIP_BLDG_SEOUL = /서울사무소|서울청사|NIA\s*청사|국방부|국회|[kK]-?DATA|[kK]-?data|데이터산업진흥원|버텍스코리아|PCN컨소시엄|운영사업장|대한체육회관|KCC\s*IT\s*타워|바비엥|미드시티|에티버스|[Hh][Jj][Bb][Cc]|HJ\s*비즈니스센터|웨슬리퀘스트|스페이스에이드/;         // 광화문 · 용산 · 여의도
+  const TRIP_BLDG_SUSEO = /엘타워|과학기술회관|무역센터|세텍|SETEC/;            // 양재 · 역삼 · 삼성동
+  const tripVisitArea = t => {
+    const x = String(t ?? '');
+    const g = TRIP_AREA_SUSEO.test(x) || TRIP_BLDG_SUSEO.test(x), d = TRIP_AREA_SEOUL.test(x) || TRIP_BLDG_SEOUL.test(x);
+    return g && !d ? '수서' : d && !g ? '서울역' : '';
+  };
+  const TRIP_HOME_RE = /자택|사택|관사|^집$|집$/;   // 거주지를 뜻하는 장소 표기 — 주소(참고용)로 바꿔 푼다 (docs/decisions/021)
   const TRIP_HOME = '대구';                  // 본원이 있는 도시 — '서울→서울'처럼 같은 도시로 적힌 행(선이동 관행)은 이 도시와의 구간으로 본다
   const TRIP_NORTH = ['서울', '용산', '광명', '천안아산', '오송', '대전', '김천구미', '영등포'];   // 서대구 기준 북쪽 역
   // 표준 지점(도시) — AI 분류 함수도 이 목록 안에서만 고름
@@ -61,13 +80,13 @@
   // 글자가 우연히 겹치는 함정을 피함: '해운대구'의 대구 · '연수원'의 수원 · '경기장'의 경기 · 다른 도시의 혁신도시·중구 · 세종대(서울) · 정부서울/대전/과천청사 · 경기 광주
   // 2026-11-18 추가: 경산(→대구, 인수인계 기준) · 수도권 시·지명 · 세종·대전·김천 소재 기관 · 자료에 반복해 나오는 오타(사울·서욻·새종·댜구 등)
   const TRIP_PAT = [
-    ['대구', /(?<!해운)대구|본원|신서|경산|댜구|데구|동데구|때구|^(?!.*(서울|무교|사무소|글로벌센터|제주)).*NIA|^(?!.*(김천|나주|충북|진천|음성|전북|전주|완주|원주|진주|경남|울산|부산|제주)).*혁신도시/],
-    ['서울', /서울|광화문|용산|국회|프레스센터|가산|의정부|부천|파주|김포|군포|남양주|하남|의왕|안산|시흥|평촌|킨텍스|행신|을지로|충무로|남대문|공덕|삼성동|삼성역|가락동|국방부|국립국악원|대한체육회|포스트타워|은행회관|누리꿈스퀘어|과학기술회관|생산성본부|삼일회계|대한상공회의소|숙대|숙명여|중앙대|사울|서욻|사을|서룰|서율|국토지리정보원|LW컨벤션|한전아트센터|DMC|여의도|강남|마포|종로|코엑스|상암|판교|성남|분당|수서|과천|양재|무교|서초|송파|영등포|잠실|명동|광명|(?<!연)수원|인천|경기(?!장)|고양|일산|안양|용인|과기정통부서울|세종대(?!전)|세종문화|세종호텔|^(?!.*(대구|대전|부산|울산|광주)).*중구/],
-    ['세종', /세종(?!대(?!전)|문화|호텔)|오송|행정안전부|과학기술정보통신부|식품의약품안전처|식약처|우정사업본부|국토부|국토교통부|오창|식품안전관리인증원|새종|기재부|과기부|과기정통부|행안부|청주|기획재정부|조치원|^(?!.*(서울|대전|과천)).*정부청사/],
-    ['대전', /대전|유성|대덕|소상공인시장진흥공단|한국철도공사|국가정보자원관리원|한국화학연구원|^(?!.*서울).*ETRI|한밭/], ['부산', /(?<!양산)부산|해운대|벡스코/], ['천안아산', /천안|아산(?!병원|정책|나눔|재단)/], ['김천구미', /김천|구미|한국도로공사/],
-    ['경주', /경주/], ['울산', /울산|울주/], ['포항', /포항/], ['광주송정', /^(?!.*경기).*광주|나주(?=$)/], ['나주', /나주|빛가람/], ['익산', /익산/],
-    ['전주', /전주|완주|^(?!.*(정읍|익산|군산|무주|남원|김제|고창|부안)).*전북/], ['목포', /목포|무안/], ['여수EXPO', /여수/], ['순천', /순천/], ['진주', /진주/],
-    ['창원', /창원|마산|진해/], ['밀양', /밀양/], ['공주', /공주/], ['정읍', /정읍/], ['강릉선', /강릉|평창|진부|횡성|둔내/], ['제주', /제주|서귀포|^(?!.*서울).*글로벌센터/]
+    ['대구', /(?<!해운)대구|본원|신서|경산|경북대학교|댜구|데구|동데구|때구|대국|댁구|댇구|동댁|^동대$|^동대수$|동대궁겨|엑스코|EXCO|^(?!.*(서울|무교|사무소|글로벌센터|제주)).*NIA|^(?!.*(김천|나주|충북|진천|음성|전북|전주|완주|원주|진주|경남|울산|부산|제주)).*혁신도시/],
+    ['서울', /서울|광화문|용산|국회|프레스센터|가산|의정부|부천|파주|김포|군포|남양주|하남|의왕|안산|시흥|평촌|킨텍스|행신|을지로|충무로|남대문|공덕|삼성동|삼성역|가락동|국방부|KISA\s*안전교육센터|국립국악원|대한체육회|포스트타워|은행회관|누리꿈스퀘어|과학기술회관|생산성본부|삼일회계|대한상공회의소|숙대|숙명여|중앙대|사울|서욻|사을|서룰|서율|국토지리정보원|LW컨벤션|한전아트센터|DMC|여의도|강남|마포|종로|코엑스|상암|판교|성남|분당|수서|과천|양재|무교|서초|송파|영등포|잠실|명동|광명|(?<!연)수원|인천|경기(?!장)|고양|일산|안양|용인|과기정통부서울|^(?!.*(세종|오송|대전|과천)).*(정통부|과기부|과학기술정보통신부)|[kK]-?DATA|[kK]-?data|데이터산업진흥원|디플정|버텍스코리아|순화빌딩|PCN컨소시엄|운영사업장|KCC\s*IT\s*타워|바비엥|미드시티|에티버스|[Hh][Jj][Bb][Cc]|HJ\s*비즈니스센터|선도소프트|웨슬리퀘스트|클로잇|[Kk][Tt]컨소시엄|브랜드콘텐츠|딥로딩|스페이스에이드|[Tt]3[Qq]|삼성SDS|글로벌지식협력단지|KLID|한국지역정보개발원|KOTRA|대한무역투자진흥공사|한국산업기술진흥원|한국임업진흥원|우체국금융개발원|재정정보원|KAIT|동북아역사재단|여성인권진흥원|경찰청\s*인권보호센터|방송통신위원회|한국능률협회|국가AI전략위원회|AI위원회|DPG\s*위원회|DPG위원회|DPG통합테스트베드|디지털플랫폼정부위원회|아모레퍼시픽|SKT타워|SKB\s*남산|남산\s*사옥|남산빌딩|동아일보|커뮤니케이션북스|네이버클라우드|COEX|에스플렉스|오픈스퀘어D|교보빌딩|도렴빌딩|하나로\s*빌딩|종각|재능빌딩|육군회관|웨스틴\s*조선|스위스\s*그랜드|삼정호텔|고속버스터미널|마곡|부평|성북구|스페이스쉐어|상연재|세종대(?!전)|세종문화|세종호텔|^(?!.*(대구|대전|부산|울산|광주)).*중구/],
+    ['세종', /세종(?!대(?!전)|문화|호텔)|오송|행정안전부|식품의약품안전처|식약처|우정사업본부|국토부|국토교통부|오창|충북스마트쉼센터|식품안전관리인증원|새종|기재부|^(?!.*(서울|무교|광화문)).*(과기부|정통부|과학기술정보통신부)|행안부|청주|기획재정부|조치원|^(?!.*(서울|대전|과천)).*정부청사/],
+    ['대전', /대전|유성|대덕|소상공인시장진흥공단|한국철도공사|국가정보자원관리원|한국화학연구원|유클리드소프트|^(?!.*서울).*ETRI|한밭/], ['부산', /(?<!양산)부산|해운대|벡스코|일주지앤에스/], ['천안아산', /천안|아산(?!병원|정책|나눔|재단)/], ['김천구미', /김천|구미|한국도로공사/],
+    ['경주', /경주/], ['울산', /울산|울주/], ['포항', /포항|경북스마트쉼센터|경북센터/], ['광주송정', /^(?!.*경기).*광주|나주(?=$)/], ['나주', /나주|빛가람/], ['익산', /익산/],
+    ['전주', /전주|완주|^(?!.*(정읍|익산|군산|무주|남원|김제|고창|부안)).*전북/], ['목포', /목포|무안/], ['여수EXPO', /여수|전남스마트쉼센터/], ['순천', /순천/], ['진주', /진주/],
+    ['창원', /창원|마산|진해|경남스마트쉼센터/], ['밀양', /밀양/], ['공주', /공주/], ['정읍', /정읍/], ['강릉선', /강릉|평창|진부|횡성|둔내/], ['제주', /제주|서귀포|^(?!.*서울).*글로벌센터/]
   ];
   const tripR1 = x => Math.round(x * 10) / 10;
   const tripCity = s => TRIP_STN_CITY[s] || s;
@@ -177,6 +196,7 @@
         putG(r100(fare * 0.95), TRIP_SEAT_DK, ' 5% 할인(자유석 또는 전환 할인)', '자유석');
         putG(r100(fare * 0.90), TRIP_SEAT_DK, ' 10% 할인(365 할인)', '할인');
         putG(r100(fare * 0.70), TRIP_SEAT_DK, ' 30% 할인(P22)', '할인');
+        putG(r100(fare * 0.50), TRIP_SEAT_DK, ' 50% 할인', '할인50');
       }
       //  특실 = 운임표의 특실 금액 + 일반실 금액 × 1.4 (특실요금 = 운임의 40%, 100원 단위)
       //   할증·할인이 붙은 일반실에서도 다시 계산한다: 60,800 = 43,400(43,100 + 0.6% 할증) × 1.4
@@ -214,7 +234,12 @@
     // 두 구간 합: 같은 도시쌍·같은 좌석끼리. 정차역 변형 때문에 조합이 많아지므로 [합계·거리·좌석]이 같은 것은 가장 단순한 조합(변형이 적고 KTX인 것) 하나만 둠
     byCity.forEach(L0 => {
       if (L0[0].c1 === L0[0].c2) return;
-      const L = [...L0].sort((x, y) => x.dk - y.dk || (x.train !== 'KTX') - (y.train !== 'KTX')), seen = new Set();
+      //  **50% 할인은 왕복 조합에 넣지 않는다**(편도 후보로만 쓴다) — 2026-12-03.
+      //   반값은 '두 배 하면 다른 운임' 이라 왕복까지 열면 같은 금액이 편도·왕복 둘로 읽힌다
+      //   (24,800 = 동대구–오송 편도 162km 또는 양쪽 50% 왕복 324km → 거리가 2배 차이).
+      //   섞인 조합도 생긴다('동대구-영등포 + 서대구-수서 50% 왕복' 같은 것이 깨끗한 P22 왕복을 밀어냈다).
+      //   경위: docs/decisions/020
+      const L = [...L0].filter(s => s.seat !== '할인50').sort((x, y) => x.dk - y.dk || (x.train !== 'KTX') - (y.train !== 'KTX')), seen = new Set();
       for (let i = 0; i < L.length; i++) for (let j = i; j < L.length; j++) {
         if (L[i].cls !== L[j].cls) continue;
         const sum = L[i].fare + L[j].fare, sig = sum + '|' + tripR1(L[i].km + L[j].km) + '|' + L[i].cls + '|' + (L[i].q === '공식' && L[j].q === '공식');
@@ -251,7 +276,12 @@
     ref = tripRefFor(ref, row);
     const f = Math.round(Number(row.fare) || 0);
     if (f <= 0) return { grade: '제외', gradeLabel: '제외(교통비 0원)', legs: 0, km: 0, factor: 0, kg: 0, basis: '교통비 0원 — 미이동' };
-    const O = tripCities(row.origin, placeMap), D = [...new Set([...tripCities(row.dest, placeMap), ...tripCities(row.via, placeMap)])];
+    //  **'자택'·'관사'·'집' 은 그 사람의 거주지다** — 2026-12-04 양식에 '주소(참고용)' 가 들어왔다.
+    //   장소 이름으로는 풀 수 없던 칸(자택 322 · 관사 9 · 집 3)을 **주소 문자열로 바꿔** 기존 키워드 규칙에 통과시킨다.
+    //   가정이 아니라 사실이므로 A 조건 ①을 정상적으로 통과할 수 있다.
+    //   '현지'·'현지출근'(14건)은 넣지 않았다 — 거주지인지 출장지인지 뜻이 갈린다. 경위: docs/decisions/021
+    const homeTxt = t => TRIP_HOME_RE.test(String(t ?? '')) && row.addr ? row.addr : t;
+    const O = tripCities(homeTxt(row.origin), placeMap), D = [...new Set([...tripCities(homeTxt(row.dest), placeMap), ...tripCities(homeTxt(row.via), placeMap)])];
     const gang = O.includes('강릉선') || D.includes('강릉선'), factor = gang ? ref.factors.gangneung : ref.factors.rail;
     //  x14: 특실 금액이 '일반실 × 1.4' 산식에서 나왔는가 — 후보에서만 올라온다(작업 5 의 aLabel 이 !c.x14 로 쓴다)
     const out = (grade, gradeLabel, legs, km, basis, x14 = false) => ({ grade, gradeLabel, legs, km, factor, kg: Math.round(km * factor * 1000) / 1000, basis, x14 });
@@ -303,7 +333,17 @@
     //   거리는 기준표의 legs·km 을 그대로 쓴다(설계서 §11.2-ㄱ) — 기준표 거리는 운임 역산보다 강한 근거이고,
     //   버리면 이 유형 전체(45.1%)의 거리가 움직여 총 배출량이 조용히 바뀐다. 아래 후보 경로를 먼저 돌린 뒤에 쓴다.
     const jOut = () => out('B', 'B 기관 판정기준(장소 미확인)' + (j.kmQ === '공식' ? '' : '(거리 추정)'), j.legs, j.km, `${j.train} ${j.label}`);
-    const score = (c1, c2) => (O.includes(c1) && D.includes(c2)) || (O.includes(c2) && D.includes(c1)) ? 2 : [c1, c2].some(c => O.includes(c) || D.includes(c)) ? 1 : 0;
+    //  **같은 도시로 적힌 행(선이동 관행)은 본원(대구)과의 구간으로 본다** — 2026-12-03 사용자 확인:
+    //   *"그냥 서울 서울로 쓰는 거야. 관례라고 볼 수 있어."*
+    //   자료가 그것을 뒷받침한다 — 출발·목적이 모두 서울인 1,999건 중 교통비 0원 1,016건은 미이동이고,
+    //   금액이 있는 983건은 **1만원 미만이 0건**(시내 교통 수준 금액이 하나도 없다)이며 2만원 이상이 970건으로
+    //   금액이 동대구–서울 운임과 일치한다. 서울 안에서만 움직였다면 그 금액이 나올 수 없다.
+    //   종전에는 '선이동은 가정이므로 A 가 아니다'(2026-11-20)로 두었는데, 기관 확인을 받았으므로
+    //   운임으로 장소를 역추정하는 것이 아니라 **기록 관행을 반영하는 것**이 된다. 경위: docs/decisions/019
+    //   점수 계산에만 쓴다 — 라벨 키·강릉선 경로는 건드리지 않아 영향 범위를 좁혔다.
+    const oneCityHome = O.length === 1 && D.length === 1 && O[0] === D[0] && O[0] !== TRIP_HOME && f > 0;
+    const Oe = oneCityHome ? [TRIP_HOME] : O;
+    const score = (c1, c2) => (Oe.includes(c1) && D.includes(c2)) || (Oe.includes(c2) && D.includes(c1)) ? 2 : [c1, c2].some(c => Oe.includes(c) || D.includes(c)) ? 1 : 0;
     //  장소 글자에 부역 이름이 적혀 있으면 그 역을 대표역보다 먼저 본다 (2026-12-01 사용자 기준).
     //   2026-12-01 승차권 판별: 41,300원은 목적지가 '광명' 인 행에서는 광명역, '서울사무소' 인 행에서는 서울역이었다.
     //   종전에는 대표역(서울) 후보만 보아 광명이 후보에서 빠졌다 — 2026-11-17 '직원들은 서울역을 쓴다' 의 부작용이다.
@@ -311,10 +351,10 @@
     const namedSub = new Set(TRIP_SUB_STN.filter(st => [row.origin, row.via, row.dest].some(t => String(t ?? '').includes(st))));
     const named = (a, b) => namedSub.size > 0 && (namedSub.has(a) || namedSub.has(b));
     const cands = [];
-    (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
+    (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, stn: [s.a, s.b], seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
     (ref.two.get(f) || []).forEach(([s1, s2]) => cands.push({
       sc: score(s1.c1, s1.c2), nm: named(s1.a, s1.b) || named(s2.a, s2.b), legs: 2, km: tripR1(s1.km + s2.km), q: s1.q === '공식' && s2.q === '공식' ? '공식' : '추정', train: s1.train, cls: s1.cls,
-      same: s1.a === s2.a && s1.b === s2.b, sym: s1 === s2, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
+      same: s1.a === s2.a && s1.b === s2.b, sym: s1 === s2, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, stn: [s1.a, s1.b, s2.a, s2.b], seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
         ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls} (${s1.fare.toLocaleString('ko-KR')}${s1.note} + ${s2.fare.toLocaleString('ko-KR')}${s2.note})`
         : `${s1.train} ${s1.a}-${s1.b}${s1.note} + ${s2.train} ${s2.a}-${s2.b}${s2.note} 왕복 ${s1.cls}`)
     }));
@@ -344,15 +384,45 @@
       //  같은 도시로 적힌 행은 본원(대구)과의 구간을 먼저 본다 — 전날 올라가서 '서울 → 서울'로 적는 관행
       const oneCity = O.length === 1 && D.length === 1 && O[0] === D[0];
       const home = x => (oneCity && (x.c1 === TRIP_HOME || x.c2 === TRIP_HOME) ? 0 : 1);
-      const best = okc.filter(c => c.sc === top).sort((x, y) => home(x) - home(y) || (!x.nm) - (!y.nm) || (!x.main) - (!y.main) || x.dk - y.dk || (x.cls !== '일반') - (y.cls !== '일반') || (x.q !== '공식') - (y.q !== '공식') || (x.train !== 'KTX') - (y.train !== 'KTX'));
+      const best = okc.filter(c => c.sc === top).sort((x, y) => home(x) - home(y) || (!x.nm) - (!y.nm) || (x.dk > 0) - (y.dk > 0) || (!x.main) - (!y.main) || x.dk - y.dk || (x.cls !== '일반') - (y.cls !== '일반') || (x.q !== '공식') - (y.q !== '공식') || (x.train !== 'KTX') - (y.train !== 'KTX'));
       // 같은 금액을 설명하는 가장 단순한 방법부터: 운임표 금액 그대로(dk 0) → 편도 한 장 → 같은 구간 왕복 → 서로 다른 두 구간 왕복
       //  (예: 서울→서울 41,300 은 '광명-동대구 편도'와 '광명-대전 + 대전-수서 왕복' 둘 다 맞지만 편도로 본다)
       const tier = x => (x.legs === 1 ? 0 : x.same ? 1 : 2);
       const h0 = Math.min(...best.map(home)), hb = best.filter(c => home(c) === h0);
       //  장소 글자에 적힌 역을 쓰는 후보가 있으면 그것만 본다 → 없으면 대표역 후보만 본다
-      const n0 = hb.some(c => c.nm), nb = hb.filter(c => !!c.nm === n0);
-      const m0 = nb.some(c => c.main), mm = nb.filter(c => !!c.main === m0);
-      const dk0 = Math.min(...mm.map(c => c.dk)), lo = mm.filter(c => c.dk === dk0);
+      const n0 = hb.some(c => c.nm), nb0 = hb.filter(c => !!c.nm === n0);
+      //  **방문처 권역으로 서울권 역을 가린다** (2026-12-08 사용자 지시 · docs/decisions/022).
+      //   장소 글자에 역 이름이 적힌 후보(nm)가 있으면 그것이 먼저다 — 권역은 그 다음 수단이다.
+      //   수서역을 쓰는 후보와 서울·광명·영등포를 쓰는 후보가 함께 있을 때만 작동한다.
+      const area = tripVisitArea(`${row.visit ?? ''} ${row.dest ?? ''}`);
+      //  후보가 쓰는 서울권 역이 **전부 수서인지 · 수서가 하나도 없는지 · 섞였는지** 를 가른다.
+    //   섞인 왕복(가는 편 수서 · 오는 편 서울)이 실제로 있다 — 2026-12-09 사용자 제공:
+    //   버텍스코리아(종로) 77,100 = 동대구→수서 34,000(입석) + 서울→동대구 43,100.
+    //   그래서 섞인 후보는 **양쪽 권역에 모두 남긴다** — 한쪽으로 몰아 거르면 맞는 설명이 사라진다.
+    const TRIP_SEOUL_STN = ['수서', '서울', '광명', '영등포', '수원', '용산'];
+    const seoulSide = c => {
+      const st = (c.stn || []).filter(x => TRIP_SEOUL_STN.includes(x));
+      if (!st.length) return 'none';
+      const su = st.filter(x => x === '수서').length;
+      return su === st.length ? '수서' : su === 0 ? '서울' : '섞임';
+    };
+    if (typeof window !== 'undefined') window.__seoulSide = seoulSide;   // 테스트용 — 판정에는 쓰이지 않는다
+      const areaPick = (() => {
+        if (!area || top !== 2) return null;     // 구간이 확정된 행만 — 장소를 모르는 행(C)의 후보를 흔들면 거리 폭이 벌어져 D 로 내려간다
+        const su = nb0.filter(c => seoulSide(c) === '수서'), se = nb0.filter(c => seoulSide(c) === '서울');
+        if (!su.length || !se.length) return null;          // 한쪽만 있으면 가릴 것이 없다
+        const mix = nb0.filter(c => seoulSide(c) === '섞임');
+        return [...(area === '수서' ? su : se), ...mix];
+      })();
+      const nb = areaPick || nb0;
+      //  **운임표에 있는 금액 그대로인 설명(파생 단계 dk 가 작은 것)을 대표역 선호보다 먼저 본다**
+      //   (2026-12-09 사용자 결정 "운임표 그대로로 하자" · docs/decisions/026 — 2026-11-17 의 '41,300 은 서울역' 을 뒤집는다).
+      //   사용자 승차권: 선도소프트·클로잇 84,800 = 광명–동대구 41,300 + 동대구–서울 43,500 = 551.4km.
+      //   종전에는 대표역 필터가 먼저여서 광명 후보(운임표 그대로)가 걷히고 '43,500 의 5% 할인' 이 남아 573.4km 였다.
+      //   대표역 선호는 **같은 파생 단계 안에서만** 쓴다 — 서대구(293.1)가 동대구(286.7)를 이기는 것은 그대로 막힌다(012).
+      const z = top === 2 && nb.some(c => c.dk === 0) ? nb.filter(c => c.dk === 0) : nb;   // 운임표 그대로가 있으면 그것만
+      const m0 = z.some(c => c.main), mm = z.filter(c => !!c.main === m0);
+      const dkm = Math.min(...mm.map(c => c.dk)), lo = mm.filter(c => c.dk === dkm);
       const t0 = Math.min(...lo.map(tier)), exact = lo.filter(c => tier(c) === t0);
       const kms = exact.map(c => c.km), spread = (Math.max(...kms) - Math.min(...kms)) / Math.max(...kms), c = exact[0];
       const tag = (c.cls !== '일반' ? '(특실 가정)' : '') + (c.seats.length ? '(좌석 종류 가정)' : '') + (c.q === '공식' ? '' : '(거리 추정)');
@@ -377,7 +447,8 @@
         //  seenKey 는 등급에 쓰지 않는다 — 생성 도구(tools/build_trip_seen.py)가 파생 금액의 반복 횟수를 세어 라벨 우선순위를 매기는 열쇠다(설계서 §10)
         const der = !c.seats.length && c.dk > 0;
         if (der) seenKey = tripPairKey(c.c1, c.c2) + '|' + period + '|' + f;
-        const why = c.seats.length ? '좌석·할인 종류' : c.cls !== '일반' ? '운임표 특실' : der ? '운임표 · 할증/정차역' : '운임표';
+        const why = (areaPick ? '방문처 기준 · ' : '')
+          + (c.seats.length ? '좌석·할인 종류' : c.cls !== '일반' ? '운임표 특실' : der ? '운임표 · 할증/정차역' : '운임표');
         return 'A 업무상 확정(' + why + ')' + (c.q === '공식' ? '' : '(거리 추정)');   // ④ 때문에 '(거리 추정)' 은 서지 않지만 접미사 규칙은 남긴다
       })();
       const keep = r => { if (seenKey) r.seenKey = seenKey; r.pair = tripPairKey(c.c1, c.c2); return r; };   // seenKey: 생성 도구(tools/build_trip_seen.py)가 반복 횟수를 세는 열쇠
@@ -394,6 +465,23 @@
       //   2026-12-01: 서대구 거리가 연결선 우회로 293.1 이 되어 동대구 286.7 보다 길어졌다. 'km 큰 것' 만 보면
       //   대구–서울 D 행의 기준 구간이 동대구 → 서대구 로 바뀐다. 그건 거리 변경이 의도한 바가 아니다(docs/decisions/012)
       const s = [...L].sort((x, y) => (y.main ? 1 : 0) - (x.main ? 1 : 0) || y.km - x.km || y.fare - x.fare)[0], legs = f < 1.5 * s.fare ? 1 : 2;
+      //  **기준 편도 운임의 2.5배를 넘으면 그 구간 왕복으로는 설명이 안 된다** — 세 구간 이상 돈 여정이다
+      //   (2026-12-09 · docs/decisions/028). 종전에는 배수를 보지 않고 왕복 2회에서 멈춰 심하게 과소했다:
+      //   일주지앤에스 206,600원(기준 편도 17,200 의 12배)을 동대구-부산 왕복 261.4km 로 잡았는데
+      //   사용자 확인 실제 거리는 1,408.2km 였다(5.4배 과소).
+      //   그 경우 운임 역산을 쓴다 — 사용자가 준 네 건에서 역산이 −0.4%~−4.8% 로 맞았다.
+      //   상한은 일수에 맞춘다: 하루에 대구↔서울 왕복(573.4km) 하나를 넘기기 어렵다는 상식 선이다.
+      //  **왕복 특실을 다구간으로 오해하지 않는다** — 특실은 같은 거리에 1.4배이므로 일반 편도의 2.8배가 된다.
+      //   운임을 1.4 로 나눈 값이 그 구간 왕복 운임과 2% 안으로 맞으면 다구간이 아니라 특실 왕복이다.
+      //   예: 122,970 ÷ 1.4 = 87,836 ≈ 동대구↔서울 왕복 87,600(+0.3%) → 573.4km 가 맞고,
+      //   역산을 쓰면 810.5km 로 41% 과대가 된다. 1일 출장에 830km 가 찍히던 자리다.
+      //   2% 로 좁힌 이유: 5% 로 하면 웨슬리퀘스트 127,100(실제 879.9km)이 +3.6% 로 걸려 573.4km 로 틀린다
+      const biz = Math.abs(f / 1.4 / (2 * s.fare) - 1) <= 0.02;
+      if (f >= 2.5 * s.fare && !biz) {
+        const cap = TRIP_RT_KM * ((Number(row.days) || 1) + 1);
+        return out('D', 'D 추정', 2, tripR1(Math.min(f / TRIP_RATE, cap)),
+          `구간 ${s.a}-${s.b} 왕복으로 설명 안 됨(기준 편도 ${s.fare.toLocaleString('ko-KR')} 의 ${(f / s.fare).toFixed(1)}배) — 운임÷km당 운임(151.7원/km)`);
+      }
       return out('D', 'D 추정', legs, tripR1(s.km * legs), `구간 ${s.a}-${s.b} 거리 적용(운임 불일치, 기준 편도 ${s.fare.toLocaleString('ko-KR')})`);
     }
     return out('D', 'D 추정', f < 65000 ? 1 : 2, tripR1(Math.min(f / TRIP_RATE, TRIP_KM_CAP)), '운임÷km당 운임(151.7원/km)');
@@ -485,7 +573,10 @@
     // 출장시작일도 머리글 아랫줄에 있을 수 있다 (2026-11-23 양식: 윗줄 '출장시간' · 아랫줄 '출장시작일')
     const iS = [h, h2].map(x => x.findIndex(v => /시작일/.test(v))).find(i => i >= 0) ?? -1;
     const iEnd = [h, h2].map(x => x.findIndex(v => /종료일/.test(v))).find(i => i >= 0) ?? -1;
-    const c = { o: col('출발지'), v: col('경유지'), d: col('목적지'), m: col('교통편'), f: col('교통비'), s: iS >= 0 ? iS : 1 };
+    //  '주소(참고용)' — 2026-12-04 양식에 들어온 **출장자 거주지**(읍면동까지). 있으면 읽고 없으면 -1.
+    //   '자택'·'관사'·'집' 처럼 적힌 칸을 이 주소로 바꿔 장소를 푼다(docs/decisions/021). 개인정보라 화면·근거에는 남기지 않는다
+    const iAddr = [h, h2].map(x => x.findIndex(v => /^주소/.test(v))).find(i => i >= 0) ?? -1;
+    const c = { o: col('출발지'), v: col('경유지'), d: col('목적지'), m: col('교통편'), f: col('교통비'), s: iS >= 0 ? iS : 1, vi: col('방문처') };
     const toDate = v => {
       if (v instanceof Date) return isNaN(v) ? '' : new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       if (typeof v === 'number' && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);   // 엑셀 날짜 일련번호
@@ -504,7 +595,8 @@
       const span = date && end ? Math.round((Date.parse(end) - Date.parse(date)) / 86400000) + 1 : NaN;
       const days = dn >= 1 ? Math.floor(dn) : span >= 1 ? span : null;
       rows.push({ year: sheetYear || date.slice(0, 4), seq: seq > 0 ? seq : null, date, origin: String(r[c.o] ?? '').trim(), via: c.v >= 0 ? String(r[c.v] ?? '').trim() : '',
-        dest: String(r[c.d] ?? '').trim(), mode: norm(r[c.m]), fare: Number.isFinite(fare) ? fare : 0, days });
+        dest: String(r[c.d] ?? '').trim(), mode: norm(r[c.m]), fare: Number.isFinite(fare) ? fare : 0, days,
+        addr: iAddr >= 0 ? String(r[iAddr] ?? '').trim() : '', visit: c.vi >= 0 ? String(r[c.vi] ?? '').trim() : '' });
     });
     return { rows, error: rows.length ? '' : `'${name}' 시트에 출장 행이 없어요` };
   }
