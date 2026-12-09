@@ -22,7 +22,7 @@
 | 목록 | 별 | 제출 | 판단 |
 |---|---|---|---|
 | [open-sustainable-technology](https://github.com/protontypes/open-sustainable-technology) | 2.6k | 가능 | **1순위.** 다만 조건 하나를 먼저 확인해야 한다 (아래) |
-| [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) | 87 | 가능 | **2순위.** 규칙이 명확하고 통과 가능성이 높다 |
+| [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) | 87 | 가능 | **2순위 — 등재 완료** (2026-12-09 병합) |
 | [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) | 7 | 가능 | 3순위. 목록 자체가 작아 유입은 거의 없다 |
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted) | 344k | **하지 않는다** | 규칙상 자격 미달 + AI 작성 기여 금지 (아래) |
 
@@ -184,7 +184,11 @@ awesome 은 한 달에 열 명씩 1년이다. 둘 다 해야 의미가 있다.
 
 | 날짜 | 목록 | PR | 상태 |
 |---|---|---|---|
-| 2026-12-09 | awesome-sustainable-finance | [open-risk/awesome-sustainable-finance#36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | 열림 — 관리자 검토 대기 |
+| 2026-12-09 | awesome-sustainable-finance | [open-risk/awesome-sustainable-finance#36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | **병합됨** (2026-12-09 확인) |
+
+2순위는 통과했다. 리뷰 코멘트도 수정 요청도 없이 그대로 merge 됐다 —
+제출문 형식을 raw 원문에서 확인해 맞춘 것이 통했다고 본다.
+1순위(open-sustainable-technology)와 3순위(awesome-decarbonization)는 아직 미제출이다.
 
 결과가 나오면(병합·거절·수정 요청) 여기에 적는다. **거절당해도 지운다기보다
 받은 피드백을 적어 둔다** — 외부 커뮤니티에 내보고 반응을 받았다는 기록 자체가
