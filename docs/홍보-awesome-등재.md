@@ -48,7 +48,57 @@
 - [NIA Environmental Management Dashboard](https://github.com/gmltks4240/nia-env-dashboard) - Greenhouse gas and energy inventory dashboard for public sector organizations, projecting the year-end landing point against reduction targets while the year is still open. Static files, no build step.
 ```
 
-**방법** — 저장소를 fork → `README.md` 의 해당 섹션에 알파벳 순서로 끼워 넣기 → PR
+**넣을 자리** — 그 섹션 **맨 끝**, `emit-ghg` 줄 다음.
+
+2026-12-09 에 upstream `README.md` 원문을 받아 확인했다. 그 섹션은 항목이 39개이고
+**알파벳 순이 아니다** — 첫 줄부터 NMF.earth · EnergyPATHWAYS · blockchain-carbon-accounting
+순이고 마지막이 emit-ghg 다. 뒤에 붙여 온 목록이라 새 항목도 뒤에 붙인다.
+(이 문서에 한때 '알파벳 순서로 끼워 넣기' 라고 적혀 있었다. 틀린 것이라 고쳤다.)
+
+**방법** — 저장소 fork → `README.md` 해당 섹션 맨 끝에 한 줄 추가 → PR
+
+깃허브 웹 편집기는 줄 앞에 `- ` 를 자동으로 붙인다. 2순위에서 `- *   [NIA…` 가
+나온 원인이 그것이다. 붙었으면 지운다.
+
+### PR 제목
+
+```
+Add NIA Environmental Management Dashboard
+```
+
+### PR 본문
+
+기여 규칙의 '외부 사용자' 조건을 숨기지 않고 먼저 적는다. 보류는 거절이 아니고,
+숨기고 통과를 노리면 나중에 신뢰를 잃는다.
+
+```
+### What this project is
+
+A dashboard for the greenhouse gas and energy inventory that public sector
+organizations in South Korea report every year under the national public-sector
+GHG target management scheme (785 organizations as of 2024). Monthly electricity,
+gas, district heating, vehicle fuel and waste figures go in; emissions, the
+statutory performance-evaluation score, and a year-end projection against the
+reduction target come out while the year is still open.
+
+### Against your criteria
+
+- **Actively used / in active development** — in production at the public
+  institution it was built for (Korea's NIA), and under active development.
+- **Use beyond the main developers** — the institution's environmental management
+  staff use it; they are not part of the development team. But there are no
+  external issues or pull requests yet, which is the public indicator your
+  guideline names. We would rather flag this than overstate it, so an
+  "Under Observation" label is expected and fine.
+- **Reusable and documented** — site-specific values (sites, emission factors,
+  baselines, targets) are isolated in a single config file. README in Korean
+  and English, with setup steps.
+- **Open source license** — MIT.
+- Git link used, as requested.
+
+The entry is added at the end of `### Carbon Intensity and Accounting`,
+following the section's existing order rather than alphabetically.
+```
 
 ### ⚠️ 먼저 확인할 것
 
