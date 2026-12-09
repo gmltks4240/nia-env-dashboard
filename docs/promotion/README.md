@@ -20,6 +20,10 @@
 세 곳에 같은 글을 그대로 붙이지 않습니다. 읽는 사람이 다릅니다 —
 긱뉴스는 **어떻게 만들었나**, 블로그는 **왜 만들었나**, 링크드인은 **무엇이 편해지나**.
 
+## 정리
+
+- [`정리-2026-12-09.md`](정리-2026-12-09.md) — 그날까지의 홍보 활동 한 장 요약(스냅샷)
+
 ## 원고
 
 - [`01-geeknews.md`](01-geeknews.md) — 긱뉴스 제출용
@@ -32,7 +36,10 @@
 
 | 날짜 | 어디 | 링크 | 반응 | 메모 |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-09 | awesome-sustainable-finance | [PR #36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | 병합됨 — 리뷰·수정 요청 없음 | 외부 목록 첫 등재. 유입은 하루가 아니라 1년에 걸쳐 들어오는 쪽이라 숫자는 천천히 본다 |
+| 2026-12-09 | open-sustainable-technology | [PR #1701](https://github.com/protontypes/open-sustainable-technology/pull/1701) | 열림 — 검토 대기 | 목록 중 가장 큰 곳(별 2.6k). 외부 사용자 조건을 PR 본문에 먼저 밝혔으므로 보류 라벨이 붙을 수 있다 |
+| 2026-12-09 | awesome-decarbonization | [PR #7](https://github.com/co3org/awesome-decarbonization/pull/7) | 열림 — 검토 대기 | 목록이 작아(별 7) 유입 기대는 거의 없다. 시도 기록이 목적 |
+| 2026-12-09 | velog | [글](https://velog.io/@usyun0654/nia-env-dashboard) | 발행 직후 | 검색 유입이 목적이라 숫자는 몇 주 뒤에 본다. 첫 발행에서 맨 URL 이 링크가 안 돼 수정함 |
 
 ### 그날의 숫자
 
@@ -41,6 +48,7 @@
 | 날짜 | 스타 | 포크 | 이슈 | 비고 |
 |---|---|---|---|---|
 | 2026-12-09 | 3 | 0 | 2 | 홍보 시작 전 |
+| 2026-12-09 | 3 | 0 | 3 | awesome 2순위 등재 직후 · 열린 이슈 3건은 모두 팀 내부 |
 
 ## 하지 않을 것
 
