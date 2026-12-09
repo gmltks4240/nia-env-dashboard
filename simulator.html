@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 기관, 2030년 목표 지킬 수 있나 — 30초 계산기</title>
+<meta name="description" content="숫자 세 개만 넣으면 공공부문 온실가스 목표관리제 2030년 목표 달성 여부와, 맞추려면 무엇이 얼마나 필요한지 바로 계산합니다.">
+<meta property="og:title" content="우리 기관, 2030년 목표 지킬 수 있나">
+<meta property="og:description" content="숫자 세 개 · 30초. 공공부문 온실가스 목표관리제 2030년 전망 계산기.">
+<meta property="og:type" content="website">
+<style>
+:root{
+  --bg:#0F172A; --surface:#1E293B; --surface2:#273549;
+  --text:#F1F5F9; --text2:#CBD5E1; --muted:#94A3B8;
+  --border:#334155; --border2:#475569;
+  --accent:#60A5FA; --green:#4ADE80; --red:#FCA5A5; --amber:#FBBF24;
+  --vio:#C084FC; --teal:#2DD4BF;
+  --good-bg:rgba(74,222,128,.14); --bad-bg:rgba(252,165,165,.14);
+  --radius:10px;
+  --font:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 1px 2px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
+     font-size:15px;line-height:1.65;-webkit-text-size-adjust:100%}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 64px}
+a{color:var(--accent)}
+h1{font-size:1.72rem;line-height:1.3;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:1.05rem;margin:0 0 14px;color:var(--text2);font-weight:600}
+.sub{color:var(--muted);margin:0 0 26px;font-size:.94rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+      padding:20px;margin-bottom:18px;box-shadow:var(--shadow)}
+/* 입력 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;font-size:.86rem;color:var(--text2);margin-bottom:5px;font-weight:600}
+label .hint{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:2px}
+input[type=number],select{width:100%;padding:11px 12px;background:var(--surface2);
+  color:var(--text);border:1px solid var(--border2);border-radius:8px;font:inherit;
+  font-variant-numeric:tabular-nums}
+input[type=number]:focus,select:focus,button:focus-visible,input[type=range]:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+.demo-chip{display:inline-block;background:rgba(96,165,250,.16);color:var(--accent);
+  border:1px solid rgba(96,165,250,.35);border-radius:8px;padding:3px 11px;
+  font-size:.78rem;margin-bottom:12px;line-height:1.5}
+/* 결과 */
+.hero{text-align:center;padding:30px 20px}
+.hero p{margin:0}
+.hero .verdict{font-size:.95rem;color:var(--text2);margin-bottom:6px}
+.hero .big{font-size:3.1rem;font-weight:700;line-height:1.15;letter-spacing:-.03em;margin:10px 0 0;
+  font-variant-numeric:tabular-nums}
+.hero .big.ok{color:var(--green)} .hero .big.no{color:var(--red)}
+.hero .unit{font-size:1.1rem;color:var(--muted);font-weight:500}
+.hero .note{margin-top:14px;color:var(--text2);font-size:.92rem}
+.pills{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+.pill{background:var(--surface2);border:1px solid var(--border2);border-radius:999px;
+  padding:7px 15px;font-size:.88rem;color:var(--text2)}
+.pill b{color:var(--text);font-variant-numeric:tabular-nums}
+/* 만약에 */
+.wi{border-color:rgba(192,132,252,.4)}
+.wi h2{color:var(--vio)}
+.row{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.row .lab{flex:0 0 150px;font-size:.9rem;color:var(--text2)}
+input[type=range]{flex:1 1 180px;accent-color:var(--vio);min-width:150px}
+.row .val{flex:0 0 112px;text-align:right;font-variant-numeric:tabular-nums;
+  color:var(--vio);font-weight:600}
+.wi-note{color:var(--muted);font-size:.83rem;margin:4px 0 0}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--border2);
+  background:var(--surface2);color:var(--text);padding:9px 16px}
+button:hover{background:#2F3F57}
+button.primary{background:var(--accent);color:#0B1220;border-color:var(--accent);font-weight:600}
+button.primary:hover{background:#7DB6FB}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+/* 그래프 */
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 14px;font-size:.86rem;background:transparent;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--surface2);color:var(--text)}
+svg{width:100%;height:auto;display:block;margin-top:10px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.84rem;color:var(--text2)}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+/* 표 · 근거 */
+details{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 18px;margin-bottom:18px}
+summary{cursor:pointer;font-weight:600;color:var(--text2)}
+details[open] summary{margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--border)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:.82rem}
+td.ok{color:var(--green)} td.no{color:var(--red)}
+.tw{overflow-x:auto}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;
+  background:var(--surface2);padding:2px 6px;border-radius:4px}
+.foot{color:var(--muted);font-size:.86rem;border-top:1px solid var(--border);
+  padding-top:18px;margin-top:28px}
+.cta{background:linear-gradient(180deg,rgba(96,165,250,.14),rgba(96,165,250,.05));
+  border-color:rgba(96,165,250,.4);text-align:center}
+.warn{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);
+  border-radius:8px;padding:10px 13px;font-size:.86rem;color:var(--text2);margin-top:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:560px){
+  .hero .big{font-size:2.4rem}
+  .row .lab{flex:0 0 100%} .row .val{flex:1 1 auto;text-align:left}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>우리 기관, 2030년 목표 지킬 수 있나</h1>
+<p class="sub">공공부문 온실가스 목표관리제 대상 785개 기관을 위한 계산기.
+숫자 세 개면 됩니다 · 로그인도 저장도 없습니다.</p>
+
+<div class="card">
+  <h2>① 숫자 세 개</h2>
+  <div id="demoChip" class="demo-chip">예시 숫자예요 · 우리 기관 숫자로 바꿔보세요</div>
+  <div class="grid">
+    <div>
+      <label for="base">기준배출량 (tCO₂eq)
+        <span class="hint">목표관리제 통보값</span></label>
+      <input type="number" id="base" min="0" step="0.1" value="1500">
+    </div>
+    <div>
+      <label for="prev"><span id="prevLab">재작년</span> 배출량 (tCO₂eq)
+        <span class="hint">추세를 재는 데 씁니다</span></label>
+      <input type="number" id="prev" min="0" step="0.1" value="1020">
+    </div>
+    <div>
+      <label for="last"><span id="lastLab">작년</span> 배출량 (tCO₂eq)
+        <span class="hint">전망의 출발점</span></label>
+      <input type="number" id="last" min="0" step="0.1" value="1005">
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px;margin-bottom:0">
+    <div class="lab"><label for="lastYear" style="margin:0">최근 실적 연도</label></div>
+    <select id="lastYear" style="flex:0 0 130px"></select>
+  </div>
+</div>
+
+<div class="card hero" id="hero" aria-live="polite"></div>
+
+<div class="card wi">
+  <h2>② 만약에 — 손대기 전에 먼저 돌려봅니다</h2>
+  <div class="row">
+    <div class="lab">☀️ 태양광을 더 설치</div>
+    <input type="range" id="pv" min="0" max="2000" step="10" value="0"
+           aria-describedby="pvVal">
+    <div class="val" id="pvVal">0 kW</div>
+  </div>
+  <div class="row">
+    <div class="lab">⚡ 에너지를 덜 쓰기</div>
+    <input type="range" id="cut" min="0" max="30" step="0.5" value="0"
+           aria-describedby="cutVal">
+    <div class="val" id="cutVal">0 %</div>
+  </div>
+  <div class="btns">
+    <button type="button" id="fit">🎯 2030년 목표에 딱 맞춰보기</button>
+    <button type="button" id="reset">처음으로</button>
+  </div>
+  <p class="wi-note">태양광·절감은 <b>내년부터</b> 적용된다고 봅니다. 저장되지 않습니다.</p>
+</div>
+
+<div class="card">
+  <div class="chart-head">
+    <h2 style="margin:0">③ 연도별 전망</h2>
+    <div class="seg" role="group" aria-label="보는 기간">
+      <button type="button" id="to2030" aria-pressed="true">~2030년</button>
+      <button type="button" id="to2050" aria-pressed="false">~2050년</button>
+    </div>
+  </div>
+  <svg id="chart" viewBox="0 0 760 320" role="img" aria-labelledby="chartTitle"></svg>
+  <p id="chartTitle" class="sr"></p>
+  <div class="legend" id="legend"></div>
+</div>
+
+<details>
+  <summary>연도별 표로 보기</summary>
+  <div class="tw"><table>
+    <thead><tr><th>연도</th><th>권장감축률</th><th>법적 목표</th><th>전망 배출량</th><th>차이</th><th>경영평가 (60점)</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table></div>
+  <p class="wi-note" style="margin-top:10px">2031년 이후 권장감축률은 아직 확정되지 않은 참고값입니다 (2030년 37.4% → 2050년 100%를 이은 값).</p>
+</details>
+
+<details>
+  <summary>어떻게 계산했나 — 숫자가 나온 과정</summary>
+  <div id="how"></div>
+</details>
+
+<div class="card cta">
+  <h2 style="color:var(--text)">이 계산을 매달 자동으로</h2>
+  <p style="color:var(--text2);margin:0 0 16px">
+    여기서는 숫자 세 개로 거칠게 봤습니다. 실제로는 전기·가스·난방·차량·폐기물을
+    에너지원마다 따로 계산해야 하고, 그걸 매달 해야 전망이 맞습니다.<br>
+    그 일을 하는 대시보드를 오픈소스로 공개했습니다 — <b>MIT, 무료, 설치 가능</b>.
+  </p>
+  <div class="btns" style="justify-content:center">
+    <a href="./"><button type="button" class="primary">대시보드 데모 열기</button></a>
+    <a href="https://github.com/gmltks4240/nia-env-dashboard"><button type="button">GitHub 저장소</button></a>
+  </div>
+</div>
+
+<div class="btns" style="justify-content:center">
+  <button type="button" id="share">🔗 이 결과 링크 복사</button>
+</div>
+<p class="wi-note" style="text-align:center">
+  링크에는 입력한 숫자가 <b>주소의 # 뒤</b>에 담깁니다. 서버로 전송되지 않지만,
+  공유하면 받는 사람이 그 숫자를 보게 됩니다.</p>
+
+<div class="foot">
+  <p><b>계산 근거</b> · 권장감축률은 공공부문 온실가스 목표관리제 고시값(2024~2030년 확정),
+  전력 배출계수 0.0004594106 tCO₂eq/kWh, 태양광 1kW당 연 1,100kWh를 기본값으로 씁니다.
+  추세는 한 해 ±7% 안으로 묶고, 추세의 힘은 해마다 20%씩 약해지는 것으로 봅니다
+  (대시보드와 같은 규칙).</p>
+  <p>이 계산기는 <b>방향을 보는 용도</b>입니다. 법정 제출 자료로 쓰려면 에너지원별
+  실제 사용량과 기관 유효계수로 계산해야 합니다.</p>
+  <p>만든 곳 · <a href="https://github.com/gmltks4240/nia-env-dashboard">환경경영 모니터링 대시보드</a> (MIT)</p>
+</div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ── 대시보드(js/core.js · js/outlook.js)와 같은 상수·규칙 ───────────────── */
+var LAW = {2024:13.2,2025:15.2,2026:17.4,2027:20.1,2028:23.7,2029:28.1,2030:37.4};
+var TENT = {};
+[40.52,43.64,46.76,49.88,53,56.13,59.26,62.39,65.52,68.65,
+ 71.78,74.91,78.04,81.17,84.3,87.43,90.56,93.69,96.82,100]
+  .forEach(function(r,i){ TENT[2031+i]=r; });
+var CAP=7, DAMP=0.8, EF_ELEC=0.0004594106, YIELD=1100, END=2050;
+
+function rateOf(y){
+  if(LAW[y]!==undefined) return {r:LAW[y],tent:false};
+  if(TENT[y]!==undefined) return {r:TENT[y],tent:true};
+  return null;
+}
+function olMult(g,n){ var m=1; for(var k=0;k<n;k++) m*=1+g*Math.pow(DAMP,k); return m; }
+function fmt(v,d){ if(v==null||!isFinite(v)) return '—';
+  return v.toLocaleString('ko-KR',{minimumFractionDigits:d||0,maximumFractionDigits:d||0}); }
+
+/* ── 상태 ──────────────────────────────────────────────────────────────── */
+var S = { base:1500, prev:1020, last:1005, lastYear:(new Date()).getFullYear()-1,
+          pv:0, cut:0, span:2030, touched:false };
+
+function project(){
+  var noTrend = !(S.prev>0);          // 재작년 값이 없으면 추세를 못 잼 → 지금 수준이 이어진다고 봄
+  var g = noTrend ? 0 : S.last/S.prev-1;
+  var capped = Math.abs(g*100) > CAP;
+  g = Math.max(-CAP/100, Math.min(CAP/100, g));
+  var solarT = S.pv * YIELD * EF_ELEC;          // 태양광 연 감축량 (t)
+  var rows=[];
+  for(var y=S.lastYear; y<=END; y++){
+    var n = y - S.lastYear;
+    var v = S.last * olMult(g,n);
+    if(n>0) v = Math.max(0, v*(1-S.cut/100) - solarT);
+    var base0 = S.last * olMult(g,n);            // 만약에 적용 전
+    var ro = rateOf(y);
+    var t = ro ? S.base*(1-ro.r/100) : null;
+    var sc = null;
+    if(ro && S.base>0 && ro.r>0){
+      var red = (S.base - v)/S.base*100;
+      sc = { red: red, pts: Math.max(0, Math.min(60, red/ro.r*60)) };
+    }
+    rows.push({y:y, v:v, v0:base0, t:t, rate:ro?ro.r:null, tent:ro?ro.tent:false,
+               actual:n===0, sc:sc});
+  }
+  return {g:g, capped:capped, noTrend:noTrend, solarT:solarT, rows:rows};
+}
+var R = null;
+function rowAt(y){ for(var i=0;i<R.rows.length;i++) if(R.rows[i].y===y) return R.rows[i]; return null; }
+
+/* ── 결과 ──────────────────────────────────────────────────────────────── */
+function renderHero(){
+  var r = rowAt(2030), el = document.getElementById('hero');
+  if(!r || r.t==null || !(S.base>0)){
+    el.innerHTML = '<p class="hero-empty" style="color:var(--muted)">기준배출량을 넣어주세요.</p>';
+    return;
+  }
+  var gap = r.v - r.t, ok = gap<=0;
+  var needKw = gap>0 ? Math.ceil(gap/(YIELD*EF_ELEC)) : 0;
+  var needPct = gap>0 && r.v>0 ? gap/r.v*100 : 0;
+  var r26 = rowAt((new Date()).getFullYear());
+  el.innerHTML =
+    '<p class="verdict">지금 추세대로 가면 <b>2030년</b>에</p>'+
+    '<p class="big '+(ok?'ok':'no')+'">'+(ok?'':'+')+fmt(Math.abs(gap),1)+
+      '<span class="unit"> tCO₂eq '+(ok?'여유':'초과')+'</span></p>'+
+    '<p class="note">'+(ok
+      ? '법적 목표 '+fmt(r.t,1)+' t 보다 적게 배출합니다. <b>목표를 지킵니다.</b>'
+      : '법적 목표는 '+fmt(r.t,1)+' t 인데 <b>'+fmt(r.v,1)+' t</b> 를 배출하게 됩니다.')+'</p>'+
+    (gap>0
+      ? '<div class="pills">'+
+        '<span class="pill">☀️ 태양광 <b>'+fmt(needKw)+' kW</b> 더 설치하거나</span>'+
+        '<span class="pill">⚡ 에너지 <b>'+fmt(needPct,1)+'%</b> 덜 쓰면 맞습니다</span>'+
+        '</div>'
+      : '<div class="pills"><span class="pill">✓ 2030년 권장감축률 <b>37.4%</b> 달성</span></div>')+
+    (r26&&r26.sc ? '<div class="pills"><span class="pill">'+r26.y+'년 경영평가 온실가스 '+
+       '<b>'+fmt(r26.sc.pts,1)+' / 60점</b> (감축률 '+fmt(r26.sc.red,1)+'%)</span></div>' : '')+
+    (R.noTrend ? '<div class="warn">'+(S.lastYear-1)+'년 배출량이 없어 <b>추세를 재지 못했습니다.</b> '+
+       '지금 수준이 그대로 이어진다고 보고 그린 전망입니다 — 한 해만 더 넣으면 훨씬 정확해집니다.</div>' : '')+
+    (R.capped ? '<div class="warn">최근 증감이 커서 <b>한 해 ±'+CAP+'%</b> 로 묶었습니다. '+
+       '크게 늘거나 준 한 해가 2050년까지 그대로 이어진다고 보지 않기 위해서입니다.</div>' : '');
+}
+
+/* ── 그래프 ────────────────────────────────────────────────────────────── */
+function renderChart(){
+  var endY = S.span, svg=document.getElementById('chart');
+  var rows = R.rows.filter(function(r){ return r.y<=endY; });
+  var W=760,H=320,ml=62,mr=16,mt=16,mb=40;
+  var iw=W-ml-mr, ih=H-mt-mb;
+  var vals=[]; rows.forEach(function(r){ vals.push(r.v); if(r.t!=null) vals.push(r.t);
+    if(S.pv||S.cut) vals.push(r.v0); });
+  var dMax=Math.max.apply(null,vals), dMin=Math.min.apply(null,vals);
+  // 세로축을 0부터 그리면 두 선이 겹쳐 보여 '목표 위냐 아래냐'가 안 읽힘 → 자료 범위로 확대
+  var pad=Math.max((dMax-dMin)*0.25, dMax*0.04);
+  var max=dMax+pad, min=Math.max(0, dMin-pad);
+  var x=function(y){ return ml + (y-S.lastYear)/(endY-S.lastYear||1)*iw; };
+  var yy=function(v){ return mt + ih - (v-min)/(max-min||1)*ih; };
+  var pts=function(k){ return rows.map(function(r){
+      var v = k==='t'?r.t : k==='v0'?r.v0 : r.v;
+      return v==null?null:x(r.y)+','+yy(v); }).filter(Boolean).join(' '); };
+  var s='';
+  for(var i=0;i<=4;i++){
+    var v=min+(max-min)*i/4, py=yy(v);
+    s+='<line x1="'+ml+'" y1="'+py+'" x2="'+(W-mr)+'" y2="'+py+'" stroke="#334155" stroke-width="1"/>'+
+       '<text x="'+(ml-8)+'" y="'+(py+4)+'" fill="#94A3B8" font-size="11" text-anchor="end">'+fmt(v)+'</text>';
+  }
+  var step = (endY-S.lastYear)>12 ? 5 : (endY-S.lastYear)>6 ? 2 : 1;
+  rows.forEach(function(r){
+    if((r.y-S.lastYear)%step!==0 && r.y!==endY) return;
+    s+='<text x="'+x(r.y)+'" y="'+(H-16)+'" fill="#94A3B8" font-size="11" text-anchor="middle">'+
+       ("'"+String(r.y).slice(2))+'</text>';
+  });
+  // 전망과 법적 목표 사이를 칠함 — 목표 아래(초록) / 위(빨강)
+  var seg=[], cur=null;
+  rows.forEach(function(r){
+    if(r.t==null){ if(cur){seg.push(cur);cur=null;} return; }
+    var over = r.v > r.t;
+    if(!cur || cur.over!==over){ if(cur){ cur.pts.push(r); seg.push(cur); } cur={over:over,pts:[r]}; }
+    else cur.pts.push(r);
+  });
+  if(cur) seg.push(cur);
+  seg.forEach(function(g){
+    if(g.pts.length<2) return;
+    var up=g.pts.map(function(r){ return x(r.y)+','+yy(r.v); });
+    var dn=g.pts.slice().reverse().map(function(r){ return x(r.y)+','+yy(r.t); });
+    s+='<polygon points="'+up.concat(dn).join(' ')+'" fill="'+(g.over?'#FCA5A5':'#4ADE80')+'" opacity=".16"/>';
+  });
+  s+='<polyline points="'+pts('t')+'" fill="none" stroke="#FBBF24" stroke-width="2" stroke-dasharray="2 4"/>';
+  if(S.pv||S.cut)
+    s+='<polyline points="'+pts('v0')+'" fill="none" stroke="#64748B" stroke-width="2" stroke-dasharray="5 5"/>';
+  var col = (S.pv||S.cut) ? '#C084FC' : '#60A5FA';
+  s+='<polyline points="'+pts('v')+'" fill="none" stroke="'+col+'" stroke-width="2.5"/>';
+  var r30=rowAt(2030);
+  if(r30 && 2030<=endY){
+    s+='<line x1="'+x(2030)+'" y1="'+mt+'" x2="'+x(2030)+'" y2="'+(mt+ih)+'" stroke="#475569" stroke-width="1"/>';
+    if(r30.t!=null){
+      var gap=r30.v-r30.t, lx=x(2030);
+      s+='<circle cx="'+lx+'" cy="'+yy(r30.t)+'" r="4" fill="#FBBF24"/>';
+      s+='<circle cx="'+lx+'" cy="'+yy(r30.v)+'" r="5" fill="'+col+'"/>';
+      // 두 점이 가까워도 늘 읽히도록 위쪽에 붙임
+      var top=Math.min(yy(r30.v),yy(r30.t))-12;
+      if(top<mt+12) top=Math.max(yy(r30.v),yy(r30.t))+20;
+      s+='<text x="'+(lx-9)+'" y="'+top+'" fill="'+(gap>0?'#FCA5A5':'#4ADE80')+
+         '" font-size="12.5" font-weight="700" text-anchor="end">'+
+         "'30 "+(gap>0?'+':'−')+fmt(Math.abs(gap),1)+' t</text>';
+    }
+  }
+  s+='<circle cx="'+x(S.lastYear)+'" cy="'+yy(rows[0].v)+'" r="4" fill="#F1F5F9"/>';
+  svg.innerHTML=s;
+  // 범례 — 만약에를 켜면 색과 뜻이 달라지므로 같이 바꿈
+  var wi = !!(S.pv||S.cut);
+  document.getElementById('legend').innerHTML =
+    (wi ? '<span><i style="background:#C084FC"></i>만약에 적용한 전망</span>'+
+          '<span><i style="background:#64748B"></i>손대지 않았을 때</span>'
+        : '<span><i style="background:#60A5FA"></i>전망 배출량</span>')+
+    '<span><i style="background:#FBBF24"></i>법적 목표 (배출허용량)</span>'+
+    '<span style="color:var(--muted)">세로축은 0부터 시작하지 않습니다</span>';
+  document.getElementById('chartTitle').textContent =
+    S.lastYear+'년부터 '+endY+'년까지 전망 배출량과 법적 목표를 견준 꺾은선 그래프. '+
+    '2030년 전망 '+fmt(r30?r30.v:0,1)+' tCO₂eq, 법적 목표 '+fmt(r30&&r30.t?r30.t:0,1)+' tCO₂eq.';
+}
+
+/* ── 표 · 근거 ─────────────────────────────────────────────────────────── */
+function renderTable(){
+  var tb=document.getElementById('tbody'), s='';
+  R.rows.forEach(function(r){
+    if(r.y>S.span) return;
+    var gap = r.t==null?null:r.v-r.t, ok = gap!=null && gap<=0;
+    s+='<tr'+(r.y===2030?' style="background:rgba(96,165,250,.08)"':'')+'>'+
+       '<td>'+r.y+(r.actual?' <span style="color:var(--muted)">실적</span>':'')+'</td>'+
+       '<td>'+(r.rate==null?'—':fmt(r.rate,1)+'%'+(r.tent?'*':''))+'</td>'+
+       '<td>'+(r.t==null?'—':fmt(r.t,1))+'</td>'+
+       '<td>'+fmt(r.v,1)+'</td>'+
+       '<td class="'+(gap==null?'':ok?'ok':'no')+'">'+
+         (gap==null?'—':(ok?'✓ ':'✗ ')+fmt(Math.abs(gap),1))+'</td>'+
+       '<td>'+(r.sc?fmt(r.sc.pts,1):'—')+'</td></tr>';
+  });
+  tb.innerHTML=s;
+}
+function renderHow(){
+  var g=R.g, r30=rowAt(2030), n=2030-S.lastYear;
+  var steps=[]; for(var k=0;k<Math.min(n,3);k++)
+    steps.push((S.lastYear+k+1)+'년 '+(g<0?'−':'+')+fmt(Math.abs(g*Math.pow(DAMP,k)*100),2)+'%');
+  document.getElementById('how').innerHTML =
+    '<p><b>1. 추세를 잽니다</b><br>'+
+    (R.noTrend ? (S.lastYear-1)+'년 값이 없어 추세를 재지 못했습니다 → <span class="mono">0%</span> (지금 수준 유지)'
+      : S.lastYear+'년 '+fmt(S.last,1)+' t ÷ '+(S.lastYear-1)+'년 '+fmt(S.prev,1)+' t − 1 = '+
+    '<span class="mono">'+(g<0?'−':'+')+fmt(Math.abs(g*100),2)+'%</span> (연 증감률)'+
+    (R.capped?' <span style="color:var(--amber)">— 한 해 ±'+CAP+'% 상한에 걸려 묶었습니다</span>':''))+'</p>'+
+    '<p><b>2. 해마다 곱해 나갑니다</b> — 추세의 힘은 해마다 20%씩 약해집니다<br>'+
+    '<span class="mono">'+steps.join(' → ')+(n>3?' → …':'')+'</span><br>'+
+    '2030년 배수 = <span class="mono">'+fmt(olMult(g,n),4)+'</span> → '+
+    fmt(S.last,1)+' t × '+fmt(olMult(g,n),4)+' = <b>'+fmt(rowAt(2030).v0,1)+' t</b></p>'+
+    ((S.pv||S.cut) ? '<p><b>3. 만약에를 적용합니다</b><br>'+
+      (S.cut?'에너지 '+fmt(S.cut,1)+'% 절감 · ':'')+
+      (S.pv?'태양광 '+fmt(S.pv)+'kW × 1,100 kWh/kW × 0.0004594106 = '+fmt(R.solarT,1)+' t 감축':'')+
+      ' → <b>'+fmt(r30.v,1)+' t</b></p>' : '')+
+    '<p><b>'+((S.pv||S.cut)?'4':'3')+'. 법적 목표와 견줍니다</b><br>'+
+    '2030년 권장감축률 37.4% → 목표 = '+fmt(S.base,1)+' t × (1 − 0.374) = '+
+    '<b>'+fmt(r30.t,1)+' t</b><br>'+
+    '전망 '+fmt(r30.v,1)+' t '+(r30.v<=r30.t?'≤':'>')+' 목표 '+fmt(r30.t,1)+' t → '+
+    '<b style="color:'+(r30.v<=r30.t?'var(--green)':'var(--red)')+'">'+
+    (r30.v<=r30.t?'달성':'미달')+'</b></p>';
+}
+
+/* ── 그리기 ────────────────────────────────────────────────────────────── */
+function render(){ R=project(); renderHero(); renderChart(); renderTable(); renderHow(); writeHash(); }
+
+/* ── 입력 ──────────────────────────────────────────────────────────────── */
+function num(id){ var v=parseFloat(document.getElementById(id).value); return isFinite(v)&&v>=0?v:0; }
+function syncLabels(){
+  document.getElementById('lastLab').textContent = S.lastYear+'년';
+  document.getElementById('prevLab').textContent = (S.lastYear-1)+'년';
+}
+['base','prev','last'].forEach(function(id){
+  document.getElementById(id).addEventListener('input',function(){
+    S[id]=num(id); S.touched=true;
+    document.getElementById('demoChip').hidden=true; render();
+  });
+});
+var sel=document.getElementById('lastYear'), nowY=(new Date()).getFullYear();
+for(var y=nowY-3;y<=nowY;y++){
+  var o=document.createElement('option'); o.value=y; o.textContent=y+'년';
+  if(y===S.lastYear) o.selected=true; sel.appendChild(o);
+}
+sel.addEventListener('change',function(){ S.lastYear=+sel.value; syncLabels(); render(); });
+
+document.getElementById('pv').addEventListener('input',function(e){
+  S.pv=+e.target.value; document.getElementById('pvVal').textContent=fmt(S.pv)+' kW'; render(); });
+document.getElementById('cut').addEventListener('input',function(e){
+  S.cut=+e.target.value; document.getElementById('cutVal').textContent=fmt(S.cut,1)+' %'; render(); });
+
+document.getElementById('fit').addEventListener('click',function(){
+  S.pv=0; S.cut=0; R=project();
+  var r=rowAt(2030);
+  if(!r||r.t==null){ render(); return; }
+  var gap=r.v-r.t;
+  if(gap<=0){ document.getElementById('pvVal').textContent='0 kW';
+    document.getElementById('cutVal').textContent='0.0 %';
+    document.getElementById('pv').value=0; document.getElementById('cut').value=0;
+    render(); return; }
+  var kw=Math.ceil(gap/(YIELD*EF_ELEC));
+  var maxKw=+document.getElementById('pv').max;
+  if(kw<=maxKw){ S.pv=kw; document.getElementById('pv').value=kw; }
+  else { S.pv=maxKw; document.getElementById('pv').value=maxKw;
+         R=project(); var r2=rowAt(2030); var g2=r2.v-r2.t;
+         S.cut=Math.min(30, Math.ceil(g2/r2.v*1000)/10);
+         document.getElementById('cut').value=S.cut; }
+  document.getElementById('pvVal').textContent=fmt(S.pv)+' kW';
+  document.getElementById('cutVal').textContent=fmt(S.cut,1)+' %';
+  render();
+});
+document.getElementById('reset').addEventListener('click',function(){
+  S.pv=0; S.cut=0;
+  document.getElementById('pv').value=0; document.getElementById('cut').value=0;
+  document.getElementById('pvVal').textContent='0 kW';
+  document.getElementById('cutVal').textContent='0.0 %';
+  render();
+});
+document.getElementById('to2030').addEventListener('click',function(){ setSpan(2030); });
+document.getElementById('to2050').addEventListener('click',function(){ setSpan(2050); });
+function setSpan(v){ S.span=v;
+  document.getElementById('to2030').setAttribute('aria-pressed', v===2030);
+  document.getElementById('to2050').setAttribute('aria-pressed', v===2050);
+  render(); }
+
+document.getElementById('share').addEventListener('click',function(){
+  var url=location.href, btn=this;
+  var done=function(){ btn.textContent='✓ 복사했어요'; setTimeout(function(){ btn.textContent='🔗 이 결과 링크 복사'; },1800); };
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done,function(){ prompt('이 주소를 복사하세요',url); });
+  else prompt('이 주소를 복사하세요',url);
+});
+
+/* ── 주소 # 로 상태 주고받기 (서버로 전송되지 않음) ─────────────────────── */
+function writeHash(){
+  var h='b='+S.base+'&p='+S.prev+'&l='+S.last+'&y='+S.lastYear;
+  if(S.pv) h+='&pv='+S.pv;
+  if(S.cut) h+='&cut='+S.cut;
+  history.replaceState(null,'','#'+h);
+}
+function readHash(){
+  if(!location.hash) return false;
+  var q={}; location.hash.slice(1).split('&').forEach(function(kv){
+    var a=kv.split('='); q[a[0]]=parseFloat(a[1]); });
+  if(!isFinite(q.b)) return false;
+  S.base=q.b; S.prev=isFinite(q.p)?q.p:0; S.last=isFinite(q.l)?q.l:0;
+  if(isFinite(q.y)) S.lastYear=q.y;
+  S.pv=isFinite(q.pv)?q.pv:0; S.cut=isFinite(q.cut)?q.cut:0;
+  document.getElementById('base').value=S.base;
+  document.getElementById('prev').value=S.prev;
+  document.getElementById('last').value=S.last;
+  document.getElementById('pv').value=S.pv;
+  document.getElementById('cut').value=S.cut;
+  document.getElementById('pvVal').textContent=fmt(S.pv)+' kW';
+  document.getElementById('cutVal').textContent=fmt(S.cut,1)+' %';
+  document.getElementById('demoChip').hidden=true;
+  return true;
+}
+var sel2=document.getElementById('lastYear');
+if(readHash()){
+  var has=false;
+  for(var i=0;i<sel2.options.length;i++) if(+sel2.options[i].value===S.lastYear){ sel2.selectedIndex=i; has=true; }
+  if(!has){ var o2=document.createElement('option'); o2.value=S.lastYear; o2.textContent=S.lastYear+'년';
+            o2.selected=true; sel2.appendChild(o2); }
+}
+syncLabels();
+render();
+})();
+</script>
+</body>
+</html>
