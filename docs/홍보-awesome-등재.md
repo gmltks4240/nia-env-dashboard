@@ -1,6 +1,6 @@
 # awesome 목록 등재 — 조사 결과와 제출문
 
-조사일: 2026-12-08
+조사일: 2026-12-08 · 보강: 2026-12-09(1·3순위 제출 준비, 자리 정정)
 전제: [`홍보-실행안.md`](홍보-실행안.md) 의 1·2번(About·스크린샷)과 영문 README 가 끝난 뒤에 하는 일.
 
 **왜 하나** — 긱뉴스는 올린 날 하루 반응이 전부다. awesome 목록은 한 번 올라가면
@@ -21,7 +21,7 @@
 
 | 목록 | 별 | 제출 | 판단 |
 |---|---|---|---|
-| [open-sustainable-technology](https://github.com/protontypes/open-sustainable-technology) | 2.6k | 가능 | **1순위.** 다만 조건 하나를 먼저 확인해야 한다 (아래) |
+| [open-sustainable-technology](https://github.com/protontypes/open-sustainable-technology) | 2.6k | 가능 | **1순위.** 보류 조건 해결(2026-12-09) — 제출문 준비 끝 |
 | [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) | 87 | 가능 | **2순위.** 규칙이 명확하고 통과 가능성이 높다 |
 | [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) | 7 | 가능 | 3순위. 목록 자체가 작아 유입은 거의 없다 |
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted) | 344k | **하지 않는다** | 규칙상 자격 미달 + AI 작성 기여 금지 (아래) |
@@ -34,37 +34,103 @@
 
 **들어갈 자리** — `## Emissions` 아래 `### Carbon Intensity and Accounting`
 
-**형식** (그 섹션의 실제 항목을 그대로 옮긴 것)
+**형식** (기여 규칙에 적힌 그대로)
 
 ```
-- [NMF.earth app](https://github.com/NMF-earth/nmf-app) - iOS & Android app to understand and reduce your carbon footprint.
+- [Project Name](Project URL) - A sentence that describes your project and what makes it different from others.
 ```
 
 별·언어·라이선스 같은 부가 정보 없이 **링크 + 한 문장**이다. 손으로 쓴 목록이다.
 
-**제출할 줄**
+### 어디에 넣나 — 알파벳 순이 아니다 (2026-12-09 정정)
+
+처음에 "알파벳 순서로 끼워 넣기" 라고 적었는데 **틀렸다.** raw 원문을 받아 보니
+그 섹션은 `NMF.earth app` → `EnergyPATHWAYS` → `blockchain-carbon-accounting` 순서다.
+알파벳도, 별 개수도 아니다 — **새 항목을 뒤에 붙여 온 목록**이다.
+기여 규칙에도 순서 얘기가 없다("Add your project in the following format" 뿐).
+
+그래서 **섹션 맨 끝, `emit-ghg` 줄 바로 다음**에 한 줄 추가한다.
+2026-12-09 기준 그 줄은 README 1215번째 줄이고, 1218번째 줄이 다음 소제목
+(`### Carbon Offsets and Trading`)이다. 그 사이 빈 줄 둘은 건드리지 않는다.
 
 ```
-- [NIA Environmental Management Dashboard](https://github.com/gmltks4240/nia-env-dashboard) - Greenhouse gas and energy inventory dashboard for public sector organizations, projecting the year-end landing point against reduction targets while the year is still open. Static files, no build step.
+- [emit-ghg](https://github.com/emit-sds/emit-ghg) - Mapping of greenhouse gases with EMIT.
+- [NIA Environmental Management Dashboard](https://github.com/gmltks4240/nia-env-dashboard) - Monthly greenhouse gas and energy inventory for public sector organizations under Korea's public-sector GHG target management scheme, projecting the year-end outcome against reduction targets while the year is still open, with no build step so that non-developer staff can maintain it.
 ```
 
-**방법** — 저장소를 fork → `README.md` 의 해당 섹션에 알파벳 순서로 끼워 넣기 → PR
+위 줄은 자리를 알려주기 위한 **기존 줄**이다. 추가하는 것은 아래 한 줄뿐이다.
 
-### ⚠️ 먼저 확인할 것
+### ✅ 보류 조건은 해결됐다 (2026-12-09)
 
-기여 규칙에 이런 조건이 있다.
+규칙의 조건은 이렇다.
 
+> The projects must be actively used or in active development at the time of listing.
 > You need to show that others beyond the project's main developers are using the project.
-> (만든 사람들 말고 다른 사람이 쓰고 있다는 것을 보여야 한다)
+> Good indicators include issues or pull requests from external users.
 
-**이것이 사실인지 먼저 판단해야 한다.** NIA 환경경영 담당자가 실제로 이 화면을 쓰고
-있다면 조건을 만족한다. 아직 만드는 중이고 쓰는 사람이 팀원뿐이라면 **지금은 해당하지
-않는다.** 그 경우 PR 을 올려도 `Under Observation` 라벨이 붙어 보류되며, 그것 자체는
-거절이 아니다 — 규칙에 보류 처리가 명시돼 있다.
+**사용자 확인: NIA 환경경영 담당자가 실제 업무에 쓰고 있다**(2026-12-09 확인).
+`README.md`·`README.en.md` 에도 그렇게 적혀 있다. 앞 문장(actively used)은 충족한다.
 
-거짓으로 쓰지 않는다. 보류를 감수하고 올리거나, 실사용이 확인된 뒤에 올린다.
+다만 뒤 문장의 **"좋은 지표" 로 규칙이 꼽는 것은 외부 사용자의 이슈·PR** 이고,
+이 저장소에 올라온 PR 은 전부 팀원 것이다(별 3 · 포크 0). 즉 **실사용은 사실이지만
+깃허브에서 눈으로 확인되지는 않는다.** 심사자가 지표만 보면 모자라 보일 수 있다.
 
----
+**그래서 PR 본문에 그 사정을 먼저 적는다.** 숨기고 통과하기를 노리는 쪽보다
+적어 두고 `Under Observation` 을 감수하는 쪽이 낫다 — 규칙에 보류 처리가
+명시돼 있고, 보류는 거절이 아니다. 거짓으로 쓰지 않는다는 원칙 그대로다.
+
+> AI 작성 기여 금지 조항은 **없다**(awesome-selfhosted 와 다른 점). 기여 규칙
+> 전문을 받아 확인했다. 그래서 이 목록은 제출문을 적어 둬도 규칙 위반이 아니다.
+
+### PR 제목
+
+```
+Add NIA Environmental Management Dashboard to Carbon Intensity and Accounting
+```
+
+### PR 본문
+
+```
+Adds a greenhouse gas and energy inventory dashboard for public sector organizations.
+
+**What it is** — Monthly utility figures (electricity, gas, district heating, vehicle
+fuel, waste) are converted to tCO2eq and scored against the reduction targets assigned
+under Korea's public-sector GHG target management scheme, which covers 785 organizations
+as of 2024. The remaining months of the year are projected from trend, so a shortfall
+surfaces mid-year instead of at year end.
+
+**What makes it different from the other entries in this section** — most carbon
+accounting tools here report what has already happened. This one is built around the
+in-year decision: it estimates where the year will land and flags the gap while the
+organization can still act on it. It also has no build step — plain static files plus a
+hosted Postgres — because the people who maintain it are environmental staff, not
+developers.
+
+**Against the listing criteria**
+
+- Actively used: in operational use at the National Information Society Agency (NIA),
+  South Korea, for its own target-management reporting.
+- Active development: commits most weeks; weekly logs are in `docs/activity/`.
+- Reusable and documented: sites, targets and emission factors live in a single
+  `js/config.js`, and emission factors are editable in the UI without touching code.
+  README in Korean and English.
+- Open source: MIT.
+- Live demo: https://gmltks4240.github.io/nia-env-dashboard/
+
+One thing I should be upfront about regarding "users beyond the project's main
+developers": the operational user is the organization the tool was built for, and we do
+not yet have issues or pull requests from unaffiliated users. If that falls short of the
+bar, please label this Under Observation rather than closing it — we would rather be
+reviewed later than overstate where the project is.
+```
+
+### 방법
+
+1. 저장소를 fork
+2. `README.md` 의 `emit-ghg` 줄 **다음**에 위 한 줄 추가
+3. 깃허브 웹 편집기를 쓰면 **줄 앞에 `- ` 가 자동으로 붙는지 확인한다** —
+   2순위에서 `- *   [NIA...` 가 나온 원인이다. 붙었으면 지운다
+4. PR 생성 (제목·본문 위 그대로)
 
 ## 2. awesome-sustainable-finance (별 87) — 2순위
 
@@ -102,26 +168,40 @@
 
 ## 3. awesome-decarbonization (별 7) — 3순위
 
-규칙이랄 게 없다. README 에 "Contributions are very welcome!" 한 줄뿐이다.
-**다만 목록 자체가 작아서(별 7개) 들어와도 유입은 거의 없다.** 10분이면 되니
-1·2번을 하는 김에 같이 하는 정도.
+규칙이랄 게 없다. README 에 "Contributions are very welcome!" 한 줄뿐이고
+`CONTRIBUTING.md` 는 아예 없다(404 확인). **목록 자체가 작아서(별 7개) 들어와도
+유입은 거의 없다.** 10분이면 되니 1번을 하는 김에 같이 하는 정도.
 
-**들어갈 자리** — `Visualization & Dashboard Tools`
-(대안: `Carbon Accounting & LCA`)
+**들어갈 자리** — `## Visualization & Dashboard Tools`. 항목이 다섯 개뿐이고
+여기도 알파벳 순이 아니다. **`Grafana + InfluxDB` 줄 다음, 섹션 맨 끝**에 붙인다.
+2026-12-09 기준 README 107번째 줄이고, 109번째 줄이 `## Reports & Analyses` 다.
 
 **형식** — 불릿은 `- `, 설명 앞은 **en 대시(–)** 다. 하이픈(-)이 아니다.
+이 목록만 다르다. 1·2순위는 하이픈이다.
 
 ```
-- [OSeMOSYS](https://github.com/OSeMOSYS/OSeMOSYS) – Open Source Energy Modelling System for long-term energy planning.
-```
-
-**제출할 줄**
-
-```
+- [Grafana + InfluxDB](https://github.com/grafana/grafana) – Industry-standard time-series visualization.
 - [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) – Monthly greenhouse gas and energy inventory dashboard for public sector organizations, with year-end projection against reduction targets.
 ```
 
----
+위 첫 줄은 자리를 알려주는 **기존 줄**이고, 추가하는 것은 아래 한 줄이다.
+
+**PR 제목**
+
+```
+Add NIA Env Dashboard to Visualization & Dashboard Tools
+```
+
+**PR 본문** — 규칙이 없으니 길게 쓸 필요가 없다.
+
+```
+Monthly greenhouse gas and energy inventory dashboard for public sector organizations
+in South Korea, used in operation at the National Information Society Agency (NIA).
+It projects the year-end outcome against the organization's reduction target while the
+year is still open. Static files, no build step. MIT.
+
+Demo: https://gmltks4240.github.io/nia-env-dashboard/
+```
 
 ## 4. awesome-selfhosted (별 344k) — 올리지 않는다
 
@@ -174,11 +254,11 @@ awesome 은 한 달에 열 명씩 1년이다. 둘 다 해야 의미가 있다.
 
 ## 하는 순서
 
-1. **1번의 ⚠️ 조건을 먼저 판단한다** — NIA 담당자가 실제로 쓰고 있나
-2. 쓰고 있으면 → 1번 PR
-3. 2번 PR (조건 없음, 바로 가능)
-4. 여유 있으면 3번
-5. 올린 PR 주소를 이 문서 아래에 기록한다
+1. ~~1번의 ⚠️ 조건을 먼저 판단한다~~ → **2026-12-09 해결.** NIA 실사용 확인
+2. ~~2번 PR~~ → **2026-12-09 제출** (아래 기록)
+3. **1번 PR** ← 다음 할 일. 제출문·자리·PR 본문 모두 위에 준비돼 있다
+4. 여유 있으면 3번 (1번과 같이 하면 10분)
+5. 올린 PR 주소를 아래에 기록한다
 
 ## 올린 PR 기록
 
