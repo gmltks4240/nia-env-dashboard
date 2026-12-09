@@ -5,14 +5,14 @@
      보직자가 한눈에 보도록: ① 올해 경영평가 전망(계량·비계량) ② 지금 해야 할 일 ③ 탭 바로가기
      계량 전망은 목표 묶음(goalSet)을 그대로 씀 — 목표·로드맵 탭과 늘 같은 값 */
   const HOME_NAV = [
-    { tab: 'dashboard', k: `${icn('chart')} 올해 현황`, d: '올해 온실가스·에너지·폐기물이 지금 얼마인지, 연말에 얼마가 될지 봐요.', go: '거점별로 보기' },
-    { tab: 'history', k: `${icn('history')} 지난 실적`, d: '지난 연도와 견줘 무엇이 늘고 줄었는지, 보고서에 넣을 문구까지 봐요.', go: '연도별 비교하기' },
-    { tab: 'roadmap', k: `${icn('target')} 목표·로드맵`, d: '2050 Net-Zero까지 연도별 목표와 지금 달성 전망을 봐요.', go: '목표 보기' },
+    { tab: 'dashboard', k: `${icn('chart')} 지금 얼마나 쓰고 있나요?`, d: '올해 온실가스·에너지·폐기물이 지금 얼마인지, 연말에 얼마가 될지 봐요.', go: '거점별로 보기' },
+    { tab: 'history', k: `${icn('history')} 작년보다 나아졌나요?`, d: '지난 연도와 견줘 무엇이 늘고 줄었는지, 보고서에 넣을 문구까지 봐요.', go: '연도별 비교하기' },
+    { tab: 'roadmap', k: `${icn('target')} 2050년까지 목표가 뭔가요?`, d: '2050 Net-Zero까지 연도별 목표와 지금 달성 전망을 봐요.', go: '목표 보기' },
     // scroll — 전망 탭 맨 위가 아니라 '만약에 계산'(o-wi-sec)으로 바로 내려간다.
     // 처음 온 사람이 직접 만져 볼 수 있는 곳이 여기뿐인데 탭을 눌러 한참 내려야 나왔다.
-    { tab: 'outlook', scroll: 'o-wi-sec', k: `${icn('trend')} 전망`, d: '태양광을 몇 kW 깔면, 얼마나 아끼면 목표를 맞추는지 숫자를 넣어 봐요. 2050년까지 바로 다시 계산돼요.', go: '직접 넣어보기' },
-    { tab: 'input', k: `${icn('plus')} 데이터 입력`, d: '달마다 사용량을 넣어요. 엑셀·CSV를 끌어다 놓으면 한꺼번에 들어가요.', go: '입력하기', need: 'edit' },
-    { tab: 'manage', k: `${icn('sliders')} 데이터 관리`, d: '저장된 값을 고치고, 연도 마감·목표 설정·변경 이력을 관리해요.', go: '관리하기', need: 'edit' },
+    { tab: 'outlook', scroll: 'o-wi-sec', k: `${icn('trend')} 태양광을 깔면 목표를 맞추나요?`, d: '태양광을 몇 kW 깔면, 얼마나 아끼면 목표를 맞추는지 숫자를 넣어 봐요. 2050년까지 바로 다시 계산돼요.', go: '직접 넣어보기' },
+    { tab: 'input', k: `${icn('plus')} 이번 달 사용량을 넣으려면?`, d: '달마다 사용량을 넣어요. 엑셀·CSV를 끌어다 놓으면 한꺼번에 들어가요.', go: '입력하기', need: 'edit' },
+    { tab: 'manage', k: `${icn('sliders')} 저장된 값을 고치려면?`, d: '저장된 값을 고치고, 연도 마감·목표 설정·변경 이력을 관리해요.', go: '관리하기', need: 'edit' },
   ];
   // 전망 한 줄 ('✓ 달성 전망' 같은 짧은 말) · st = ok | no | na
   const EV_WORD = { ok: '달성 전망', no: '미달 전망', na: '판단 전 ' };
@@ -103,9 +103,9 @@
      목표가 있는 지표(자체·RE100·폐기물)는 목표·로드맵과 같은 판정(goalSet)을 쓰고,
      목표가 아직 없는 지표(친환경차·PUE·클라우드)는 값과 전년 대비만 보여 줌 */
   const QUAL_AREAS = [
-    { k: 'infra',   icon: icn('building'), n: 'Green Infra',   d: '시설·설비 전환',  tab: 'roadmap' },
-    { k: 'digital', icon: icn('monitor'),  n: 'Green Digital', d: 'ICT 인프라 효율', tab: 'dashboard' },
-    { k: 'culture', icon: icn('recycle'),  n: 'Green Culture', d: '자원순환·문화',   tab: 'roadmap' },
+    { k: 'infra',   icon: icn('building'), n: '건물·설비 <small>Green Infra</small>',   d: '시설·설비 전환',  tab: 'roadmap' },
+    { k: 'digital', icon: icn('monitor'),  n: '전산실·클라우드 <small>Green Digital</small>', d: 'ICT 인프라 효율', tab: 'dashboard' },
+    { k: 'culture', icon: icn('recycle'),  n: '폐기물·문화 <small>Green Culture</small>', d: '자원순환·문화',   tab: 'roadmap' },
   ];
   // 최근 값이 있는 해 찾기 (PUE·클라우드는 연 1회 입력이라 올해 값이 아직 없을 수 있음)
   function orgPick(key, curYr) {
@@ -212,14 +212,14 @@
   const toe = v => fmt(v, 3);
   // 메인 계량 카드 두 장 — k는 evalScore의 칸 이름
   const EV_PARTS = [
-    { k: 'g', n: '온실가스', ttl: '온실가스 감축목표 달성률', full: EVAL.ghgPt,
+    { k: 'g', n: '온실가스', ttl: '온실가스를 얼마나 줄였나', full: EVAL.ghgPt,
       need: '기준배출량·권장감축률과 배출 실적이 있어야 계산돼요',
       line: o => `${o.est ? '연말 예측' : '실적'} 감축률 <b>${fmt(o.cut, 1)}%</b> · 권장감축률 ${fmt(o.rate, 1)}%`,
       say: o => o.pt >= o.full ? '권장감축률을 넘겨 만점' : `권장감축률까지 ${fmt(o.rate - o.cut, 1)}%p 더 줄여야`,
       cell: o => `감축률 ${fmt(o.cut, 1)}% / 권장 ${fmt(o.rate, 1)}%`,
       gauge: o => gaugeHtml(o.cut, o.rate, { up: true, max: Math.max(o.rate * 2, o.cut * 1.1), tl: `권장 ${fmt(o.rate, 1)}%`,
         aria: `감축률 ${fmt(o.cut, 1)}% · 권장감축률 ${fmt(o.rate, 1)}%` }) },
-    { k: 'e', n: '에너지', ttl: '에너지 사용량 절감 실적', full: EVAL.enPt,
+    { k: 'e', n: '에너지', ttl: '에너지를 얼마나 아꼈나', full: EVAL.enPt,
       need: `기준연도(${EVAL.baseYears.map(yrShort).join('·')}) 사용량이 있어야 계산돼요`,
       line: o => `${o.est ? '연말 예측' : msLabel(o.ms)} 절감률 <b>${fmt(o.X, 2)}%</b> · 만점 기준 1%`,
       say: o => o.needRe ? `RE100 이행실적을 더해 ${fmt(o.X2, 2)}%` : o.pt >= o.full ? '1% 이상이라 만점'
