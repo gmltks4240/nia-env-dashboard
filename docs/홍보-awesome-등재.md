@@ -8,6 +8,13 @@
 
 각 목록의 기여 규칙을 직접 읽고 확인한 것만 적는다. 추측한 것은 그렇다고 표시한다.
 
+**형식은 raw 파일에서 확인했다.** 깃허브 웹에서 보이는 모양(`*` 셋째 칸 들여쓰기)은
+렌더링된 결과이고, 실제 소스는 세 목록 모두 `- ` 불릿이다. 여기 적은 줄은
+`raw.githubusercontent.com` 의 원문을 그대로 옮긴 것이다 — 웹 화면을 보고 베끼면 틀린다.
+
+> 2026-12-09: 처음 올린 판에 이 함정이 그대로 들어가 있어, 실제로 `- *   [NIA...` 처럼
+> 불릿이 겹친 줄을 만들었다. 웹 편집기가 줄 앞에 `- ` 를 자동으로 붙이기 때문이다.
+
 ---
 
 ## 결론 요약
@@ -74,13 +81,13 @@
 같은 섹션의 실제 항목
 
 ```
-*   [CityCatalyst](https://github.com/Open-Earth-Foundation/CityCatalyst) - Open Source carbon accounting for cities.
+- [CityCatalyst](https://github.com/Open-Earth-Foundation/CityCatalyst) - Open Source carbon accounting for cities.
 ```
 
 **제출할 줄**
 
 ```
-*   [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) - Open source greenhouse gas and energy accounting for public sector organizations (Scope 1/2 inventory with year-end target projection).
+- [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) - Open source greenhouse gas and energy accounting for public sector organizations (Scope 1/2 inventory with year-end target projection).
 ```
 
 **규칙 요약**
@@ -102,16 +109,16 @@
 **들어갈 자리** — `Visualization & Dashboard Tools`
 (대안: `Carbon Accounting & LCA`)
 
-**형식** — 별표 뒤 공백 3칸, 설명 앞은 **en 대시(–)** 다. 하이픈(-)이 아니다.
+**형식** — 불릿은 `- `, 설명 앞은 **en 대시(–)** 다. 하이픈(-)이 아니다.
 
 ```
-*   [OSeMOSYS](https://github.com/OSeMOSYS/OSeMOSYS) – Open Source Energy Modelling System for long-term energy planning.
+- [OSeMOSYS](https://github.com/OSeMOSYS/OSeMOSYS) – Open Source Energy Modelling System for long-term energy planning.
 ```
 
 **제출할 줄**
 
 ```
-*   [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) – Monthly greenhouse gas and energy inventory dashboard for public sector organizations, with year-end projection against reduction targets.
+- [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) – Monthly greenhouse gas and energy inventory dashboard for public sector organizations, with year-end projection against reduction targets.
 ```
 
 ---
