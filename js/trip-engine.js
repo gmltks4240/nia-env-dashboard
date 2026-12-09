@@ -383,7 +383,7 @@
       //  같은 도시로 적힌 행은 본원(대구)과의 구간을 먼저 본다 — 전날 올라가서 '서울 → 서울'로 적는 관행
       const oneCity = O.length === 1 && D.length === 1 && O[0] === D[0];
       const home = x => (oneCity && (x.c1 === TRIP_HOME || x.c2 === TRIP_HOME) ? 0 : 1);
-      const best = okc.filter(c => c.sc === top).sort((x, y) => home(x) - home(y) || (!x.nm) - (!y.nm) || (!x.main) - (!y.main) || x.dk - y.dk || (x.cls !== '일반') - (y.cls !== '일반') || (x.q !== '공식') - (y.q !== '공식') || (x.train !== 'KTX') - (y.train !== 'KTX'));
+      const best = okc.filter(c => c.sc === top).sort((x, y) => home(x) - home(y) || (!x.nm) - (!y.nm) || (x.dk > 0) - (y.dk > 0) || (!x.main) - (!y.main) || x.dk - y.dk || (x.cls !== '일반') - (y.cls !== '일반') || (x.q !== '공식') - (y.q !== '공식') || (x.train !== 'KTX') - (y.train !== 'KTX'));
       // 같은 금액을 설명하는 가장 단순한 방법부터: 운임표 금액 그대로(dk 0) → 편도 한 장 → 같은 구간 왕복 → 서로 다른 두 구간 왕복
       //  (예: 서울→서울 41,300 은 '광명-동대구 편도'와 '광명-대전 + 대전-수서 왕복' 둘 다 맞지만 편도로 본다)
       const tier = x => (x.legs === 1 ? 0 : x.same ? 1 : 2);
@@ -414,8 +414,14 @@
         return [...(area === '수서' ? su : se), ...mix];
       })();
       const nb = areaPick || nb0;
-      const m0 = nb.some(c => c.main), mm = nb.filter(c => !!c.main === m0);
-      const dk0 = Math.min(...mm.map(c => c.dk)), lo = mm.filter(c => c.dk === dk0);
+      //  **운임표에 있는 금액 그대로인 설명(파생 단계 dk 가 작은 것)을 대표역 선호보다 먼저 본다**
+      //   (2026-12-09 사용자 결정 "운임표 그대로로 하자" · docs/decisions/026 — 2026-11-17 의 '41,300 은 서울역' 을 뒤집는다).
+      //   사용자 승차권: 선도소프트·클로잇 84,800 = 광명–동대구 41,300 + 동대구–서울 43,500 = 551.4km.
+      //   종전에는 대표역 필터가 먼저여서 광명 후보(운임표 그대로)가 걷히고 '43,500 의 5% 할인' 이 남아 573.4km 였다.
+      //   대표역 선호는 **같은 파생 단계 안에서만** 쓴다 — 서대구(293.1)가 동대구(286.7)를 이기는 것은 그대로 막힌다(012).
+      const z = top === 2 && nb.some(c => c.dk === 0) ? nb.filter(c => c.dk === 0) : nb;   // 운임표 그대로가 있으면 그것만
+      const m0 = z.some(c => c.main), mm = z.filter(c => !!c.main === m0);
+      const dkm = Math.min(...mm.map(c => c.dk)), lo = mm.filter(c => c.dk === dkm);
       const t0 = Math.min(...lo.map(tier)), exact = lo.filter(c => tier(c) === t0);
       const kms = exact.map(c => c.km), spread = (Math.max(...kms) - Math.min(...kms)) / Math.max(...kms), c = exact[0];
       const tag = (c.cls !== '일반' ? '(특실 가정)' : '') + (c.seats.length ? '(좌석 종류 가정)' : '') + (c.q === '공식' ? '' : '(거리 추정)');
