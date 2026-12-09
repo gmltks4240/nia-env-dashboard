@@ -19,9 +19,9 @@ Open-sourced so that other organizations under the same regime can adopt it.
 | ![Outlook — 2030/2050 target tracking](img/screenshots/3-outlook.png) | ![Calculation basis](img/screenshots/4-basis.png) |
 | **Outlook** — will you hit the 2030 and 2050 targets at this rate | **Basis** — click any number to unfold how it was derived |
 | ![Data entry](img/screenshots/5-input.png) | ![Data management](img/screenshots/6-manage.png) |
-| **Entry** — which site and month is still missing | **Manage** — search, correct and export stored records |
+| 🔒 **Entry** — which site and month is still missing | 🔒 **Manage** — search, correct and export stored records |
 
-<sub>The last two require sign-in. Staff names are redacted.</sub>
+<sub>🔒 marks a screen that requires sign-in. Staff names are redacted.</sub>
 
 ---
 
@@ -120,6 +120,16 @@ genuine waste.
 
 On every chart, **actuals are a solid line and projections are dashed.** Where fact
 ends and estimate begins is never ambiguous.
+
+### The what-if calculator
+
+Add solar capacity, buy renewable energy, or cut consumption by a percentage —
+**the 2030 and 2050 outlook recalculates on the spot.** Nothing is saved, so it is
+safe to experiment.
+
+![What-if — add solar, buy renewables or cut usage, and the outlook updates immediately](img/simulator.gif)
+
+<sub>The point is to see what it would take to hit the target *before* committing a capital budget.</sub>
 
 ---
 
