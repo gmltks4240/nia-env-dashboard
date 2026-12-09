@@ -20,6 +20,17 @@
 **로그인 화면 스크린샷(`5-input`·`6-manage`)은 쓰지 않는다.** 담당자 이름을 가린
 그림이라 외부 글에 굳이 내보낼 이유가 없다.
 
+**velog 는 맨 URL 을 자동으로 링크로 만들지 않는다.** `데모: https://...` 처럼
+적으면 글자로만 나오고 눌리지 않는다. 반드시 `[주소](주소)` 로 쓴다 —
+2026-12-09 첫 발행에서 실제로 그렇게 나갔고, 데모 링크가 안 눌렸다.
+
+### 발행 결과
+
+- 2026-12-09 발행: <https://velog.io/@usyun0654/nia-env-dashboard>
+- 확인한 것: 제목·소제목 9개 그대로, 그림 3장 velog CDN 업로드됨(1280×860),
+  태그 7개 전부, 썸네일(og-card) 적용됨
+- 고칠 것: 데모·코드 주소가 눌리지 않음 (위 줄 참고)
+
 태그: `오픈소스` `공공기관` `ESG` `온실가스` `탄소회계` `Supabase` `바닐라JS`
 
 ---
@@ -69,8 +80,8 @@
 한 기관에서 실제로 쓰고 있고, 같은 제도를 적용받는 다른 기관도 쓸 수 있게
 오픈소스로 공개했습니다.
 
-데모: https://gmltks4240.github.io/nia-env-dashboard/
-코드: https://github.com/gmltks4240/nia-env-dashboard
+데모: [https://gmltks4240.github.io/nia-env-dashboard/](https://gmltks4240.github.io/nia-env-dashboard/)
+코드: [https://github.com/gmltks4240/nia-env-dashboard](https://github.com/gmltks4240/nia-env-dashboard)
 
 로그인 없이 둘러볼 수 있습니다. 입력과 수정만 로그인이 필요합니다.
 
