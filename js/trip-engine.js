@@ -60,9 +60,14 @@
   //   **확률에 기댄 판정이므로 근거 문구에 '방문처 기준' 을 남겨 나중에 가려낼 수 있게 한다.** docs/decisions/022
   const TRIP_AREA_SUSEO = /강남|서초|송파|강동|역삼|삼성동|대치|도곡|양재|수서|문정|가락|잠실|코엑스|성남|판교|분당|정자|수지|용인|과천|위례/;
   const TRIP_AREA_SEOUL = /광화문|중구|종로|용산|마포|여의도|서대문|남대문|을지로|충무로|명동|시청|정동|회현|서울역|공덕|아현|순화|프레스센터|무교/;
+  //  자주 적히는 건물 이름 — 권역 글자가 안 적힌 방문처를 가른다. 공개된 공공시설만 넣는다.
+  //   `서울사무소`·`서울청사`·`NIA청사`: 기관 서울사무소 — **광화문**이다(2026-12-09 사용자 확인: "무조건 서울역").
+  //   `정부서울청사`도 광화문이라 같은 글자로 걸린다. `정부세종청사`는 '서울청사' 가 아니므로 안 걸린다.
+  const TRIP_BLDG_SEOUL = /서울사무소|서울청사|NIA\s*청사|국방부|국회/;         // 광화문 · 용산 · 여의도
+  const TRIP_BLDG_SUSEO = /엘타워|과학기술회관|무역센터|세텍|SETEC/;            // 양재 · 역삼 · 삼성동
   const tripVisitArea = t => {
     const x = String(t ?? '');
-    const g = TRIP_AREA_SUSEO.test(x), d = TRIP_AREA_SEOUL.test(x);
+    const g = TRIP_AREA_SUSEO.test(x) || TRIP_BLDG_SUSEO.test(x), d = TRIP_AREA_SEOUL.test(x) || TRIP_BLDG_SEOUL.test(x);
     return g && !d ? '수서' : d && !g ? '서울역' : '';
   };
   const TRIP_HOME_RE = /자택|사택|관사|^집$|집$/;   // 거주지를 뜻하는 장소 표기 — 주소(참고용)로 바꿔 푼다 (docs/decisions/021)
@@ -391,7 +396,7 @@
       const area = tripVisitArea(`${row.visit ?? ''} ${row.dest ?? ''}`);
       const isSuseo = c => (c.stn || []).includes('수서');
       const areaPick = (() => {
-        if (!area) return null;
+        if (!area || top !== 2) return null;     // 구간이 확정된 행만 — 장소를 모르는 행(C)의 후보를 흔들면 거리 폭이 벌어져 D 로 내려간다
         const su = nb0.filter(isSuseo), se = nb0.filter(c => !isSuseo(c));
         if (!su.length || !se.length) return null;          // 한쪽만 있으면 가릴 것이 없다
         return area === '수서' ? su : se;
