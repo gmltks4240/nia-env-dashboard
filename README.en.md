@@ -12,6 +12,9 @@ Open-sourced so that other organizations under the same regime can adopt it.
 
 ### **[→ Open the live demo](https://gmltks4240.github.io/nia-env-dashboard/)** · no install, no signup
 
+<sub>Too much at once? → **[30-second calculator](https://gmltks4240.github.io/nia-env-dashboard/simulator.html)**
+— three numbers tell you whether you hit your 2030 target, and what it would take if you don't.</sub>
+
 | | |
 |---|---|
 | ![Home — evaluation score](img/screenshots/1-main.png) | ![This year — emissions vs. target](img/screenshots/2-current.png) |

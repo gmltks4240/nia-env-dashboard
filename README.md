@@ -10,6 +10,9 @@
 
 ### **[→ 데모 열어보기](https://gmltks4240.github.io/nia-env-dashboard/)** · 설치 없이 바로 눌러볼 수 있습니다
 
+<sub>대시보드가 부담스러우면 → **[30초 계산기](https://gmltks4240.github.io/nia-env-dashboard/simulator.html)**
+— 숫자 세 개만 넣으면 우리 기관이 2030년 목표를 지키는지, 못 지킨다면 무엇이 얼마나 필요한지 바로 나옵니다.</sub>
+
 | | |
 |---|---|
 | ![메인 — 경영평가 점수](img/screenshots/1-main.png) | ![올해 현황 — 배출량과 목표 대비 실적](img/screenshots/2-current.png) |
