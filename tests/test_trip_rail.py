@@ -738,6 +738,22 @@ def run():
         #  후보를 흔들면 거리 폭이 벌어져 C 가 D 로 내려갔다
         r = v("비상임감사집무실", "서울", 37000, "NIA 서울사무소")
         H.ok(r["grade"] != "A", f"장소를 모르는 행은 권역으로도 A 가 아니다 — {r['gradeLabel']}")
+        #  2026-12-09 사용자 규칙: 한 장소가 두 도시에 있으면 **둘 다 올리고 금액이 맞는 쪽만** A 가 된다.
+        #   ("정통부는 세종하고 서울 둘 다 있잖아? 그럼 운임표랑 대조해서 서울권 금액이다 → 서울 정통부")
+        cities = lambda t: page.evaluate("t => tripCities(t, null)", t)
+        H.ok(sorted(cities("정통부")) == ["서울", "세종"], f"'정통부' 단독은 두 도시로 올린다 — {cities('정통부')}")
+        #  **'과기정통부'(1,882행 · A 1,647)는 세종 그대로여야 한다** — 이것까지 두 도시가 되면 그 A 가 흔들린다
+        H.ok(cities("과기정통부") == ["세종"], f"'과기정통부'는 세종 그대로다 — {cities('과기정통부')}")
+        H.ok(cities("과학기술정보통신부") == ["세종"], f"'과학기술정보통신부'도 세종 그대로다 — {cities('과학기술정보통신부')}")
+        #  두 도시가 올라와도 **금액이 한쪽만 설명하면** A 다 — 같은 목적지 글자, 금액만 다르다
+        r = page.evaluate("() => window.__c('대구','정통부',30400)")
+        H.ok(r["grade"] == "A" and r["km"] == 286.7, f"서울권 금액이면 서울역 거리로 A — {r['gradeLabel']} {r['km']}")
+        r = page.evaluate("() => window.__c('대구','정통부',17400)")
+        H.ok(r["grade"] == "A" and r["km"] == 162.0, f"세종권 금액이면 오송 거리로 A — {r['gradeLabel']} {r['km']}")
+        #  k-data = 한국데이터산업진흥원(시청역) → 서울이고 방문처 권역은 도심권이다 (2026-12-09 사용자 확인)
+        H.ok(cities("K-DATA") == ["서울"] and cities("한국데이터산업진흥원") == ["서울"],
+             f"k-data 는 서울 — {cities('K-DATA')} {cities('한국데이터산업진흥원')}")
+        H.ok(page.evaluate("() => tripVisitArea('K-DATA')") == "서울역", "k-data 방문처는 도심권(서울역)")
 
         H.ok(not errors, f"JS 오류 없음 — {errors[:2]}")
         br.close()
