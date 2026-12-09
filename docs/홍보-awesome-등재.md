@@ -21,9 +21,9 @@
 
 | 목록 | 별 | 제출 | 판단 |
 |---|---|---|---|
-| [open-sustainable-technology](https://github.com/protontypes/open-sustainable-technology) | 2.6k | 가능 | **1순위.** 다만 조건 하나를 먼저 확인해야 한다 (아래) |
-| [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) | 87 | 가능 | **2순위.** 규칙이 명확하고 통과 가능성이 높다 |
-| [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) | 7 | 가능 | 3순위. 목록 자체가 작아 유입은 거의 없다 |
+| [open-sustainable-technology](https://github.com/protontypes/open-sustainable-technology) | 2.6k | 가능 | **1순위 — 제출함** (2026-12-09, PR #1701 검토 대기) |
+| [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) | 87 | 가능 | **2순위 — 등재 완료** (2026-12-09 병합) |
+| [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) | 7 | 가능 | **3순위 — 제출함** (2026-12-09, PR #7 검토 대기) |
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted) | 344k | **하지 않는다** | 규칙상 자격 미달 + AI 작성 기여 금지 (아래) |
 
 ---
@@ -48,7 +48,57 @@
 - [NIA Environmental Management Dashboard](https://github.com/gmltks4240/nia-env-dashboard) - Greenhouse gas and energy inventory dashboard for public sector organizations, projecting the year-end landing point against reduction targets while the year is still open. Static files, no build step.
 ```
 
-**방법** — 저장소를 fork → `README.md` 의 해당 섹션에 알파벳 순서로 끼워 넣기 → PR
+**넣을 자리** — 그 섹션 **맨 끝**, `emit-ghg` 줄 다음.
+
+2026-12-09 에 upstream `README.md` 원문을 받아 확인했다. 그 섹션은 항목이 39개이고
+**알파벳 순이 아니다** — 첫 줄부터 NMF.earth · EnergyPATHWAYS · blockchain-carbon-accounting
+순이고 마지막이 emit-ghg 다. 뒤에 붙여 온 목록이라 새 항목도 뒤에 붙인다.
+(이 문서에 한때 '알파벳 순서로 끼워 넣기' 라고 적혀 있었다. 틀린 것이라 고쳤다.)
+
+**방법** — 저장소 fork → `README.md` 해당 섹션 맨 끝에 한 줄 추가 → PR
+
+깃허브 웹 편집기는 줄 앞에 `- ` 를 자동으로 붙인다. 2순위에서 `- *   [NIA…` 가
+나온 원인이 그것이다. 붙었으면 지운다.
+
+### PR 제목
+
+```
+Add NIA Environmental Management Dashboard
+```
+
+### PR 본문
+
+기여 규칙의 '외부 사용자' 조건을 숨기지 않고 먼저 적는다. 보류는 거절이 아니고,
+숨기고 통과를 노리면 나중에 신뢰를 잃는다.
+
+```
+### What this project is
+
+A dashboard for the greenhouse gas and energy inventory that public sector
+organizations in South Korea report every year under the national public-sector
+GHG target management scheme (785 organizations as of 2024). Monthly electricity,
+gas, district heating, vehicle fuel and waste figures go in; emissions, the
+statutory performance-evaluation score, and a year-end projection against the
+reduction target come out while the year is still open.
+
+### Against your criteria
+
+- **Actively used / in active development** — in production at the public
+  institution it was built for (Korea's NIA), and under active development.
+- **Use beyond the main developers** — the institution's environmental management
+  staff use it; they are not part of the development team. But there are no
+  external issues or pull requests yet, which is the public indicator your
+  guideline names. We would rather flag this than overstate it, so an
+  "Under Observation" label is expected and fine.
+- **Reusable and documented** — site-specific values (sites, emission factors,
+  baselines, targets) are isolated in a single config file. README in Korean
+  and English, with setup steps.
+- **Open source license** — MIT.
+- Git link used, as requested.
+
+The entry is added at the end of `### Carbon Intensity and Accounting`,
+following the section's existing order rather than alphabetically.
+```
 
 ### ⚠️ 먼저 확인할 것
 
@@ -106,8 +156,16 @@
 **다만 목록 자체가 작아서(별 7개) 들어와도 유입은 거의 없다.** 10분이면 되니
 1·2번을 하는 김에 같이 하는 정도.
 
-**들어갈 자리** — `Visualization & Dashboard Tools`
-(대안: `Carbon Accounting & LCA`)
+**들어갈 자리** — `## Visualization & Dashboard Tools` 섹션 **맨 끝**,
+`Grafana + InfluxDB` 줄 다음. 그 아래 빈 줄과 `## Reports & Analyses` 는 건드리지 않는다.
+
+2026-12-09 에 원문을 받아 확인했다. 그 섹션은 항목이 5개뿐이고 알파벳 순이 아니다
+(Electricity Maps · Carbon Interface · Energy Dashboard · OpenEnergy · Grafana).
+설명 앞 문자는 **U+2013 en 대시(–)** 임을 바이트로 확인했다. 하이픈이 아니다.
+
+**기여 규칙** — README 의 `## Contributing` 에 "Contributions are very welcome!"
+한 줄이 전부다. 형식·자격 조건이 없다. 다만 **목록 전체가 CC0(퍼블릭 도메인)** 이라
+여기 보탠 한 줄은 퍼블릭 도메인으로 들어간다. 우리 저장소의 MIT 라이선스와는 별개다.
 
 **형식** — 불릿은 `- `, 설명 앞은 **en 대시(–)** 다. 하이픈(-)이 아니다.
 
@@ -119,6 +177,36 @@
 
 ```
 - [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) – Monthly greenhouse gas and energy inventory dashboard for public sector organizations, with year-end projection against reduction targets.
+```
+
+### 커밋 메시지 (웹 편집기)
+
+```
+Add NIA Env Dashboard to Visualization & Dashboard Tools
+```
+
+### PR 제목
+
+```
+Add NIA Env Dashboard
+```
+
+### PR 본문
+
+```
+A dashboard for the greenhouse gas and energy inventory that public sector
+organizations in South Korea report every year. Monthly electricity, gas,
+district heating, vehicle fuel and waste figures go in; emissions and a
+year-end projection against the reduction target come out while the year
+is still open.
+
+- In production at the public institution it was built for, and under
+  active development
+- Static files, no build step — deploys to GitHub Pages or any web server
+- MIT licensed, Korean and English README
+
+Added at the end of `Visualization & Dashboard Tools`, using the en dash
+the section already uses.
 ```
 
 ---
@@ -184,7 +272,17 @@ awesome 은 한 달에 열 명씩 1년이다. 둘 다 해야 의미가 있다.
 
 | 날짜 | 목록 | PR | 상태 |
 |---|---|---|---|
-| 2026-12-09 | awesome-sustainable-finance | [open-risk/awesome-sustainable-finance#36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | 열림 — 관리자 검토 대기 |
+| 2026-12-09 | awesome-sustainable-finance | [open-risk/awesome-sustainable-finance#36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | **병합됨** (2026-12-09 확인) |
+| 2026-12-09 | open-sustainable-technology | [protontypes/open-sustainable-technology#1701](https://github.com/protontypes/open-sustainable-technology/pull/1701) | 열림 — 검토 대기 |
+| 2026-12-09 | awesome-decarbonization | [co3org/awesome-decarbonization#7](https://github.com/co3org/awesome-decarbonization/pull/7) | 열림 — 검토 대기 |
+
+세 곳 모두 제출했다. 넣은 자리는 각각 원문과 대조해 확인했다 — 1순위는 항목이
+39→40, 3순위는 5→6 이 됐고 기존 항목은 하나도 건드려지지 않았다.
+3순위는 en 대시(U+2013)로 들어간 것까지 확인했다.
+
+2순위는 통과했다. 리뷰 코멘트도 수정 요청도 없이 그대로 merge 됐다 —
+제출문 형식을 raw 원문에서 확인해 맞춘 것이 통했다고 본다.
+1순위(open-sustainable-technology)와 3순위(awesome-decarbonization)는 아직 미제출이다.
 
 결과가 나오면(병합·거절·수정 요청) 여기에 적는다. **거절당해도 지운다기보다
 받은 피드백을 적어 둔다** — 외부 커뮤니티에 내보고 반응을 받았다는 기록 자체가
