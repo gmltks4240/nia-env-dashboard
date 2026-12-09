@@ -156,8 +156,16 @@ following the section's existing order rather than alphabetically.
 **다만 목록 자체가 작아서(별 7개) 들어와도 유입은 거의 없다.** 10분이면 되니
 1·2번을 하는 김에 같이 하는 정도.
 
-**들어갈 자리** — `Visualization & Dashboard Tools`
-(대안: `Carbon Accounting & LCA`)
+**들어갈 자리** — `## Visualization & Dashboard Tools` 섹션 **맨 끝**,
+`Grafana + InfluxDB` 줄 다음. 그 아래 빈 줄과 `## Reports & Analyses` 는 건드리지 않는다.
+
+2026-12-09 에 원문을 받아 확인했다. 그 섹션은 항목이 5개뿐이고 알파벳 순이 아니다
+(Electricity Maps · Carbon Interface · Energy Dashboard · OpenEnergy · Grafana).
+설명 앞 문자는 **U+2013 en 대시(–)** 임을 바이트로 확인했다. 하이픈이 아니다.
+
+**기여 규칙** — README 의 `## Contributing` 에 "Contributions are very welcome!"
+한 줄이 전부다. 형식·자격 조건이 없다. 다만 **목록 전체가 CC0(퍼블릭 도메인)** 이라
+여기 보탠 한 줄은 퍼블릭 도메인으로 들어간다. 우리 저장소의 MIT 라이선스와는 별개다.
 
 **형식** — 불릿은 `- `, 설명 앞은 **en 대시(–)** 다. 하이픈(-)이 아니다.
 
@@ -169,6 +177,36 @@ following the section's existing order rather than alphabetically.
 
 ```
 - [NIA Env Dashboard](https://github.com/gmltks4240/nia-env-dashboard) – Monthly greenhouse gas and energy inventory dashboard for public sector organizations, with year-end projection against reduction targets.
+```
+
+### 커밋 메시지 (웹 편집기)
+
+```
+Add NIA Env Dashboard to Visualization & Dashboard Tools
+```
+
+### PR 제목
+
+```
+Add NIA Env Dashboard
+```
+
+### PR 본문
+
+```
+A dashboard for the greenhouse gas and energy inventory that public sector
+organizations in South Korea report every year. Monthly electricity, gas,
+district heating, vehicle fuel and waste figures go in; emissions and a
+year-end projection against the reduction target come out while the year
+is still open.
+
+- In production at the public institution it was built for, and under
+  active development
+- Static files, no build step — deploys to GitHub Pages or any web server
+- MIT licensed, Korean and English README
+
+Added at the end of `Visualization & Dashboard Tools`, using the en dash
+the section already uses.
 ```
 
 ---
