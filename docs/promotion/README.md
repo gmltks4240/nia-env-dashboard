@@ -33,6 +33,7 @@
 | 날짜 | 어디 | 링크 | 반응 | 메모 |
 |---|---|---|---|---|
 | 2026-12-09 | awesome-sustainable-finance | [PR #36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | 병합됨 — 리뷰·수정 요청 없음 | 외부 목록 첫 등재. 유입은 하루가 아니라 1년에 걸쳐 들어오는 쪽이라 숫자는 천천히 본다 |
+| 2026-12-09 | open-sustainable-technology | [PR #1701](https://github.com/protontypes/open-sustainable-technology/pull/1701) | 열림 — 검토 대기 | 목록 중 가장 큰 곳(별 2.6k). 외부 사용자 조건을 PR 본문에 먼저 밝혔으므로 보류 라벨이 붙을 수 있다 |
 
 ### 그날의 숫자
 
