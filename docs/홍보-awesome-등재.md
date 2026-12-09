@@ -182,4 +182,10 @@ awesome 은 한 달에 열 명씩 1년이다. 둘 다 해야 의미가 있다.
 
 ## 올린 PR 기록
 
-(아직 없음 — 올린 뒤 여기에 주소와 결과를 적는다)
+| 날짜 | 목록 | PR | 상태 |
+|---|---|---|---|
+| 2026-12-09 | awesome-sustainable-finance | [open-risk/awesome-sustainable-finance#36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | 열림 — 관리자 검토 대기 |
+
+결과가 나오면(병합·거절·수정 요청) 여기에 적는다. **거절당해도 지운다기보다
+받은 피드백을 적어 둔다** — 외부 커뮤니티에 내보고 반응을 받았다는 기록 자체가
+남는 것이 목적이기 때문이다.
