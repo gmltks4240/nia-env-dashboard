@@ -2676,3 +2676,26 @@ table.main-tbl tbody tr:hover>td,.sb-tbl tbody tr:hover>td{background:rgba(255,2
   background:var(--surface);border:1px solid var(--border);color:var(--text2)}
 #demo-note a{margin-left:auto;color:var(--accent);font-weight:500;white-space:nowrap}
 @media (max-width:640px){#demo-note{padding:10px 16px}#demo-note a{margin-left:0}}
+
+
+/* ── 처음 온 사람을 위한 안내 띠 (#43) ──────────────────────
+   이 화면이 무엇이고 지금 숫자가 좋은지 나쁜지를, 업무를 모르는 사람도
+   설명 없이 알 수 있게. 용어 칩은 <details> 라 JS 가 없어도 펼쳐진다. */
+.intro-band { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin: 0 0 18px; }
+.ib-q { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ok); }
+.ib-lead { margin: 0 0 16px; font-size: 14px; line-height: 1.75; color: var(--text); }
+.ib-lead b { font-weight: 600; }
+.ib-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-bottom: 16px; }
+.ib-ct { font-size: 12px; color: var(--muted); align-self: center; margin-right: 2px; }
+.ib-chip { font-size: 12px; }
+.ib-chip > summary { list-style: none; cursor: pointer; border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; color: var(--text); user-select: none; }
+.ib-chip > summary::-webkit-details-marker { display: none; }
+.ib-chip > summary:hover { border-color: var(--accent); }
+.ib-chip > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ib-chip[open] > summary { border-color: var(--accent); color: var(--accent); }
+.ib-chip > p { margin: 10px 0 0; max-width: 620px; font-size: 12px; line-height: 1.8; color: var(--muted); background: var(--surface2); border-radius: 10px; padding: 12px 14px; }
+.ib-login { display: flex; flex-wrap: wrap; gap: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+.ibl-col { flex: 1 1 260px; font-size: 12px; line-height: 1.8; color: var(--muted); }
+.ibl-h { display: block; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+.ibl-h.ok { color: var(--ok); }
+.ev-sub { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 400; }
