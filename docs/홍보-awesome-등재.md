@@ -23,7 +23,7 @@
 |---|---|---|---|
 | [open-sustainable-technology](https://github.com/protontypes/open-sustainable-technology) | 2.6k | 가능 | **1순위 — 제출함** (2026-12-09, PR #1701 검토 대기) |
 | [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) | 87 | 가능 | **2순위 — 등재 완료** (2026-12-09 병합) |
-| [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) | 7 | 가능 | 3순위. 목록 자체가 작아 유입은 거의 없다 |
+| [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) | 7 | 가능 | **3순위 — 제출함** (2026-12-09, PR #7 검토 대기) |
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted) | 344k | **하지 않는다** | 규칙상 자격 미달 + AI 작성 기여 금지 (아래) |
 
 ---
@@ -274,6 +274,11 @@ awesome 은 한 달에 열 명씩 1년이다. 둘 다 해야 의미가 있다.
 |---|---|---|---|
 | 2026-12-09 | awesome-sustainable-finance | [open-risk/awesome-sustainable-finance#36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | **병합됨** (2026-12-09 확인) |
 | 2026-12-09 | open-sustainable-technology | [protontypes/open-sustainable-technology#1701](https://github.com/protontypes/open-sustainable-technology/pull/1701) | 열림 — 검토 대기 |
+| 2026-12-09 | awesome-decarbonization | [co3org/awesome-decarbonization#7](https://github.com/co3org/awesome-decarbonization/pull/7) | 열림 — 검토 대기 |
+
+세 곳 모두 제출했다. 넣은 자리는 각각 원문과 대조해 확인했다 — 1순위는 항목이
+39→40, 3순위는 5→6 이 됐고 기존 항목은 하나도 건드려지지 않았다.
+3순위는 en 대시(U+2013)로 들어간 것까지 확인했다.
 
 2순위는 통과했다. 리뷰 코멘트도 수정 요청도 없이 그대로 merge 됐다 —
 제출문 형식을 raw 원문에서 확인해 맞춘 것이 통했다고 본다.
