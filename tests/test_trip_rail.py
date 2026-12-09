@@ -33,7 +33,7 @@ def open_engine(pw):
     page.set_content("<!doctype html><title>trip</title>")
     page.add_script_tag(content=ref_source())
     page.add_script_tag(content=trip_source() + "\nwindow.__ref = tripBuildRef(window.TRIP_REF, window.TRIP_FARE);"
-                        "\nwindow.__c = (o, d, f, via, pm, days, addr) => classifyRail({ origin: o, dest: d, via: via || '', fare: f, days, date: window.__date || '', addr: addr || '' }, window.__ref, pm || {});"
+                        "\nwindow.__c = (o, d, f, via, pm, days, addr, visit) => classifyRail({ origin: o, dest: d, via: via || '', fare: f, days, date: window.__date || '', addr: addr || '', visit: visit || '' }, window.__ref, pm || {});"
                         "\nwindow.__parse = tripParseSheet; window.__sum = tripSummarize;"
                         "\nwindow.__pairs = f => tripFarePairs(f, window.__ref).map(p => [...p].sort().join('-'));"
                         "\nwindow.__ev = (rows, pm) => Object.fromEntries(tripPlaceEvidence(rows, window.__ref, pm || {}));"
@@ -702,6 +702,29 @@ def run():
         r = c("대구", "대전", 16400)
         H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(좌석·할인 종류)" and r["legs"] == 1 and r["km"] == 126.9 and "15% 할인" in r["basis"],
              f"입석도 ② 를 통과한다 — 종전에는 대구–서울 자유석만 예외적으로 A 였다 — {r['gradeLabel']} {r['basis']}")
+
+        #  2026-12-08: 방문처 권역으로 서울권 역을 가린다(docs/decisions/022 · 사용자 지시).
+        #   37,000 은 '동대구–수서 기준표 금액' 과 '동대구–서울 43,500 의 15% 할인' 둘로 읽혀 종전에는 B 였다.
+        #   방문처가 강남권이면 수서역, 도심권이면 서울역으로 골라 A 를 준다.
+        v = lambda o, d, f, visit: page.evaluate(
+            "([o,d,f,vi]) => window.__c(o,d,f,'',{},null,'',vi)", [o, d, f, visit])
+        r = v("대구", "서울", 37000, "코엑스 삼성동")
+        H.ok(r["grade"] == "A" and r["km"] == 269.2 and "방문처 기준" in r["gradeLabel"],
+             f"강남권 방문처면 수서역으로 A — {r['gradeLabel']} {r['km']}")
+        r = v("대구", "서울", 37000, "광화문 디플정")
+        H.ok(r["grade"] == "A" and r["km"] == 286.7 and "방문처 기준" in r["gradeLabel"],
+             f"도심권 방문처면 서울역으로 A — {r['gradeLabel']} {r['km']}")
+        r = v("대구", "서울", 37000, "NIA 서울사무소")
+        H.ok(r["grade"] != "A" and "기관 판정기준" in r["gradeLabel"],
+             f"권역을 모르는 방문처는 종전대로 A 가 아니다 — {r['gradeLabel']}")
+        r = v("대구", "서울", 37000, "강남 서울역")
+        H.ok(r["grade"] != "A",
+             f"강남·도심이 함께 적히면 가리지 않는다 — {r['gradeLabel']}")
+        #  권역이 후보를 가려도 **금액이 그 역의 운임 계열로 설명되지 않으면** A 가 아니다 —
+        #  권역은 '역을 고르는 수단' 이고 ② 금액 조건을 건너뛰는 열쇠가 아니다.
+        r = v("대구", "서울", 43500, "코엑스 삼성동")
+        H.ok(r["grade"] == "A" and r["km"] == 286.7,
+             f"수서 후보가 없는 금액은 권역과 무관하게 서울역이다 — {r['gradeLabel']} {r['km']}")
 
         H.ok(not errors, f"JS 오류 없음 — {errors[:2]}")
         br.close()

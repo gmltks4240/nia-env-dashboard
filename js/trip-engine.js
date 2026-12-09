@@ -53,6 +53,18 @@
   // 같은 도시의 '부역' — 금액이 여러 역과 맞을 때는 대표역(서울·동대구)을 먼저 본다
   //  (2026-11-17 사용자 확인: 서울→서울 41,300 은 광명 좌석이 아니라 서울역 자유석이다. 직원들은 서울역을 쓴다)
   const TRIP_SUB_STN = ['광명', '영등포', '용산', '서대구'];
+  //  **방문처 권역으로 서울권 역을 고른다** — 2026-12-08 사용자 지시.
+  //   같은 금액이 수서역(269.2km)과 서울역(286.7km) 둘로 읽히는 행(37,000원 계열)을 가리는 데 쓴다.
+  //   확정(A) 행으로 먼저 검증했다: **강남권 방문처는 수서 58%(951/1,626) · 도심권은 수서 10%(454/4,534)**.
+  //   도심권은 신호가 세지만 강남권은 58% 로 반반에 가깝다 — 그래도 사용자 지시에 따라 둘 다 쓴다.
+  //   **확률에 기댄 판정이므로 근거 문구에 '방문처 기준' 을 남겨 나중에 가려낼 수 있게 한다.** docs/decisions/022
+  const TRIP_AREA_SUSEO = /강남|서초|송파|강동|역삼|삼성동|대치|도곡|양재|수서|문정|가락|잠실|코엑스|성남|판교|분당|정자|수지|용인|과천|위례/;
+  const TRIP_AREA_SEOUL = /광화문|중구|종로|용산|마포|여의도|서대문|남대문|을지로|충무로|명동|시청|정동|회현|서울역|공덕|아현|순화|프레스센터|무교/;
+  const tripVisitArea = t => {
+    const x = String(t ?? '');
+    const g = TRIP_AREA_SUSEO.test(x), d = TRIP_AREA_SEOUL.test(x);
+    return g && !d ? '수서' : d && !g ? '서울역' : '';
+  };
   const TRIP_HOME_RE = /자택|사택|관사|^집$|집$/;   // 거주지를 뜻하는 장소 표기 — 주소(참고용)로 바꿔 푼다 (docs/decisions/021)
   const TRIP_HOME = '대구';                  // 본원이 있는 도시 — '서울→서울'처럼 같은 도시로 적힌 행(선이동 관행)은 이 도시와의 구간으로 본다
   const TRIP_NORTH = ['서울', '용산', '광명', '천안아산', '오송', '대전', '김천구미', '영등포'];   // 서대구 기준 북쪽 역
@@ -333,10 +345,10 @@
     const namedSub = new Set(TRIP_SUB_STN.filter(st => [row.origin, row.via, row.dest].some(t => String(t ?? '').includes(st))));
     const named = (a, b) => namedSub.size > 0 && (namedSub.has(a) || namedSub.has(b));
     const cands = [];
-    (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
+    (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, stn: [s.a, s.b], seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
     (ref.two.get(f) || []).forEach(([s1, s2]) => cands.push({
       sc: score(s1.c1, s1.c2), nm: named(s1.a, s1.b) || named(s2.a, s2.b), legs: 2, km: tripR1(s1.km + s2.km), q: s1.q === '공식' && s2.q === '공식' ? '공식' : '추정', train: s1.train, cls: s1.cls,
-      same: s1.a === s2.a && s1.b === s2.b, sym: s1 === s2, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
+      same: s1.a === s2.a && s1.b === s2.b, sym: s1 === s2, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, stn: [s1.a, s1.b, s2.a, s2.b], seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
         ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls} (${s1.fare.toLocaleString('ko-KR')}${s1.note} + ${s2.fare.toLocaleString('ko-KR')}${s2.note})`
         : `${s1.train} ${s1.a}-${s1.b}${s1.note} + ${s2.train} ${s2.a}-${s2.b}${s2.note} 왕복 ${s1.cls}`)
     }));
@@ -372,7 +384,19 @@
       const tier = x => (x.legs === 1 ? 0 : x.same ? 1 : 2);
       const h0 = Math.min(...best.map(home)), hb = best.filter(c => home(c) === h0);
       //  장소 글자에 적힌 역을 쓰는 후보가 있으면 그것만 본다 → 없으면 대표역 후보만 본다
-      const n0 = hb.some(c => c.nm), nb = hb.filter(c => !!c.nm === n0);
+      const n0 = hb.some(c => c.nm), nb0 = hb.filter(c => !!c.nm === n0);
+      //  **방문처 권역으로 서울권 역을 가린다** (2026-12-08 사용자 지시 · docs/decisions/022).
+      //   장소 글자에 역 이름이 적힌 후보(nm)가 있으면 그것이 먼저다 — 권역은 그 다음 수단이다.
+      //   수서역을 쓰는 후보와 서울·광명·영등포를 쓰는 후보가 함께 있을 때만 작동한다.
+      const area = tripVisitArea(`${row.visit ?? ''} ${row.dest ?? ''}`);
+      const isSuseo = c => (c.stn || []).includes('수서');
+      const areaPick = (() => {
+        if (!area) return null;
+        const su = nb0.filter(isSuseo), se = nb0.filter(c => !isSuseo(c));
+        if (!su.length || !se.length) return null;          // 한쪽만 있으면 가릴 것이 없다
+        return area === '수서' ? su : se;
+      })();
+      const nb = areaPick || nb0;
       const m0 = nb.some(c => c.main), mm = nb.filter(c => !!c.main === m0);
       const dk0 = Math.min(...mm.map(c => c.dk)), lo = mm.filter(c => c.dk === dk0);
       const t0 = Math.min(...lo.map(tier)), exact = lo.filter(c => tier(c) === t0);
@@ -399,7 +423,8 @@
         //  seenKey 는 등급에 쓰지 않는다 — 생성 도구(tools/build_trip_seen.py)가 파생 금액의 반복 횟수를 세어 라벨 우선순위를 매기는 열쇠다(설계서 §10)
         const der = !c.seats.length && c.dk > 0;
         if (der) seenKey = tripPairKey(c.c1, c.c2) + '|' + period + '|' + f;
-        const why = c.seats.length ? '좌석·할인 종류' : c.cls !== '일반' ? '운임표 특실' : der ? '운임표 · 할증/정차역' : '운임표';
+        const why = (areaPick ? '방문처 기준 · ' : '')
+          + (c.seats.length ? '좌석·할인 종류' : c.cls !== '일반' ? '운임표 특실' : der ? '운임표 · 할증/정차역' : '운임표');
         return 'A 업무상 확정(' + why + ')' + (c.q === '공식' ? '' : '(거리 추정)');   // ④ 때문에 '(거리 추정)' 은 서지 않지만 접미사 규칙은 남긴다
       })();
       const keep = r => { if (seenKey) r.seenKey = seenKey; r.pair = tripPairKey(c.c1, c.c2); return r; };   // seenKey: 생성 도구(tools/build_trip_seen.py)가 반복 횟수를 세는 열쇠
@@ -510,7 +535,7 @@
     //  '주소(참고용)' — 2026-12-04 양식에 들어온 **출장자 거주지**(읍면동까지). 있으면 읽고 없으면 -1.
     //   '자택'·'관사'·'집' 처럼 적힌 칸을 이 주소로 바꿔 장소를 푼다(docs/decisions/021). 개인정보라 화면·근거에는 남기지 않는다
     const iAddr = [h, h2].map(x => x.findIndex(v => /^주소/.test(v))).find(i => i >= 0) ?? -1;
-    const c = { o: col('출발지'), v: col('경유지'), d: col('목적지'), m: col('교통편'), f: col('교통비'), s: iS >= 0 ? iS : 1 };
+    const c = { o: col('출발지'), v: col('경유지'), d: col('목적지'), m: col('교통편'), f: col('교통비'), s: iS >= 0 ? iS : 1, vi: col('방문처') };
     const toDate = v => {
       if (v instanceof Date) return isNaN(v) ? '' : new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       if (typeof v === 'number' && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);   // 엑셀 날짜 일련번호
@@ -530,7 +555,7 @@
       const days = dn >= 1 ? Math.floor(dn) : span >= 1 ? span : null;
       rows.push({ year: sheetYear || date.slice(0, 4), seq: seq > 0 ? seq : null, date, origin: String(r[c.o] ?? '').trim(), via: c.v >= 0 ? String(r[c.v] ?? '').trim() : '',
         dest: String(r[c.d] ?? '').trim(), mode: norm(r[c.m]), fare: Number.isFinite(fare) ? fare : 0, days,
-        addr: iAddr >= 0 ? String(r[iAddr] ?? '').trim() : '' });
+        addr: iAddr >= 0 ? String(r[iAddr] ?? '').trim() : '', visit: c.vi >= 0 ? String(r[c.vi] ?? '').trim() : '' });
     });
     return { rows, error: rows.length ? '' : `'${name}' 시트에 출장 행이 없어요` };
   }

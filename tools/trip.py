@@ -36,7 +36,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # 한 행을 산정하고, 등급·거리·배출량과 장소 판정을 함께 돌려준다
 EVAL_JS = """([rows, pm]) => rows.map(r => {
-    const x = classifyRail({ origin: r.origin, via: r.via, dest: r.dest, fare: r.fare, days: r.days, date: r.date, addr: r.addr }, window.__ref, pm);
+    const x = classifyRail({ origin: r.origin, via: r.via, dest: r.dest, fare: r.fare, days: r.days, date: r.date, addr: r.addr, visit: r.visit }, window.__ref, pm);
     const oc = tripCities(r.origin, pm), dc = tripCities(r.dest, pm), vc = tripCities(r.via, pm);
     return { g: x.grade, label: x.gradeLabel, basis: x.basis || '', legs: x.legs, km: x.km, kg: x.kg,
              x14: !!x.x14, seenKey: x.seenKey || '',
