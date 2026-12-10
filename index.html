@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=dd2702a615">
+<link rel="stylesheet" href="css/app.css?v=28ca714f49">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -192,32 +192,51 @@
     </div>
   </div>
 
+  <!-- 처음 온 사람을 위한 안내 — 이 화면이 무엇이고, 무엇을 더 할 수 있는지 (#43) -->
+  <section class="intro-band">
+    <p class="ib-q">Q. 우리 기관, 올해 목표를 지킬 수 있나요?</p>
+    <p class="ib-lead">공공기관은 해마다 정부가 정한 만큼 온실가스를 줄여야 하고, 그 결과로 <b>경영평가 점수</b>를 받습니다.<br>이 화면은 <b>올해 얼마나 줄였는지, 연말에 몇 점을 받을지</b>를 보여줍니다. 아래 점수가 그 답이에요.</p>
+    <div class="ib-chips">
+      <span class="ib-ct">처음 오셨나요?</span>
+      <details class="ib-chip"><summary>경영평가가 뭔가요?</summary><p>정부가 공공기관이 한 해 동안 일을 잘했는지 매기는 점수입니다. 온실가스를 목표만큼 줄였는지도 그 항목에 들어가고, 여기 보이는 점수가 그 부분입니다.</p></details>
+      <details class="ib-chip"><summary>온실가스는 어떻게 세나요?</summary><p>전기·도시가스·지역난방·차량 기름·폐기물을 얼마나 썼는지 모아, 항목마다 정해진 계수를 곱해 이산화탄소 무게로 바꿉니다. 직접 재는 게 아니라 사용량에서 계산합니다.</p></details>
+      <details class="ib-chip"><summary>tCO₂eq가 뭔가요?</summary><p>온실가스의 무게 단위입니다. '이산화탄소로 치면 몇 톤인가'를 뜻해요. 메탄처럼 다른 기체도 이산화탄소 기준으로 바꿔서 함께 셉니다.</p></details>
+      <details class="ib-chip"><summary>RE100이 뭔가요?</summary><p>쓰는 전기를 재생에너지로 얼마나 채웠는지를 보는 비율입니다. 태양광으로 직접 만들거나 재생에너지 전기를 사서 채웁니다.</p></details>
+      <details class="ib-chip"><summary>기준배출량·권장감축률은요?</summary><p>기준배출량은 '예전에 이만큼 배출했다'는 출발점이고, 권장감축률은 '올해는 그보다 몇 % 줄여라'는 정부의 요구치입니다. 요구치보다 많이 줄이면 만점입니다.</p></details>
+    </div>
+    <div class="ib-login">
+      <div class="ibl-col"><span class="ibl-h ok">지금 그냥 볼 수 있는 것</span>모든 숫자와 그래프 · 계산 근거 펼쳐보기 · 2050년까지 전망</div>
+      <div class="ibl-col"><span class="ibl-h">로그인하면 더 되는 것</span>매달 사용량 입력 · 저장된 자료 고치기 · 누가 언제 고쳤는지 보기</div>
+    </div>
+  </section>
+
   <!-- ① 올해 경영평가 전망 — 보직자가 가장 먼저 보는 곳 -->
   <section class="home-sec" id="home-eval-sec">
-    <div class="home-sec-hd"><h3><svg class="ic" aria-hidden="true"><use href="#i-award"/></svg> 올해 경영평가 전망</h3><span class="hs-note" id="home-eval-note"></span></div>
+    <div class="home-sec-hd"><h3><svg class="ic" aria-hidden="true"><use href="#i-award"/></svg> 올해 받을 평가 점수</h3><span class="hs-note" id="home-eval-note"></span></div>
     <div class="ev-block">
-      <div class="ev-lbl"><b>계량</b><i></i><span id="home-quant-note"></span></div>
+      <div class="ev-lbl"><b>점수에 들어가는 것</b><em class="ev-sub">계량</em><i></i><span id="home-quant-note"></span></div>
       <div id="home-quant"></div>
       <div class="evy" id="home-eval-prev"></div>
     </div>
     <div class="ev-block">
-      <div class="ev-lbl"><b>비계량</b><i></i><span id="home-qual-note"></span></div>
+      <div class="ev-lbl"><b>점수에 안 들어가지만 함께 보는 것</b><em class="ev-sub">비계량</em><i></i><span id="home-qual-note"></span></div>
       <div id="home-qual"></div>
       <div class="evy evy-ol" id="home-ol" role="button" tabindex="0" data-go="outlook" title="전망 탭에서 50년까지 보기"></div>
     </div>
   </section>
 
-  <!-- ② 지금 해야 할 일 -->
+  <!-- ② 무엇이 궁금하세요 — 질문으로 길을 찾게 (#43) -->
+  <section class="home-sec">
+    <div class="home-sec-hd"><h3><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg> 무엇이 궁금하세요?</h3><span class="hs-note">궁금한 걸 누르면 그 화면으로 가요</span></div>
+    <div class="nav-grid" id="home-nav"></div>
+  </section>
+
+  <!-- ③ 지금 해야 할 일 -->
   <section class="home-sec" id="home-todo-sec">
     <div class="home-sec-hd"><h3><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg> 지금 해야 할 일</h3><span class="hs-note">만점에 가까워지려면 무엇부터 하면 되는지</span></div>
     <ul class="todo-list" id="home-todo"></ul>
   </section>
 
-  <!-- ③ 어디서 무엇을 보나 -->
-  <section class="home-sec">
-    <div class="home-sec-hd"><h3><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg> 어디서 무엇을 보나</h3><span class="hs-note">누르면 그 화면으로 가요</span></div>
-    <div class="nav-grid" id="home-nav"></div>
-  </section>
 </section>
 
 <!-- ══ 탭 1: 올해 현황 ═════════════════════════════════ -->
@@ -1655,7 +1674,7 @@
 <script src="js/ui.js?v=21bd414136"></script>
 <script src="js/charts.js?v=44b540af25"></script>
 <script src="js/dashboard.js?v=e766432bef"></script>
-<script src="js/home.js?v=3be8b2e85e"></script>
+<script src="js/home.js?v=2f208164a3"></script>
 <script src="js/outlook.js?v=84a99428f6"></script>
 <script src="js/input.js?v=870d33fd95"></script>
 <script src="js/manage.js?v=1dc4ac65ca"></script>
