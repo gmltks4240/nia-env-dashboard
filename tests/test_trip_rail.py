@@ -958,6 +958,16 @@ def run():
         H.ok(r["gradeLabel"] == "A 업무상 확정(사용자 확인)" and r["km"] == 481.6,
              f"L55 라벨 481.6km — {r['gradeLabel']} {r['km']}")
 
+        #  L56 — 84,600 은 설명이 551.4 / 570.2 / 573.4 / 586.2km 로 갈려 엔진이 확정 못 했다.
+        #   사용자가 '서대구↔서울 42,300 × 2' 로 확인해 주어 586.2 로 고정(2026-12-11 · 124행)
+        r = c("대구", "서울", 84600, days=1)
+        H.ok(r["gradeLabel"] == "A 업무상 확정(사용자 확인)" and r["km"] == 586.2 and r["legs"] == 2,
+             f"L56 서대구↔서울 왕복 586.2km — {r['gradeLabel']} {r['km']} legs{r['legs']}")
+        #  편도 42,300 은 라벨 없이도 운임표로 A 였다 — 라벨이 그것을 덮지 않는다
+        r = c("대구", "서울", 42300, days=1)
+        H.ok(r["grade"] == "A" and r["km"] == 293.1 and r["legs"] == 1,
+             f"42,300 편도는 운임표로 A 293.1km — {r['gradeLabel']} {r['km']}")
+
         H.ok(not errors, f"JS 오류 없음 — {errors[:2]}")
         br.close()
     return H.summary()
