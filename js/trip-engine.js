@@ -305,7 +305,12 @@
       //  도시가 둘 이상인 라벨은 출발·목적 도시가 겹치지 않을 때만 — 서울→(경유 대구)→서울 같은 왕복 모양 행이 편도 라벨로 접혀
       //  거리가 2배 틀린 A 가 되는 것을 막는다(2026-11-21). 도시 하나짜리 라벨(서울→서울 선이동)에는 겹침 요건이 없다
       const apart = cities.length < 2 || !O.some(x => D.includes(x));
-      const hit = apart && labs.items.find(l => l.key === lk && (!l.period || l.period === period));
+      //  라벨은 글자에 적힌 역을 덮어쓰지 않는다 — l.unless 에 걸리면 그 행은 라벨을 쓰지 않고 규칙으로 간다.
+      //   2026-12-11: L56(서대구↔서울 84,600)이 '동대구역 → 서울역' 이라고 적힌 행 4개에도 걸렸다.
+      //   라벨은 금액과 도시로만 찾으므로 역 이름을 보지 못한다
+      const ptxt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ');
+      const hit = apart && labs.items.find(l => l.key === lk && (!l.period || l.period === period)
+        && !(l.unless && new RegExp(l.unless).test(ptxt)));
       if (hit) return { ...out('A', 'A 업무상 확정(사용자 확인)', hit.legs, hit.km, hit.basis), label: hit.id };
     }
     //  일반선(경춘선·장항선) — KTX 가 안 가는 노선. 거리는 공식(@trip-lines · 철도운행거리 2024-09-01),
