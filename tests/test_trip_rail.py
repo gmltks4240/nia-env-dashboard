@@ -50,7 +50,14 @@ def run():
         br, page = open_engine(pw)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        c = lambda o, d, f, via="", pm=None, days=None: page.evaluate("([o,d,f,v,pm,n]) => __c(o,d,f,v,pm,n)", [o, d, f, via, pm or {}, days])
+        def c(o, d, f, via="", pm=None, days=None, date=None):
+            #  date 를 주면 그 날짜 행으로 본다 — 날짜 열쇠 라벨(L58~)과 운임 개편 전·후를 가리는 데 쓴다
+            if date is not None:
+                page.evaluate("t => { window.__date = t; }", date)
+            r = page.evaluate("([o,d,f,v,pm,n]) => __c(o,d,f,v,pm,n)", [o, d, f, via, pm or {}, days])
+            if date is not None:
+                page.evaluate("() => { window.__date = ''; }")
+            return r
         #  라벨을 잠시 비워 규칙 엔진만 검증한다(2026-11-20) — 라벨이 있으면 L2 가 규칙 결과를 가린다. 반드시 labs_on 으로 되돌린다
         labs_off = lambda: page.evaluate("() => { window.__labsKeep = window.TRIP_LABELS; window.TRIP_LABELS = { items: [] }; }")
         labs_on = lambda: page.evaluate("() => { window.TRIP_LABELS = window.__labsKeep; }")
@@ -966,7 +973,24 @@ def run():
         #   라벨 열쇠(도시|교통비)로는 못 가른다. 자세한 것은 docs/decisions/031
         r = c("대구", "서울", 84600, days=1)
         H.ok(r["gradeLabel"] != "A 업무상 확정(사용자 확인)",
-             f"84,600 은 라벨로 확정하지 않는다 — {r['gradeLabel']} {r['km']}")
+             f"84,600 은 묶음 전체에 라벨을 걸지 않는다 — {r['gradeLabel']} {r['km']}")
+        #  **대표역 기본값**(2026-12-11 사용자 규칙 · 032) — 승차권을 못 본 행은 동대구↔서울로 본다.
+        #   84,600 은 dk 0 설명이 586.2(서대구 왕복)와 551.4(광명+동대구) 둘이라 026 의 길로는 안 모인다
+        H.ok(r["grade"] == "A" and r["km"] == 573.4,
+             f"애매하면 동대구↔서울 573.4km 로 때려맞춘다 — {r['gradeLabel']} {r['km']}")
+        #  승차권으로 그 한 행을 확인한 날짜는 라벨이 먼저다 (date 열쇠 · L58~L63)
+        r = c("대구", "서울", 84600, days=1, date="2024-02-20")
+        H.ok(r["gradeLabel"] == "A 업무상 확정(사용자 확인)" and r["km"] == 586.2 and r["legs"] == 2,
+             f"L58 그 날짜는 서대구 왕복 586.2km — {r['gradeLabel']} {r['km']}")
+        r = c("대구", "인천", 84600, days=1, date="2025-03-07")
+        H.ok(r["gradeLabel"] == "A 업무상 확정(사용자 확인)" and r["km"] == 551.4,
+             f"L62 목적지 인천은 광명 551.4km — {r['gradeLabel']} {r['km']}")
+        #  only 가 안 맞으면(같은 날 다른 행) 라벨을 쓰지 않고 기본값으로 간다
+        r = c("대구", "서울", 84600, days=1, date="2025-03-07")
+        H.ok(r["km"] == 573.4, f"같은 날 인천이 아닌 행은 기본값 573.4 — {r['gradeLabel']} {r['km']}")
+        #  날짜가 다르면 걸리지 않는다
+        r = c("대구", "서울", 84600, days=1, date="2024-02-21")
+        H.ok(r["km"] == 573.4, f"하루만 달라도 라벨이 안 걸린다 — {r['gradeLabel']} {r['km']}")
         #  역이 적히면 규칙만으로 A 다 — 라벨 없이도 12행이 그랬다
         r = c("서대구역", "서울역", 84600, days=1)
         H.ok(r["grade"] == "A" and r["km"] == 586.2,

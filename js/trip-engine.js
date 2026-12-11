@@ -309,8 +309,12 @@
       //   2026-12-11: L56(서대구↔서울 84,600)이 '동대구역 → 서울역' 이라고 적힌 행 4개에도 걸렸다.
       //   라벨은 금액과 도시로만 찾으므로 역 이름을 보지 못한다
       const ptxt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ');
+      //  date = 그 날짜 행에만 (승차권으로 그 한 행을 확인한 경우) · only = 글자에 이 말이 있어야 쓴다
+      const rdate = String(row.date ?? '').slice(0, 10);
       const hit = apart && labs.items.find(l => l.key === lk && (!l.period || l.period === period)
-        && !(l.unless && new RegExp(l.unless).test(ptxt)));
+        && !(l.unless && new RegExp(l.unless).test(ptxt))
+        && (!l.date || l.date === rdate)
+        && (!l.only || new RegExp(l.only).test(ptxt)));
       if (hit) return { ...out('A', 'A 업무상 확정(사용자 확인)', hit.legs, hit.km, hit.basis), label: hit.id };
     }
     //  일반선(경춘선·장항선) — KTX 가 안 가는 노선. 거리는 공식(@trip-lines · 철도운행거리 2024-09-01),
@@ -517,7 +521,21 @@
       //   사용자 승차권: 선도소프트·클로잇 84,800 = 광명–동대구 41,300 + 동대구–서울 43,500 = 551.4km.
       //   종전에는 대표역 필터가 먼저여서 광명 후보(운임표 그대로)가 걷히고 '43,500 의 5% 할인' 이 남아 573.4km 였다.
       //   대표역 선호는 **같은 파생 단계 안에서만** 쓴다 — 서대구(293.1)가 동대구(286.7)를 이기는 것은 그대로 막힌다(012).
-      const z = top === 2 && nb.some(c => c.dk === 0) ? nb.filter(c => c.dk === 0) : nb;   // 운임표 그대로가 있으면 그것만
+      const z0 = top === 2 && nb.some(c => c.dk === 0) ? nb.filter(c => c.dk === 0) : nb;   // 운임표 그대로가 있으면 그것만
+      //  **대표역 기본값 — 애매하면 동대구·서울로 본다** (2026-12-11 사용자 규칙:
+      //   "우리회사는 동대구역이 기준이고 서울은 서울사무소(무교동 소재)가 기본이야. 애매한거는 일단 동대구-서울로 때려맞추면돼").
+      //   026 의 'dk 0 먼저' 를 뒤집지 않는다 — 그 길이 거리를 하나로 모으면 그대로 간다(승차권으로 확인된 길이다 · 031).
+      //   거리가 갈려 어차피 확정 못 하는 행에서만, 대표역만 쓰는 후보가 거리를 하나로 모으면 그것으로 때려맞춘다.
+      const oneKm = arr => {
+        if (!arr.length) return false;
+        const k = arr.map(x => x.km), hi = Math.max(...k);
+        return hi - Math.min(...k) <= TRIP_A_KM_TOL * hi;
+      };
+      let z = z0;
+      if (top === 2 && !oneKm(z0)) {
+        const mo = nb.filter(c => c.main);
+        if (oneKm(mo)) z = mo;
+      }
       const m0 = z.some(c => c.main), mm = z.filter(c => !!c.main === m0);
       const dkm = Math.min(...mm.map(c => c.dk)), lo = mm.filter(c => c.dk === dkm);
       const t0 = Math.min(...lo.map(tier)), exact = lo.filter(c => tier(c) === t0);
