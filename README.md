@@ -10,7 +10,9 @@
 
 ### **[→ 데모 열어보기](https://gmltks4240.github.io/nia-env-dashboard/)** · 설치 없이 바로 눌러볼 수 있습니다
 
-<sub>대시보드가 부담스러우면 → **[30초 계산기](https://gmltks4240.github.io/nia-env-dashboard/simulator.html)**
+<sub>**[→ 샘플 자료로 둘러보기](https://gmltks4240.github.io/nia-env-dashboard/?demo=1)**
+— 로그인 없이 전체 화면을 그대로 써볼 수 있습니다 (가상의 숫자, 서버에 저장되지 않음).<br>
+대시보드가 부담스러우면 → **[30초 계산기](https://gmltks4240.github.io/nia-env-dashboard/simulator.html)**
 — 숫자 세 개만 넣으면 우리 기관이 2030년 목표를 지키는지, 못 지킨다면 무엇이 얼마나 필요한지 바로 나옵니다.</sub>
 
 | | |
@@ -290,7 +292,7 @@ js/main.js      탭 이벤트 · boot()  ← 반드시 마지막에 로드
 - [x] 기관 설정을 `js/config.js` 한 파일로 분리
 - [x] 화면 스크린샷 (6장)
 - [x] 영문 README — 한국어만으로는 저장소에 들어온 사람 대부분이 읽지 못합니다
-- [ ] 샘플(합성) 데이터 — 설치하자마자 화면이 채워져 보이게
+- [x] 샘플(합성) 데이터 — 서버 없이도 전체 화면이 도는 체험 모드 (`?demo=1`)
 - [ ] 엑셀 가져오기 / 내보내기 개선
 
 ## 기여
