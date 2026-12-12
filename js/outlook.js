@@ -1334,7 +1334,7 @@
           data: xs.map(y => y === y0 ? OL.v[0] : null), valueLabels: xs.map(y => y === y0 ? fmt(OL.v[0], 0) : null), legendColor: hexA(PRED_COLOR, .45),
           backgroundColor: hexA(PRED_COLOR, .28), borderColor: hexA(PRED_COLOR, .95), borderWidth: 1.5 },
         ...olBars(OL, xs, l0, 34),
-        { type: 'line', label: '자체 목표', order: 1, data: xs.map(ownOf), borderColor: TEAL, backgroundColor: TEAL, borderWidth: 2, pointRadius: pts, pointHoverRadius: 4, tension: 0 },
+        { type: 'line', label: '자체 목표', order: 1, data: xs.map(ownOf), borderColor: TEAL, backgroundColor: TEAL, borderWidth: 2.5, pointRadius: pts, pointHoverRadius: 4, tension: 0, markBelow: true, markColor: TEAL, markIdx: xs.map((y,i)=> y === 2030 || y === 2050 ? i : -1).filter(i=>i>=0) },
         { type: 'line', label: '법적 목표', order: 1, data: law.map(l => l && !l.tent ? l.t : null), borderColor: AMBER, backgroundColor: AMBER,
           borderWidth: 2, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 3, tension: 0 },
         { type: 'line', label: '법적 목표 31년~ (미확정)', order: 1, data: lawTent, legendColor: hexA(AMBER, .45), $noTip: law.map(l => !l?.tent),
@@ -1597,11 +1597,11 @@
         backgroundColor: xs.map(yy => hasPred ? hexA(navy, .75) : yy === String(y) ? navy : hexA(navy, .5)) },
       ...predBar(xs, 44),
       { type: 'line', label: '자체 배출목표', order: 1, data: xs.map(yy => ROADMAP[yy]?.target ?? null),
-        borderColor: TEAL, backgroundColor: TEAL, borderWidth: 2, pointRadius: 3, tension: 0 },
+        borderColor: TEAL, backgroundColor: TEAL, borderWidth: 2.5, pointRadius: 3, tension: 0, markBelow: true, markColor: TEAL, markIdx: xs.map((yy,i)=> +yy === 2030 ? i : -1).filter(i=>i>=0) },
       { type: 'line', label: '법적 배출목표', order: 1,
         data: xs.map(yy => tgtOf(yy, 'law')),
         borderColor: AMBER, backgroundColor: AMBER, borderWidth: 2, borderDash: [6, 4], pointRadius: 3, tension: 0 },
-      ...olBars(OL && { ys: OL.ys, v: OL.v }, xs),
+      ...olBars(OL && { ys: OL.ys, v: OL.v }, xs, (y,v)=> y === 2030 || y === 2050 ? fmt(v,1) : ''),
     ]);
     // 2050 장기: 목표 배출량(면) + 기준선 + 연도별 실적(막대), 30·40·50년 목표에 값 표시
     //  법적 목표선: 확정(~30년)은 주황 점선 · 31년~ 미확정 참고값은 흐린 잔 점선 (30년 점에서 이어 그림) · 40년 값 표시
@@ -1628,7 +1628,7 @@
         markIdx: ys.map((yy, i) => yy === '2040' && lawTent[i] != null ? i : -1).filter(i => i >= 0),
         markLabels: lawTent.map(v => v == null ? null : `${fmt(v, 1)} (미확정)`), markBelow: true, markColor: hexA(AMBER, .85),
         borderColor: hexA(AMBER, .6), backgroundColor: hexA(AMBER, .6), borderWidth: 1.5, borderDash: [2, 4], pointRadius: 0, pointHoverRadius: 3, tension: 0 },
-      ...olBars(OL && { ys: OL.ys, v: OL.v }, ys, () => '', 14),
+      ...olBars(OL && { ys: OL.ys, v: OL.v }, ys, (y,v)=> y === 2030 || y === 2050 ? fmt(v,1) : '', 14),
     ]);
     renderRangePick('h-rng-mid', 'mid', xsAll);
     renderRangePick('h-rng-long', 'long', ysAll);
@@ -1669,7 +1669,7 @@
       ...predBar(ys, 14),
       goal(ys, { fill: 'origin', backgroundColor: hexA(AMBER, .06), pointBackgroundColor: AMBER,
                  markIdx: ys.map((yy, i) => yy === '2030' || yy === '2050' ? i : -1).filter(i => i >= 0) }),
-      ...olBars(ROL && { ys: ROL.ys, v: ROL.rows.map(r => r.pct) }, ys, () => '', 14),
+      ...olBars(ROL && { ys: ROL.ys, v: ROL.rows.map(r => r.pct) }, ys, (y,v)=> y === 2030 || y === 2050 ? pctL(v) : '', 14),
     ]);
     renderReMilestones(milesId, peekId, y, site, pred);
   }
@@ -1688,7 +1688,7 @@
     [next, 2030, 2050].filter((gy, i, a) => gy && gy > yy0 && a.indexOf(gy) === i).forEach(gy => {
       const need = v != null ? RE_GOAL[gy] - v : null;
       ms.push(box('goal amber', `${gy}년 목표`, `${RE_GOAL[gy]}%`, gy === 2050 ? 'RE100 완전 이행' : '정부 기준 이행 목표',
-        need == null ? '' : need > 0 ? `${yS} ${what}에서 +${fmt(need, 1)}%p` : `${yS} ${what}이 이미 목표 이상`));
+        need == null ? '' : need > 0 ? `${yS} ${what} 대비 ${fmt(need, 1)}%p 추가 확보 필요` : `${yS} ${what}이 이미 목표 이상`));
     });
     $(boxId).innerHTML = ms.join('<span class="rm-arrow" aria-hidden="true">→</span>');
     if (!peekId || !$(peekId)) return;
@@ -1823,9 +1823,9 @@
       !t ? '' : v <= t ? `✓ 목표(${fq(t)}t) 달성${isPred ? ' 전망' : ''}` : `✗ 목표보다 ${fq(v - t)}t ${isPred ? '많을 전망' : '많음'}`, !t ? '' : v <= t ? 'good' : 'bad'));
     [2030, 2040, 2050].forEach(yy => {
       const r = ROADMAP[yy]; if (!r) return;
-      const need = yy === 2030 && v > 0 ? v - r.target : null;
+      const need = yy > yy0 && v > 0 ? v - r.target : null;
       ms.push(box('goal', `${yy}년 목표`, `${fq(r.target)}t`, `기준 대비 ▼${fmt(ownRate(yy), 1)}%`,
-        need == null ? '' : need > 0 ? `${yrShort(yy0)} ${what}에서 ${fq(need)}t 더 감축` : `${yrShort(yy0)} ${what}이 이미 목표 이하`, '', lawLine(yy, r.target)));
+        need == null ? '' : need > 0 ? `${yrShort(yy0)} ${what} 대비 ${fq(need)}톤 추가 감축 필요` : `${yrShort(yy0)} ${what}이 이미 목표 이하`, '', lawLine(yy, r.target)));
     });
     $(boxId).innerHTML = ms.join('<span class="rm-arrow" aria-hidden="true">→</span>');
     // 접었을 때 머리글에 보이는 한 줄 요약
