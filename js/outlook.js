@@ -524,8 +524,7 @@
         over: j.st === 'no' ? `${g.k} ${res.replace('✗ ', '')}` : '',
         note: g.note || '' };
       return `<div class="gs-card ${j.st === 'ok' ? 'ok' : j.st === 'no' ? 'no' : 'na'}" role="button" tabindex="0" data-calc="${cid}" data-calc-p="g-" title="누르면 계산 근거를 봐요"><div class="gs-k">${g.k}${scope}</div>` +
-        `<div class="gs-v">${j.t != null ? num(j.t, g.unit) : '—'}<small>${yS} 목표${j.t == null ? ' 없음' : ''}</small></div>` +
-        `<div class="gs-t">${isCur ? '연말 예측' : '실적'}${g.sites.length > 1 ? ' (합산)' : ''} ${v != null ? `<b>${num(v, g.unit)}</b>` : '—'}</div>${by}<div class="gs-r">${res}</div></div>`;
+        `<div class="gs-r">${res}</div><div class="read-vpair"><div><span>${yS} 목표</span><b>${j.t != null ? num(j.t, g.unit) : '—'}</b></div><div><span>${isCur ? '연말 예측' : '실적'}${g.sites.length > 1 ? ' (합산)' : ''}</span><b>${v != null ? num(v, g.unit) : '—'}</b></div></div>${by}<span class="read-more">계산 근거 보기 ›</span></div>`;
     });
     $('gs-site').textContent = `${yS}${isCur ? ' (연말 전망)' : ''}`;
     $('gs-note').textContent = `온실가스 = ${sitesTxt(TARGET_SITES.ghg)} · RE100 = ${sitesLabel(RS)} · 폐기물 = ${sitesLabel(WS)}`;
@@ -1215,15 +1214,15 @@
     const t1 = v => fmt(v, 1), cards = [];
     const card = o => `<div class="gs-card o-card ${o.st}" role="button" tabindex="0"` +
       (o.pop ? ` data-rmpop="${o.pop}" title="누르면 계산 근거"` : ` data-go="outlook" data-scroll="${o.go}" title="누르면 아래 표로"`) + '>' +
-      `<div class="gs-k">${o.k}</div><div class="gs-v">${o.v}<small>${o.u}</small></div><div class="gs-r">${o.r}</div>` +
-      `<div class="gs-t">${o.t}</div>${o.sc ? `<div class="o-scl">만약에 ${o.sc}</div>` : ''}${o.s ? `<div class="o-cs">${o.s}</div>` : ''}</div>`;
+      `<div class="gs-k">${o.k}</div><div class="gs-r read-result">${o.r}</div><div class="gs-v"><span class="read-label">전망</span>${o.v}<small>${o.u}</small></div>` +
+      `<div class="gs-t">${o.t}</div>${o.sc ? `<div class="o-scl">만약에 ${o.sc}</div>` : ''}${o.s ? `<div class="o-cs">${o.s}</div>` : ''}<span class="read-more">${o.pop ? '계산 근거 보기' : '상세 표 보기'} ›</span></div>`;
     const mk = (v, t, lower) => t == null ? '' : (lower ? v <= t + 1e-9 : v >= t - 1e-9) ? ' ✓' : ' ✗';
     if (OL) {
       [2030, 2050].filter(y => OL.ys.includes(y)).forEach(y => {
         const i = OL.ys.indexOf(y), v = OL.v[i], own = ownOf(y), lo = lawOf(y), ok = own == null ? null : v <= own, b = baseOf(y), orr = ownRate(y);
         cards.push({ k: `${icn('factory')} ${yrShort(y)} 온실가스`, pop: `ghg:${y}`, v: t1(v), u: 'tCO₂eq', st: ok == null ? 'na' : ok ? 'ok' : 'no',
           t: own == null ? '자체 목표 없음' : `자체 목표 <b>${t1(own)}t</b>${lo ? ` · 법적${lo.tent ? '(미확정)' : ''} ${fq(+lo.t.toFixed(1))}t` : ''}`,
-          r: ok == null ? '판단 전' : ok ? `✓ 자체 목표 안 · 여유 ${t1(own - v)}t` : `✗ 자체 목표보다 ${t1(v - own)}t 많음`,
+          r: ok == null ? '판단 전' : ok ? `✓ 자체 목표 이내 · ${t1(own - v)}톤 여유` : `✗ ${t1(v - own)}톤 추가 감축 필요`,
           sc: SOL ? `<b>${t1(SOL.v[i])}t</b>${mk(SOL.v[i], own, true)}` : '',
           s: b > 0 ? `기준배출량 대비 <b>${fmtPct((v - b) / b * 100)}</b>${orr != null ? ` · 자체 목표 ${fmtPct(-orr)}` : ''}` : '' });
       });
@@ -1233,7 +1232,7 @@
         const gl = x.goal ?? x.ref, ok = gl == null ? null : x.pct >= gl, kw = needKw(x.need, ROL.sol), sp = SROL?.rows.find(r => r.y === x.y)?.pct;
         cards.push({ k: `${icn('sun')} ${yrShort(x.y)} RE100 이행률`, pop: `re:${x.y}`, v: fmt(x.pct, 1), u: '%', st: ok == null ? 'na' : ok ? 'ok' : 'no',
           t: gl == null ? '정부 목표 없음' : `정부 목표 <b>${gl}%</b>`,
-          r: ok == null ? '판단 전' : ok ? '✓ 목표 이상' : `✗ 목표까지 ${fmt(gl - x.pct, 1)}%p`,
+          r: ok == null ? '판단 전' : ok ? '✓ 목표 이상' : `✗ ${fmt(gl - x.pct, 1)}%p 부족`,
           sc: sp != null ? `<b>${fmt(sp, 1)}%</b>${mk(sp, gl, false)}` : '',
           s: x.need > 0 ? `재생에너지 연 <b>${kwhK(x.need)} kWh</b> 더${kw ? ` · 태양광이면 약 ${fq(kw)}kW` : ''}` : '' });
       });
@@ -1241,7 +1240,7 @@
     const e30 = EV.find(r => r.y === 2030) || EV[EV.length - 1], e0 = EV[0], s30 = EVS?.find(r => r.y === e30?.y);
     if (e30?.ready) cards.push({ k: `${icn('file')} 계량 점수 · ${yrShort(e30.y)}분`, go: 'o-ev-sec', v: fmt(e30.got, 1), u: '/ 100점',
       st: e30.got >= 100 - 1e-9 ? 'ok' : 'no', t: `${yrShort(e30.y + 1)} 평가 · 온실가스 ${fmt(e30.g.pt, 1)} + 에너지 ${fmt(e30.e.pt, 1)}`,
-      r: e30.got >= 100 - 1e-9 ? '✓ 만점 전망' : `✗ 만점까지 ${fmt(100 - e30.got, 1)}점`,
+      r: e30.got >= 100 - 1e-9 ? '✓ 만점 전망' : `✗ 만점까지 ${fmt(100 - e30.got, 1)}점 부족`,
       sc: s30?.ready ? `<b>${fmt(s30.got, 1)}점</b>` : '',
       s: e0?.ready && e0 !== e30 ? `${yrShort(e0.y)} 연말 예측이면 ${fmt(e0.got, 1)}점 (${yrShort(e0.y + 1)} 평가)` : '' });
     $('o-cards').innerHTML = cards.length ? cards.map(card).join('') : '<p class="o-empty">전망을 낼 자료가 없어요 — 올해 에너지 실적이 들어오면 보여요</p>';
