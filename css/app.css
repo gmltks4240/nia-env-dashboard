@@ -2700,6 +2700,53 @@ table.main-tbl tbody tr:hover>td,.sb-tbl tbody tr:hover>td{background:rgba(255,2
 .ibl-h.ok { color: var(--ok); }
 .ev-sub { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 
+/* ── 체험 모드 ──────────────────────────────────────────────────────
+   샘플 자료를 실제 실적으로 오해하지 않도록, 가리지 않되 늘 보이게 한다.
+   색은 토큰만 쓴다(--amber: 주의, --bg/--text: 바탕·글자). */
+#demo-bar {
+  position: sticky; top: 0; z-index: 60;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 16px; font-size: 13px; line-height: 1.5;
+  color: var(--text);
+  background: color-mix(in srgb, var(--amber) 16%, var(--bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+}
+#demo-bar .demo-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto;
+  background: var(--amber);
+}
+#demo-bar span { flex: 1 1 auto; min-width: 0; }
+#demo-bar button {
+  flex: 0 0 auto; font: inherit; cursor: pointer;
+  padding: 4px 12px; border-radius: var(--radius);
+  color: var(--text); background: transparent;
+  border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent);
+}
+#demo-bar button:hover { background: color-mix(in srgb, var(--amber) 22%, transparent); }
+#demo-bar button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* 연결 실패 화면의 '샘플로 둘러보기' — 막다른 길에 출구를 둔다 */
+.db-demo {
+  margin-top: 24px; padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.db-demo p { color: var(--muted); font-size: 13px; line-height: 1.7; margin-bottom: 12px; }
+.btn-demo {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; cursor: pointer; padding: 8px 16px;
+  border-radius: var(--radius); color: var(--text);
+  background: transparent; border: 1px solid var(--border);
+}
+.btn-demo:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.btn-demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* 체험 중에는 '이 숫자는 만든 기관의 실제 자료' 안내를 감춘다 — 체험 띠와 정반대를 말한다 */
+html.is-demo #demo-note { display: none !important; }
+
+@media (max-width: 560px) {
+  #demo-bar { font-size: 12px; padding: 6px 12px; }
+}
+
 /* UI readability v2 — 기존 테마 토큰과 메뉴 구조 유지 */
 #tab-roadmap .gs-card, #tab-outlook .o-card { padding:16px; }
 #tab-roadmap .gs-card .gs-r, #tab-outlook .o-card .read-result { font-size:16px; font-weight:600; margin:12px 0; line-height:1.5; overflow-wrap:anywhere; }
