@@ -2699,3 +2699,24 @@ table.main-tbl tbody tr:hover>td,.sb-tbl tbody tr:hover>td{background:rgba(255,2
 .ibl-h { display: block; font-weight: 600; margin-bottom: 4px; color: var(--text); }
 .ibl-h.ok { color: var(--ok); }
 .ev-sub { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+
+/* UI readability v2 — 기존 테마 토큰과 메뉴 구조 유지 */
+#tab-roadmap .gs-card, #tab-outlook .o-card { padding:16px; }
+#tab-roadmap .gs-card .gs-r, #tab-outlook .o-card .read-result { font-size:16px; font-weight:600; margin:12px 0; line-height:1.5; overflow-wrap:anywhere; }
+.read-vpair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:12px 0; border-top:1px solid var(--border); }
+.read-vpair span,.read-label { display:block; font-family:inherit; font-size:12px; font-weight:400; color:var(--muted); margin-bottom:4px; }
+.read-vpair b { display:block; font-family:var(--fdata); font-size:20px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+#tab-outlook .o-card .gs-v { font-size:26px; line-height:1.35; }
+#tab-outlook .o-verdict .ov-t b { font-size:16px; font-weight:700; }
+.read-more { display:block; margin-top:12px; padding-top:10px; border-top:1px solid var(--border); font-size:12px; color:var(--accent); }
+.read-gap { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 12px; padding:8px 0 12px; }
+.read-gap span { font-size:13px; color:var(--text2); }
+.read-gap strong { font-family:var(--fdata); font-size:25px; font-variant-numeric:tabular-nums; }
+.cvs.ok .read-gap strong { color:var(--green); }
+.cvs.no .read-gap strong { color:var(--red); }
+.read-edit-preview { margin-top:16px; padding:14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
+.read-edit-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; margin:10px 0; align-items:baseline; }
+.read-edit-row b { text-align:right; font-family:var(--fdata); font-size:17px; overflow-wrap:anywhere; }
+.read-edit-row small { grid-column:1/-1; text-align:right; color:var(--text2); }
+.read-edit-preview > small { color:var(--muted); }
+@media(max-width:480px){ #tab-roadmap .gs-card,#tab-outlook .o-card{padding:12px} .read-vpair{grid-template-columns:1fr;gap:8px} .read-vpair b{font-size:18px} .read-edit-row{grid-template-columns:1fr} .read-edit-row b,.read-edit-row small{text-align:left} }
