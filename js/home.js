@@ -465,7 +465,12 @@
     if (site != null) { const sb = document.querySelector(`#nav-site .site-seg button[data-site="${site}"]`); if (sb && sb.getAttribute('aria-pressed') !== 'true') sb.click(); }
     if (sub) { const sb = $(`tab-${tab}`)?.querySelector(`.subtab-btn[data-sub="${sub}"]`); if (sb && needOk(sb)) sb.click(); }
     const t = scrollId && $(scrollId);
-    if (t) { if (t.tagName === 'DETAILS') t.open = true; setTimeout(() => t.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); }
+    // 전망은 한 번에 한 구역만 보이므로, 가리키는 구역으로 '전환' 한 뒤 올라간다
+    if (t && tab === 'outlook' && typeof window.outlookGoSection === 'function') {
+      if (t.tagName === 'DETAILS') t.open = true;
+      setTimeout(() => window.outlookGoSection(scrollId), 80);
+    }
+    else if (t) { if (t.tagName === 'DETAILS') t.open = true; setTimeout(() => t.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); }
     else window.scrollTo({ top: 0 });
   };
   // 거점 선택 줄은 거점별로 보는 탭에서만 (목표·로드맵은 목표마다 대상 거점이 정해져 있음)
