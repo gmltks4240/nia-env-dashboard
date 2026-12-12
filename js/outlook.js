@@ -658,14 +658,36 @@
 
   // 전망 바로가기: 구역 칩 · 누르면 접힌 구역을 펼치고 이동 · 스크롤하면 지금 구역 표시
   const O_TOC = [['o-guide-sec', '안내'], ['o-sum-sec', '한눈에 보기'], ['o-ghg-sec', '온실가스'], ['o-re-sec', 'RE100'], ['o-ev-sec', '경영평가 점수'], ['o-wi-sec', '만약에 계산'], ['o-how-sec', '계산 방법']];
+  /* 한 번에 한 구역만 — 일곱 구역을 다 쌓으면 8,000px 가 넘어 아래쪽은 아무도 안 본다.
+     칩이 이미 있었으므로 '이동' 을 '전환' 으로 바꾸기만 했다. 구역도 내용도 순서도 그대로다. */
+  let oSec = 'o-sum-sec';
+  function outlookSections() { return O_TOC.map(([id]) => id).filter(id => $(id)); }
+  function showOutlookSection(id, scroll) {
+    const list = outlookSections();
+    if (!list.includes(id)) id = list[0];
+    oSec = id;
+    list.forEach(s => $(s).classList.toggle('o-off', s !== id));
+    [...$('o-toc').querySelectorAll('a[data-to]')].forEach(a => a.classList.toggle('on', a.dataset.to === id));
+    /* 숨어 있는 동안 그려진 그래프는 크기가 0 으로 잡힌다 — 보이게 된 뒤 다시 재게 한다.
+       window 에 resize 를 쏘면 main.js 의 listener 가 renderOutlookToc 를 다시 불러
+       여기로 되돌아오는 무한 고리가 된다. 그래서 Chart 인스턴스만 직접 다시 잰다. */
+    requestAnimationFrame(() => {
+      if (!window.Chart) return;
+      Object.values(Chart.instances || {}).forEach(c => {
+        try { if (c.canvas?.offsetParent) c.resize(); } catch { /* 지워진 그래프는 건너뛴다 */ }
+      });
+    });
+    if (scroll) $('o-bar')?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+  }
   function renderOutlookToc() {
     $('o-toc').innerHTML = O_TOC.filter(([id]) => tocVis(id)).map(([id, t]) => `<a href="#${id}" data-to="${id}">${t}</a>`).join('');
     const nav = document.querySelector('.tab-nav')?.offsetHeight || 49, bar = $('o-bar');
     const sticky = getComputedStyle(bar).position === 'sticky';   // 휴대폰에서는 붙지 않음
     document.documentElement.style.setProperty('--o-stick', `${nav + (sticky ? bar.offsetHeight : 0) + 8}px`);
-    outlookTocSpy();
+    showOutlookSection(oSec);
   }
   function outlookTocSpy() {
+    if (true) return;   // 한 번에 한 구역만 보이므로 스크롤 추적은 쓰지 않는다 (호출부는 그대로 둔다)
     const links = [...$('o-toc').querySelectorAll('a[data-to]')];
     if (!links.length || !$('tab-outlook').classList.contains('active')) return;
     const line = (parseFloat(document.documentElement.style.getPropertyValue('--o-stick')) || 110) + 8;
@@ -678,8 +700,10 @@
     if (!el) return;
     e.preventDefault();
     if (el.tagName === 'DETAILS') el.open = true;
-    el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    showOutlookSection(a.dataset.to, true);
   });
+  // 다른 화면에서 data-scroll 로 전망의 한 구역을 가리킬 때도 그 구역으로 전환한다
+  window.outlookGoSection = id => showOutlookSection(id, true);
   function histTocSpy() {
     const links = [...$('h-toc').querySelectorAll('a[data-to]')];
     if (!links.length || !$('tab-history').classList.contains('active')) return;
