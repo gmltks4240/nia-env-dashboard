@@ -236,6 +236,30 @@
           <div class="fg full"><label for="mx-note">비고</label><input type="text" id="mx-note" value="${esc(rec.note)}"></div>
         </div>`;
       }
+      // 저장 로직과 독립적인 변경 전·후 안내 (실제 변경은 기존 저장 버튼으로만)
+      const fields = type === 'energy' ? [['me-amount', rec.amount, rec.unit]]
+        : type === 'waste' ? [['mw-size', rec.bagSize, 'L'], ['mw-qty', rec.qty, '매']]
+        : [['mx-value', rec.value, METRICS[rec.item]?.unit || rec.unit || '']];
+      const preview = document.createElement('div');
+      preview.className = 'read-edit-preview';
+      preview.setAttribute('role', 'status');
+      $('modal-body').appendChild(preview);
+      const updatePreview = () => {
+        preview.innerHTML = '<strong>변경 전·후 확인</strong>' + fields.map(([id, old, unit]) => {
+          const input = $(id), raw = input.value.trim(), next = Number(raw), before = old == null || old === '' ? null : Number(old);
+          const valid = raw !== '' && Number.isFinite(next) && next >= 0 && input.validity.valid;
+          const same = type !== 'energy' || $('me-type').value === rec.type;
+          const n = v => Number.isFinite(v) ? v.toLocaleString('ko-KR', {maximumFractionDigits: 6}) : '—';
+          const delta = valid && same && Number.isFinite(before) ? next - before : null;
+          const u = esc(unit || '');
+          return '<div class="read-edit-row"><span>' + esc(input.labels?.[0]?.textContent || '입력값') + '</span><b>' +
+            n(before) + ' ' + u + ' → ' + (valid ? n(next) + ' ' + (same ? u : esc(GHG[$('me-type').value]?.unit || '')) : '입력값 확인 필요') +
+            '</b><small>' + (delta == null ? '비교할 수 없음' : delta === 0 ? '변경 없음' : (delta > 0 ? '+' : '') + n(delta) + ' ' + u) + '</small></div>';
+        }).join('') + '<small>저장하기 전에는 실제 데이터가 변경되지 않아요.</small>';
+      };
+      $('modal-body').oninput = updatePreview;
+      $('modal-body').onchange = updatePreview;
+      updatePreview();
       $('modal').style.display = 'flex';
     }
   });
@@ -343,7 +367,7 @@
     const f = x => pct ? `${fmt(x, d)}%` : fmt(x, d), gap = `${fmt(Math.abs(vs.v - vs.t), d)}${pct ? '%p' : vs.gu || ''}`;
     const ft = x => pct && Number.isInteger(x) ? `${x}%` : f(x);   // 정부 목표처럼 정수 %는 그대로
     const max = Math.max(vs.v, vs.t) * 1.1 || 1;
-    return `<div class="cvs ${ok ? 'ok' : 'no'}"><div class="cvs-row"><span class="cvs-k">${esc(vs.k)}</span>` +
+    return `<div class="cvs ${ok ? 'ok' : 'no'}"><div class="read-gap"><span>${ok ? '목표와의 여유' : vs.lower ? '추가 감축 필요량' : '목표까지 부족한 양'}</span><strong>${esc(gap || '')}${!pct && !vs.gu ? ' ' + esc(vs.unit || '') : ''}</strong></div><div class="cvs-row"><span class="cvs-k">${esc(vs.k)}</span>` +
       `<b>${f(vs.v)}${pct ? '' : `<small>${esc(vs.unit || '')}</small>`}</b>` +
       `<span class="cvs-r">${ok ? '✓' : '✗'} ${ok ? (vs.est ? '달성 전망' : '달성') : (vs.est ? '미달 전망' : '미달')} · ` +
       `${gap} ${vs.lower ? (ok ? '여유' : '초과') : (ok ? '높음' : '부족')}</span></div>` +
@@ -436,6 +460,8 @@
       const h = sec.querySelector(':scope > h4'); if (!h) return;
       const d = document.createElement('details');
       d.className = `${sec.className} cfold`;
+      // 연말 예측의 핵심 계산은 먼저 보여주고 다른 상세 내역은 기존처럼 접음
+      if (sec.classList.contains('cfc')) d.open = true;
       const sm = document.createElement('summary');
       // '펼치기 / 닫기' 글자는 CSS 로 — 여는 상태에 따라 글자가 바뀐다
       sm.innerHTML = `${h.innerHTML}<span class="cf-t"></span><i class="cf-ar" aria-hidden="true">›</i>`;
@@ -522,7 +548,7 @@
     }
     if (!c.factsFirst) out.push(factsHtml());
     // ④-0 연말 예측은 이렇게 — 예측이 들어간 값이면 '입력된 실적 + 남은 달 예측'을 달마다·항목마다
-    if (c.fc) out.push(fcSection(c.fc));
+    if (c.fc) out.unshift(fcSection(c.fc));
     // ④-1 구간 계단 — '어느 칸에 들어 몇 점인가'를 한눈에 (steps = { title, items: [{ k, v }], cur })
     if (c.steps?.items?.length) out.push(`<div class="calc-sec"><h4><span>${esc(c.steps.title || '구간')}</span>` +
       `${c.steps.note ? `<em>${esc(c.steps.note)}</em>` : ''}</h4><div class="csteps">` +
@@ -775,7 +801,19 @@
     if (isClosed(yr)) { box.innerHTML = `<span class="lock-note">${esc(lockMsg(yr))}</span>`; return; }
     if (!canEdit()) { box.textContent = viewOnlyMsg(); return; }
     if (!drillEditing()) { box.textContent = '숫자를 누르면 그 칸을 바로 고칠 수 있어요'; return; }
-    const n = $('drill-body').querySelectorAll('input.chg').length;
+    const changed = [...$('drill-body').querySelectorAll('input.chg')];
+    const n = changed.length;
+    const first = changed.length === 1 ? changed[0] : null;
+    if (first?.dataset.t && GHG[first.dataset.t]) {
+      const old = first.dataset.orig, raw = first.value.trim();
+      const a = old === '' || old === '-' ? NaN : numIn(old), b = raw === '' || raw === '-' ? NaN : numIn(raw);
+      const unit = GHG[first.dataset.t].unit;
+      box.innerHTML = '<span class="di-chg">변경 전·후</span> ' + esc(first.getAttribute('aria-label') || '') +
+        ' · ' + (Number.isFinite(a) ? fq(a) : '미입력') + ' → ' + (Number.isFinite(b) ? fq(b) : '미입력') +
+        (Number.isFinite(a) && Number.isFinite(b) ? ' (' + (b > a ? '+' : '') + fq(b - a) + ' ' + esc(unit) + ')' : '') +
+        ' · 저장 전에는 실제 데이터가 바뀌지 않아요';
+      return;
+    }
     box.innerHTML = n ? `<span class="di-chg">바뀐 칸 ${n}개</span>저장하면 그래프·표에 바로 반영돼요` : "칸을 비우면 저장된 값을 지워요 · 자료가 없는 달은 '-'";
   }
   // 좁은 화면: 고른 열(data-k)만 보이게 — 칸은 모두 남아 있어 고친 값도 그대로
