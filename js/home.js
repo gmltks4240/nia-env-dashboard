@@ -103,9 +103,9 @@
      목표가 있는 지표(자체·RE100·폐기물)는 목표·로드맵과 같은 판정(goalSet)을 쓰고,
      목표가 아직 없는 지표(친환경차·PUE·클라우드)는 값과 전년 대비만 보여 줌 */
   const QUAL_AREAS = [
-    { k: 'infra',   icon: icn('building'), n: '건물·설비 <small>Green Infra</small>',   d: '시설·설비 전환',  tab: 'roadmap' },
-    { k: 'digital', icon: icn('monitor'),  n: '전산실·클라우드 <small>Green Digital</small>', d: 'ICT 인프라 효율', tab: 'dashboard' },
-    { k: 'culture', icon: icn('recycle'),  n: '폐기물·문화 <small>Green Culture</small>', d: '자원순환·문화',   tab: 'roadmap' },
+    { k: 'infra',   icon: icn('building'), n: '건물·설비',     en: 'Green Infra',   d: '시설·설비 전환',  tab: 'roadmap' },
+    { k: 'digital', icon: icn('monitor'),  n: '전산실·클라우드', en: 'Green Digital', d: 'ICT 인프라 효율', tab: 'dashboard' },
+    { k: 'culture', icon: icn('recycle'),  n: '폐기물·문화',     en: 'Green Culture', d: '자원순환·문화',   tab: 'roadmap' },
   ];
   // 최근 값이 있는 해 찾기 (PUE·클라우드는 연 1회 입력이라 올해 값이 아직 없을 수 있음)
   function orgPick(key, curYr) {
@@ -171,6 +171,7 @@
         const cls = !j.length ? 'na' : ok === j.length ? 'ok' : 'no';
         return `<span class="evq-op">${ai ? '+' : '='}</span>` +
           `<div class="ev-card ${cls}"><div class="ec-k">${a.icon} ${esc(a.n)}` +
+          (a.en ? ` <small>${esc(a.en)}</small>` : '') +
           `<em>${j.length ? `${ok} / ${j.length} 달성` : '목표 미설정'}</em></div>` +
           '<ul class="qa-list">' + qs.map(q =>
             `<li class="${q.st}" role="button" tabindex="0" data-go="${q.tab}">` +
