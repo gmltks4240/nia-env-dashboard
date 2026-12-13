@@ -18,3 +18,7 @@ google-chrome --headless --no-pdf-header-footer \
 
 한글은 `Noto Sans CJK KR` 로 조판됩니다. `.md` 가 기록의 원본이고
 `.html`·`.pdf` 는 보여주기 위한 사본입니다. 내용이 갈리면 `.md` 가 맞습니다.
+
+## 단톡방 기록
+
+대면 회의 밖에서 단톡방으로 오간 논의는 [`kakao/`](kakao/README.md) 에 날짜별로 정리해 둡니다.
