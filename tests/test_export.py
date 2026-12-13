@@ -5,7 +5,7 @@ CSV 내보내기 검증
 ─ 데이터 관리 → 제주·재생에너지 CSV 다운로드
 ─ 폐기물 선택 시 항목 필터 숨김
 """
-import sys, pathlib, tempfile
+import sys, pathlib, re, tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from harness import *
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
@@ -27,8 +27,27 @@ for m in range(1, 7):
 SETTINGS = [{"key": "closed_years", "value": ["2024"]}]
 
 
+def _plain_text_only():
+    """변경 이력의 '변경 내용' 은 일반 텍스트여야 한다.
+
+    화면은 esc() 로 넣고 CSV 는 그대로 쓴다. 그 자리에 아이콘 마크업을 섞으면
+    화면에는 <svg ...> 가 글자로 뜨고 내보낸 CSV 에도 그대로 적힌다.
+    같은 실수가 두 번 있었다 — PR #12(팝업 제목), 이슈 #30(변경 이력·CSV).
+    """
+    test_name("변경 이력은 일반 텍스트")
+    src = (pathlib.Path(__file__).resolve().parent.parent / "js" / "manage.js").read_text(encoding="utf-8")
+    m = re.search(r"\n  function logDetail\(r\) \{.*?\n  \}\n", src, re.S)
+    ok(m is not None, "logDetail 함수를 찾았다")
+    if not m:
+        return
+    body = re.sub(r"//[^\n]*", "", m.group(0))
+    for bad in ("icn(", "<svg", "<span", "<b>"):
+        ok(bad not in body, f"logDetail 안에 {bad} 없음")
+
+
 def run():
     print("\n=== test_export ===")
+    _plain_text_only()
     mock = MockRouter(energy=E, settings=SETTINGS)
     tmpdir = tempfile.mkdtemp(prefix="nia_test_")
 
