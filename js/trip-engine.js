@@ -1,6 +1,6 @@
 /* js/trip-engine.js (Scope 3 출장 2/3) — 산정·분류 엔진 (순수 함수)
    화면도 DB도 건드리지 않는다. 엑셀 한 행 → 구간·횟수·거리·배출량과 판정 등급을 내는 규칙만 둔다.
-   tests/test_trip_rail.py 와 tools/build_trip_seen.py 가 이 파일을 그대로 읽어 브라우저에 넣고 돌린다.
+   tests/test_trip_rail.py 와 tools/scope3-trip/build_trip_seen.py 가 이 파일을 그대로 읽어 브라우저에 넣고 돌린다.
    js/trip-data.js 의 TRIP_REF·TRIP_FARE·TRIP_SEEN·TRIP_LABELS 를 입력으로 받는다. */
   /* @trip-start ── 출장(철도) Scope 3 산정 (순수 함수: 검증 스크립트에서도 이 코드를 그대로 사용) ── */
   // 한 행 = 출장 1건(1인) · 기본 왕복 1회 · 교통비가 왕복 운임의 n배이고 출장 일수가 n일 이상이면 왕복 n회 · 교통비 0원은 미이동으로 제외
@@ -568,14 +568,14 @@
         const same = mm.every(x => x.legs === c.legs && Math.abs(x.km - c.km) <= TRIP_A_KM_TOL * Math.max(x.km, c.km));
         if (!same) return '';                                          // ③ 횟수
         if (c.q !== '공식') return '';                                  // ④ 거리
-        //  seenKey 는 등급에 쓰지 않는다 — 생성 도구(tools/build_trip_seen.py)가 파생 금액의 반복 횟수를 세어 라벨 우선순위를 매기는 열쇠다(설계서 §10)
+        //  seenKey 는 등급에 쓰지 않는다 — 생성 도구(tools/scope3-trip/build_trip_seen.py)가 파생 금액의 반복 횟수를 세어 라벨 우선순위를 매기는 열쇠다(설계서 §10)
         const der = !c.seats.length && c.dk > 0;
         if (der) seenKey = tripPairKey(c.c1, c.c2) + '|' + period + '|' + f;
         const why = (areaPick ? '방문처 기준 · ' : '')
           + (c.seats.length ? '좌석·할인 종류' : c.cls !== '일반' ? '운임표 특실' : der ? '운임표 · 할증/정차역' : '운임표');
         return 'A 업무상 확정(' + why + ')' + (c.q === '공식' ? '' : '(거리 추정)');   // ④ 때문에 '(거리 추정)' 은 서지 않지만 접미사 규칙은 남긴다
       })();
-      const keep = r => { if (seenKey) r.seenKey = seenKey; r.pair = tripPairKey(c.c1, c.c2); return r; };   // seenKey: 생성 도구(tools/build_trip_seen.py)가 반복 횟수를 세는 열쇠
+      const keep = r => { if (seenKey) r.seenKey = seenKey; r.pair = tripPairKey(c.c1, c.c2); return r; };   // seenKey: 생성 도구(tools/scope3-trip/build_trip_seen.py)가 반복 횟수를 세는 열쇠
       if (aLabel) return keep(out('A', aLabel, c.legs, c.km, c.basis, c.x14));
       if (j) return jOut();   // A 가 아니면 기준표 거리가 운임 역산보다 강한 근거다
       if (top === 2) return keep(out('B', 'B 운임표+구간 일치' + tag, c.legs, c.km, c.basis, c.x14));

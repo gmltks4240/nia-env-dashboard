@@ -1,7 +1,7 @@
 """
 관내출장 엑셀 → js/trip-data.js 안의 '반복 확인된 파생 금액' 목록 (TRIP_SEEN)
 
-    python tools/build_trip_seen.py <관내출장.xls> js/trip-data.js
+    python tools/scope3-trip/build_trip_seen.py <관내출장.xls> js/trip-data.js
 
 할증(통합 전 KTX 0.6%)·정차역 할인(SRT·통합 뒤 KTX 0.2%)으로 운임표 금액에서 파생한 금액과 '왕복 n회'로 맞춘 금액은,
 같은 구간·기간(운임 개편 전/후)·금액이 자료에 3번 이상 나온 것만 A(업무상 확정)로 본다.
@@ -21,7 +21,7 @@ import xlrd
 from playwright.sync_api import sync_playwright
 
 MIN = 3
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 
 
 def block(src, start, end):
@@ -62,7 +62,7 @@ def main(xls, out):
     kept = {k: n for k, n in sorted(cnt.items()) if n >= MIN}
     seen = {"version": "2026-11-18", "source": "관내출장 철도 행 2023-01 ~ 2026-10", "min": MIN, "keys": kept}
     blk = ("/* @trip-seen-start */\n"
-           "/* 출장(철도) 반복 확인된 파생 금액 — tools/build_trip_seen.py 가 만든 블록 (직접 고치지 마세요) */\n"
+           "/* 출장(철도) 반복 확인된 파생 금액 — tools/scope3-trip/build_trip_seen.py 가 만든 블록 (직접 고치지 마세요) */\n"
            "window.TRIP_SEEN = " + json.dumps(seen, ensure_ascii=False, separators=(",", ":")) + ";\n"
            "/* @trip-seen-end */")
     s, e = html.find("/* @trip-seen-start */"), html.find("/* @trip-seen-end */")
