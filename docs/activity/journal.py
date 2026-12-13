@@ -5,7 +5,7 @@
 합쳐진 PR 을 머리기사로 두고, 커밋은 성격별로 묶어 적는다.
 
 쓰는 법 (워크플로에서):
-    python3 tools/journal.py --since 2026-11-19 --until 2026-11-26 \
+    python3 docs/activity/journal.py --since 2026-11-19 --until 2026-11-26 \
         --week 2026-W48 --repo owner/name \
         --merged merged.json --open open.json --issues issues.json
 
@@ -146,7 +146,7 @@ def main():
     w('')
     w(f'전체 {len(rows)}개 커밋 · 합쳐진 작업 {len(merged)}건')
     w('')
-    w('<!-- .github/workflows/journal.yml 이 tools/journal.py 로 만듭니다 -->')
+    w('<!-- .github/workflows/journal.yml 이 docs/activity/journal.py 로 만듭니다 -->')
 
     sys.stdout.write('\n'.join(L) + '\n')
 
