@@ -39,7 +39,7 @@
 | 2026-12-09 | awesome-sustainable-finance | [PR #36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | 병합됨 — 리뷰·수정 요청 없음 | 외부 목록 첫 등재. 유입은 하루가 아니라 1년에 걸쳐 들어오는 쪽이라 숫자는 천천히 본다 |
 | 2026-12-09 | open-sustainable-technology | [PR #1701](https://github.com/protontypes/open-sustainable-technology/pull/1701) | 열림 — 검토 대기 | 목록 중 가장 큰 곳(별 2.6k). 외부 사용자 조건을 PR 본문에 먼저 밝혔으므로 보류 라벨이 붙을 수 있다 |
 | 2026-12-09 | awesome-decarbonization | [PR #7](https://github.com/co3org/awesome-decarbonization/pull/7) | 열림 — 검토 대기 | 목록이 작아(별 7) 유입 기대는 거의 없다. 시도 기록이 목적 |
-| 2026-12-09 | velog | [글](https://velog.io/@usyun0654/nia-env-dashboard) | 발행 직후 | 검색 유입이 목적이라 숫자는 몇 주 뒤에 본다. 첫 발행에서 맨 URL 이 링크가 안 돼 수정함 |
+| 2026-12-09 | velog | [글](https://velog.io/@usyun0654/nia-env-dashboard-opensource) | 발행 직후 | 검색 유입이 목적이라 숫자는 몇 주 뒤에 본다. 첫 발행에서 맨 URL 이 링크가 안 돼 수정함 |
 
 ### 그날의 숫자
 

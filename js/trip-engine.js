@@ -25,6 +25,15 @@
   //   공식값과 소수점까지 같아 숫자는 처음부터 맞았다 — 053·058 과 같은 상황이다. 두 이름 모두 등록한다.
   const TRIP_SUSEO_KM = { 동탄: 32.4, 지제: 53.4, 천안아산: 78.5, 오송: 107.2, 대전: 142.3,
     김천구미: 216.1, 동대구: 269.2, 신경주: 318.2, 경주: 318.2, 울산: 348.2, 부산: 399.9 };
+  //  **공식 거리표에 없던 네 쌍** — 사용자 승차권이 이 역들을 보여 줘서 넣었다 (2026-12-13 · docs/decisions/081).
+  //   전부 한국철도공사 '철도운행거리 2024-09-01' 의 수치를 경로대로 이어 붙인 값이다.
+  //     청량리–안동  219.4  = 14-중앙 시트 청량리 행의 안동 칸 그대로
+  //     서울–행신     14.9  = 7-경의 시트 서울 행의 행신 칸 그대로
+  //     서울–서대전  160.8  = 오송–서울 124.7 + 오송–대전조차장 30.4(1-경부KTX) + 대전조차장–서대전 5.7(10-호남)
+  //     동대구–동탄  236.8  = SR 공식 수서–동대구 269.2 − 수서–동탄 32.4 (같은 수서평택고속선 위라 차가 역간거리다)
+  //   용산 쪽은 경부선 서울–용산 3.2 를 빼고 더한다(동대구–서울 286.7 − 동대구–용산 283.5 로 확인된 값).
+  const TRIP_EXTRA_KM = [['청량리', '안동', 219.4], ['서울', '행신', 14.9], ['서울', '서대전', 160.8],
+    ['용산', '서대전', 157.6], ['동대구', '동탄', 236.8], ['수서', '동탄', 32.4]];
   // 서대구는 KTX 운행거리 시트에 없다. 거리는 같은 엑셀(한국철도공사 '철도운행거리 2024-09-01')의
   //  공식 수치를 **경로대로 이어 붙여** 구한다 — 서대구 정차 열차는 고속선을 직통하지 않고 연결선으로 우회한다.
   //  근거: docs/decisions/060-서대구-연결선-우회거리.md
@@ -49,6 +58,14 @@
   const TRIP_SEODAEGU_UP = 6.4;      // 북쪽 역: 동대구까지 거리에 더한다 (연결선 우회)
   //  남쪽 역에서 서대구까지는 우회가 없다 — 열차는 동대구·대구를 지나 서대구에 선다
   const TRIP_SEODAEGU_DN = 7.4;      // 남쪽 역: 동대구까지 거리에 더한다 (서대구–동대구 역간거리)
+  //  일반선(KTX 가 안 가는 노선) 기준 운임 — 사용자가 승차권으로 확인한 값(2026-12-09 장소_질의.xlsx).
+  //   그 역의 운임만 '확인'이고 같은 노선 다른 역은 거리에 비례해 추정한다(강릉선과 같은 방식).
+  //   대표역을 남춘천·홍성으로 둔 근거: 확인된 승차권이 강원스마트쉼센터(도청사)=남춘천↔용산 9,600,
+  //   충남스마트쉼센터(충남도청)=홍성↔아산 4,800 이었다
+  const TRIP_LINE_REF = {
+    경춘선: { stn: '남춘천', fare: 9600, alt: [9100], note: 'ITX-청춘 남춘천↔용산 9,600(자유석 9,100)' },
+    장항선: { stn: '홍성', fare: 4800, alt: [], note: '새마을 홍성↔아산 4,800' },
+  };
   const TRIP_GANG_FARE = 27600;              // 서울–강릉 KTX 일반실 편도 — 편도·왕복을 가르는 데만 씀(역별 운임은 거리에 비례한다고 봄)
   const TRIP_STN_CITY = { 서울: '서울', 용산: '서울', 광명: '서울', 수서: '서울', 영등포: '서울', 동대구: '대구', 서대구: '대구', 오송: '세종' };
   // 같은 도시의 '부역' — 금액이 여러 역과 맞을 때는 대표역(서울·동대구)을 먼저 본다
@@ -76,7 +93,7 @@
   const TRIP_NORTH = ['서울', '용산', '광명', '천안아산', '오송', '대전', '김천구미', '영등포'];   // 서대구 기준 북쪽 역
   // 표준 지점(도시) — AI 분류 함수도 이 목록 안에서만 고름
   const TRIP_POINTS = ['대구', '서울', '세종', '대전', '부산', '천안아산', '김천구미', '경주', '울산', '포항', '광주송정', '나주', '익산', '전주',
-    '목포', '여수EXPO', '순천', '진주', '창원', '밀양', '공주', '정읍', '강릉선', '제주', '기타'];
+    '목포', '여수EXPO', '순천', '진주', '창원', '밀양', '공주', '정읍', '강릉선', '춘천권', '홍성권', '제주', '기타'];
   // 글자가 우연히 겹치는 함정을 피함: '해운대구'의 대구 · '연수원'의 수원 · '경기장'의 경기 · 다른 도시의 혁신도시·중구 · 세종대(서울) · 정부서울/대전/과천청사 · 경기 광주
   // 2026-11-18 추가: 경산(→대구, 인수인계 기준) · 수도권 시·지명 · 세종·대전·김천 소재 기관 · 자료에 반복해 나오는 오타(사울·서욻·새종·댜구 등)
   const TRIP_PAT = [
@@ -86,7 +103,12 @@
     ['대전', /대전|유성|대덕|소상공인시장진흥공단|한국철도공사|국가정보자원관리원|한국화학연구원|유클리드소프트|^(?!.*서울).*ETRI|한밭/], ['부산', /(?<!양산)부산|해운대|벡스코|일주지앤에스/], ['천안아산', /천안|아산(?!병원|정책|나눔|재단)/], ['김천구미', /김천|구미|한국도로공사/],
     ['경주', /경주/], ['울산', /울산|울주/], ['포항', /포항|경북스마트쉼센터|경북센터/], ['광주송정', /^(?!.*경기).*광주|나주(?=$)/], ['나주', /나주|빛가람/], ['익산', /익산/],
     ['전주', /전주|완주|^(?!.*(정읍|익산|군산|무주|남원|김제|고창|부안)).*전북/], ['목포', /목포|무안/], ['여수EXPO', /여수|전남스마트쉼센터/], ['순천', /순천/], ['진주', /진주/],
-    ['창원', /창원|마산|진해|경남스마트쉼센터/], ['밀양', /밀양/], ['공주', /공주/], ['정읍', /정읍/], ['강릉선', /강릉|평창|진부|횡성|둔내/], ['제주', /제주|서귀포|^(?!.*서울).*글로벌센터/]
+    ['창원', /창원|마산|진해|경남스마트쉼센터/], ['밀양', /밀양/], ['공주', /공주/], ['정읍', /정읍/], ['강릉선', /강릉|평창|진부|횡성|둔내/],
+    //  2026-12-11 — KTX 가 안 가는 노선(경춘선·장항선). 넣기 전에는 어느 도시로도 안 잡혀 교통비가
+    //   엉뚱한 KTX 구간으로 설명됐다('춘천→서울 19,200원' → 'KTX 용산→천안아산 편도 특실').
+    //   '예산'(돈)·'청소'·'신성' 처럼 다른 뜻으로 읽힐 역 이름은 일부러 뺐다
+    ['춘천권', /춘천|가평|청평|강촌|김유정|굴봉산|백양리|대성리|강원스마트쉼센터|강원도청|강원특별자치도/],
+    ['홍성권', /홍성|홍북|보령|광천역|삽교|충남스마트쉼센터|충남도청/], ['제주', /제주|서귀포|^(?!.*서울).*글로벌센터/]
   ];
   const tripR1 = x => Math.round(x * 10) / 10;
   const tripCity = s => TRIP_STN_CITY[s] || s;
@@ -103,7 +125,7 @@
   }
   //  FARE(코레일 KTX 운임표, 기간별)가 있으면: 2026-08-31 까지는 [옛 기준표 + 2025년판], 2026-09-01 부터는 [2026년판]만 씀(통합 뒤 SRT 운임표·옛 판정기준은 쓰지 않음)
   function tripBuildRef(REF, FARE) {
-    const DT = new Map(REF.dist.map(([a, b, km]) => [tripPairKey(a, b), km]));
+    const DT = new Map([...REF.dist, ...TRIP_EXTRA_KM].map(([a, b, km]) => [tripPairKey(a, b), km]));
     const official = (a, b) => DT.get(tripPairKey(a, b));
     // 역간 거리: 공식 거리표 → 수서는 SR 공식표(TRIP_SUSEO_KM) → 서대구는 참고값으로 추정
     const dist = (a, b) => {
@@ -292,8 +314,96 @@
       //  도시가 둘 이상인 라벨은 출발·목적 도시가 겹치지 않을 때만 — 서울→(경유 대구)→서울 같은 왕복 모양 행이 편도 라벨로 접혀
       //  거리가 2배 틀린 A 가 되는 것을 막는다(2026-11-21). 도시 하나짜리 라벨(서울→서울 선이동)에는 겹침 요건이 없다
       const apart = cities.length < 2 || !O.some(x => D.includes(x));
-      const hit = apart && labs.items.find(l => l.key === lk && (!l.period || l.period === period));
+      //  라벨은 글자에 적힌 역을 덮어쓰지 않는다 — l.unless 에 걸리면 그 행은 라벨을 쓰지 않고 규칙으로 간다.
+      //   2026-12-11: L56(서대구↔서울 84,600)이 '동대구역 → 서울역' 이라고 적힌 행 4개에도 걸렸다.
+      //   라벨은 금액과 도시로만 찾으므로 역 이름을 보지 못한다
+      const ptxt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ');
+      //  date = 그 날짜 행에만 (승차권으로 그 한 행을 확인한 경우) · only = 글자에 이 말이 있어야 쓴다
+      const rdate = String(row.date ?? '').slice(0, 10);
+      const hit = apart && labs.items.find(l => l.key === lk && (!l.period || l.period === period)
+        && !(l.unless && new RegExp(l.unless).test(ptxt))
+        && (!l.date || l.date === rdate)
+        && (!l.only || new RegExp(l.only).test(ptxt)));
       if (hit) return { ...out('A', 'A 업무상 확정(사용자 확인)', hit.legs, hit.km, hit.basis), label: hit.id };
+    }
+    //  일반선(경춘선·장항선) — KTX 가 안 가는 노선. 거리는 공식(@trip-lines · 철도운행거리 2024-09-01),
+    //   노선 운임은 사용자가 승차권으로 확인한 역 하나(TRIP_LINE_REF)만 '확인'이고 나머지 역은 거리에 비례해 추정한다.
+    //   KTX 쪽과 계수가 같아(일반철도 0.0219) 강릉선처럼 구간별로 계수를 나누지 않는다.
+    const lines = (typeof window !== 'undefined' && window.TRIP_LINES) ? window.TRIP_LINES.lines : [];
+    const line = lines.find(l => O.includes(l.city) || D.includes(l.city));
+    if (line && TRIP_LINE_REF[line.id]) {
+      const rf = TRIP_LINE_REF[line.id], stns = Object.keys(line.km);
+      const txt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ');
+      //  글자에 그 노선 역 이름이 적혀 있으면 그 역(여럿이면 먼 역), 없으면 승차권으로 확인된 대표역.
+      //   권역 이름과 같은 역(춘천권의 '춘천')은 글자가 도시를 뜻할 때가 많아 역으로 읽지 않는다 —
+      //   그렇게 읽으면 '춘천→서울 19,200' 이 춘천역(98km) 거리비례 추정 운임 9,900 과 어긋나 D 로 떨어졌다
+      const cityWord = line.city.replace(/권$/, '');
+      const named = stns.filter(t => t !== line.hub && t !== cityWord && txt.includes(t)).sort((x, y) => line.km[y] - line.km[x]);
+      const far = named[0] || rf.stn, kmL = line.km[far], exact = far === rf.stn;
+      const lf = exact ? rf.fare : Math.round(rf.fare * kmL / line.km[rf.stn] / 100) * 100;
+      const others = [...new Set([...O, ...D])].filter(c => c !== line.city), hubCity = tripCity(line.hub);
+      //  반대쪽 도시에서 환승역(용산·천안아산)까지 KTX·SRT — 대표역 먼저
+      const F = others.filter(c => c !== hubCity)
+        .flatMap(c => (ref.byCity.get(tripPairKey(c, hubCity)) || []).filter(s => s.cls === '일반'))
+        .sort((x, y) => (y.main ? 1 : 0) - (x.main ? 1 : 0) || y.km - x.km || y.fare - x.fare);
+      if (others.length && !F.length && !others.includes(hubCity))   // 반대쪽이 어딘지 몰라 이을 수 없음
+        return out('D', 'D 추정', f < 1.5 * lf ? 1 : 2, tripR1(Math.min(f / TRIP_RATE, TRIP_KM_CAP)),
+          `${line.id}(${far} ${kmL}km): 반대쪽 장소를 몰라 운임÷km당 운임`);
+      const LF = exact ? [rf.fare, ...(rf.alt || [])] : [lf];          // 확인된 역은 좌석 종류까지 후보로
+      const tail = l => `${line.hub}-${far} ${kmL}km(${exact ? 'ITX·새마을 운임 ' + l.toLocaleString('ko-KR') + ' 확인' : rf.stn + ' 운임 기준 거리비례 추정'})`;
+      //  KTX 쪽 후보를 전부 돌린다 — 대표역 하나만 보면 같은 구간의 다른 운임(43,500 vs 43,800)을 놓친다.
+      //   왕복은 갈 때와 올 때 운임이 다를 수 있어(29,300 + 28,200) 두 겹으로 돈다. 강릉선 분기와 같은 방식
+      const mk = (ss, l) => {
+        //  ④ 거리 — 노선 쪽도 KTX 쪽도 공식이어야 한다. 왕복은 **갈 때와 올 때 거리가 같을 때만** A:
+        //   역쌍이 다르면 어느 역에서 탔는지 고른 셈이라 추측이다. 2026-12-11 이 가드 없이는 '동대구→홍성
+        //   67,100' 이 동대구+서대구 짝으로 488.0km A 가 됐는데 사용자 확인값은 481.6km 였다.
+        //   같은 역쌍의 할인만 다른 짝(29,500 + 29,100)은 거리가 같으므로 A 로 둔다 — 처음에 객체가 다르다는
+        //   이유로 막았더니 '68,200 = 동대구↔천안아산 왕복' 이 B 로 떨어졌다
+        const sym = ss.length < 2 || (ss[0] ? ss[0].km : 0) === (ss[1] ? ss[1].km : 0);
+        const okKm = exact && sym && ss.every(x => !x || x.q === '공식');
+        const km = tripR1(ss.reduce((t, x) => t + (x ? x.km : 0), 0) + kmL * ss.length);
+        const trunk = ss.filter(Boolean).map(x => `${x.a}-${x.b} ${x.km}km`).join(' + ');
+        const why = okKm ? `A 업무상 확정(${line.id} 공식거리 + 확인 운임)`
+          : !exact ? 'B 운임표+구간 일치(노선 운임 추정)'
+          : !sym ? 'B 운임표+구간 일치(갈 때·올 때 구간이 달라 확정 못 함)' : 'B 운임표+구간 일치(거리 추정)';
+        return out(okKm ? 'A' : 'B', why,
+          ss.length, km, `${line.id} ${ss.length === 2 ? '왕복' : '편도'}: ${trunk ? trunk + ' + ' : ''}${tail(l)}`
+          + ` · 운임 ${ss.map(x => ((x ? x.fare : 0) + l).toLocaleString('ko-KR')).join(' + ')}`);
+      };
+      const cand = F.length ? F : [null];
+      //  맞는 조합을 **전부** 모은다. 짝 찾기가 자유로워서 합만 맞는 다른 조합이 쉽게 나오고,
+      //   거리가 서로 다르면 어느 것이 그 행의 이동인지 알 수 없다 — 그때는 A 가 아니라 B 다(026 과 같은 기준).
+      //   2026-12-11: 이 가드 없이는 '동대구→홍성 67,100' 이 사용자 확인값 481.6km 가 아닌 488.0km 로 A 가 됐다
+      const found = [];
+      for (const l of LF) for (const s1 of cand) if ((s1 ? s1.fare : 0) + l === f) found.push([[s1], l]);
+      for (const l of LF) for (const s1 of cand) for (const s2 of cand)
+        if ((s1 ? s1.fare : 0) + (s2 ? s2.fare : 0) + 2 * l === f) found.push([[s1, s2], l]);
+      if (found.length) {
+        const kmOf = ([ss]) => tripR1(ss.reduce((t, x) => t + (x ? x.km : 0), 0) + kmL * ss.length);
+        const kms = [...new Set(found.map(kmOf))];
+        //  대표역 조합을 먼저 — 거리가 하나로 모일 때 어느 것을 적든 같지만 근거 문구가 읽기 쉬워진다
+        const symOf = ([ss]) => ss.length < 2 || (ss[0] ? ss[0].km : 0) === (ss[1] ? ss[1].km : 0);
+        const pick = found.sort((x, y) => x[0].length - y[0].length
+          || (symOf(y) ? 1 : 0) - (symOf(x) ? 1 : 0)
+          || y[0].filter(z => z && z.main).length - x[0].filter(z => z && z.main).length)[0];
+        if (kms.length === 1) return mk(pick[0], pick[1]);
+        const r = mk(pick[0], pick[1]);
+        return { ...r, grade: 'B', gradeLabel: 'B 운임표+구간 일치(설명이 여러 개)',
+          basis: r.basis + ` — 같은 금액을 설명하는 조합이 ${found.length}개이고 거리가 ${kms.sort((x, y) => x - y).map(k => k + 'km').join(' / ')} 로 달라 확정 못 함` };
+      }
+      const rep = F[0], one = (rep ? rep.fare : 0) + lf, kmOne = tripR1((rep ? rep.km : 0) + kmL);
+      //  교통비가 편도 운임과 너무 동떨어지면 그 경로를 갔다고 볼 수 없다 — 운임으로 거리를 역산한다.
+      //   밑으로 벗어난 쪽(부분 정산·버스)을 안 막았을 때 '11,800원 대구→춘천' 이 77.8km → 382km 로
+      //   4.9배 과대가 됐다. 위로 벗어난 쪽은 028 과 같은 2.5배 기준
+      const rate = rep ? TRIP_RATE : lf / kmL;      // 노선만 타는 행은 그 노선의 km당 운임으로
+      if (f < 0.9 * one || f >= 2.5 * one)
+        return out('D', 'D 추정', f < 1.5 * one ? 1 : 2, tripR1(Math.min(f / rate, TRIP_KM_CAP)),
+          `${line.id}(${far} ${kmL}km): 교통비 ${f.toLocaleString('ko-KR')} 가 편도 ${one.toLocaleString('ko-KR')} 의 `
+          + `${(f / one).toFixed(1)}배라 그 경로로 볼 수 없음 — 운임÷km당 운임(${Math.round(rate * 10) / 10}원/km)`);
+      const legs = f < 1.5 * one ? 1 : 2;
+      return out('D', 'D 추정', legs, tripR1(kmOne * legs),
+        `${line.id} ${legs === 2 ? '왕복' : '편도'}: ${rep ? `${rep.a}-${rep.b} ${rep.km}km + ` : ''}${tail(lf)}`
+        + ` · 교통비 ${f.toLocaleString('ko-KR')} 는 편도 ${one.toLocaleString('ko-KR')} 의 ${(f / one).toFixed(1)}배(운임 불일치)`);
     }
     if (gang) {
       // 타는 역·내리는 역을 추정: 강릉선 쪽은 장소 글자의 역(여럿이면 가장 먼 역 · 글자에 없으면 강릉), 반대쪽은 그 도시에서 서울까지 간 뒤 강릉선으로 갈아탐
@@ -420,7 +530,21 @@
       //   사용자 승차권: 선도소프트·클로잇 84,800 = 광명–동대구 41,300 + 동대구–서울 43,500 = 551.4km.
       //   종전에는 대표역 필터가 먼저여서 광명 후보(운임표 그대로)가 걷히고 '43,500 의 5% 할인' 이 남아 573.4km 였다.
       //   대표역 선호는 **같은 파생 단계 안에서만** 쓴다 — 서대구(293.1)가 동대구(286.7)를 이기는 것은 그대로 막힌다(060).
-      const z = top === 2 && nb.some(c => c.dk === 0) ? nb.filter(c => c.dk === 0) : nb;   // 운임표 그대로가 있으면 그것만
+      const z0 = top === 2 && nb.some(c => c.dk === 0) ? nb.filter(c => c.dk === 0) : nb;   // 운임표 그대로가 있으면 그것만
+      //  **대표역 기본값 — 애매하면 동대구·서울로 본다** (2026-12-11 사용자 규칙:
+      //   "우리회사는 동대구역이 기준이고 서울은 서울사무소(무교동 소재)가 기본이야. 애매한거는 일단 동대구-서울로 때려맞추면돼").
+      //   026 의 'dk 0 먼저' 를 뒤집지 않는다 — 그 길이 거리를 하나로 모으면 그대로 간다(승차권으로 확인된 길이다 · 078).
+      //   거리가 갈려 어차피 확정 못 하는 행에서만, 대표역만 쓰는 후보가 거리를 하나로 모으면 그것으로 때려맞춘다.
+      const oneKm = arr => {
+        if (!arr.length) return false;
+        const k = arr.map(x => x.km), hi = Math.max(...k);
+        return hi - Math.min(...k) <= TRIP_A_KM_TOL * hi;
+      };
+      let z = z0;
+      if (top === 2 && !oneKm(z0)) {
+        const mo = nb.filter(c => c.main);
+        if (oneKm(mo)) z = mo;
+      }
       const m0 = z.some(c => c.main), mm = z.filter(c => !!c.main === m0);
       const dkm = Math.min(...mm.map(c => c.dk)), lo = mm.filter(c => c.dk === dkm);
       const t0 = Math.min(...lo.map(tier)), exact = lo.filter(c => tier(c) === t0);
@@ -458,6 +582,35 @@
       if (!od.length && spread <= 0.05) return out('C', 'C 운임표만 일치' + tag, c.legs, c.km, c.basis, c.x14);
     }
     if (j) return jOut();   // 후보가 아예 없을 때도 기준표 거리를 쓴다
+    //  **경로표** — 사용자가 승차권으로 확인해 준 '그 금액의 실제 이동경로' 를 쌓아 둔 표(@trip-routes).
+    //   라벨(TRIP_LABELS)은 [도시 모음 | 금액] 이 똑같아야 걸리지만, 경로표는 **금액으로 찾고 도시로 거른다**:
+    //   경로가 지나는 도시가 이 행의 출발·경유·목적 도시를 **모두 품으면** 그 경로로 본다.
+    //   승차권이 보여 준 실제 이동이 그런 모양이기 때문이다 — 61,800 = 오송→서울→오송→동대구 는
+    //   양 끝이 세종·대구인데 기록에는 '대구 → 서울' 이라고 적힌다. 끝만 맞춰 보면 영영 못 찾는다.
+    //  **거리가 하나로 모일 때만 쓴다** (2026-12-13 사용자 결정 — "(가)로 하는게 맞지").
+    //   같은 금액이 여러 경로인 일이 실제로 있었다(84,600 이 586.2·573.4·551.4 세 가지였다 · docs/decisions/078).
+    //   거리가 갈리면 **모른다고 두고** D 로 내린다. 긴 쪽·짧은 쪽을 고르면 근거를 댈 수 없다.
+    const rts = typeof window !== 'undefined' && window.TRIP_ROUTES;
+    if (rts) {
+      //  **목적지 글자로 거르지 않는다** — 믿을 수 없다는 것이 승차권으로 드러났다 (2026-12-13).
+      //   `동대구-동탄-동대구` 인 행 셋이 목적지에 **'서울'** 이라고 적혀 있다. 동탄은 화성이고 그 경로는
+      //   서울을 지나지도 않는다. '수도권에 간다' 는 뜻으로 서울이라 적은 것이다.
+      //   그래서 "경로가 적힌 도시를 모두 품어야 한다" 로 거르면 **사용자가 확인해 준 경로가 탈락**한다.
+      //  대신 두 가지만 본다 —
+      //   ① **출발 도시**는 품어야 한다. 어디서 출발했는지는 사무실 자리라 어긋나지 않는다
+      //   ② 그 금액의 **모든 경로가 같은 거리**여야 한다. 하나라도 다르면 모른다고 둔다
+      //   ②를 금액 전체로 보는 이유: 도시로 먼저 걸러 한 개만 남기면 '남은 하나' 가 맞는 줄 알게 된다.
+      //   64,800 은 대전 경유(446.5)와 동탄 왕복(473.6) 둘 다 실재하고, 둘 다 '대구→서울' 이라 적혀 있다
+      const all = rts.items.filter(t => t.fare === f && (!t.period || t.period === period));
+      if (all.length) {
+        const ks = all.map(t => t.km), lo = Math.min(...ks), hi = Math.max(...ks);
+        const t = all.find(x => O.every(c => x.cities.includes(c)));
+        if (t && hi - lo <= TRIP_A_KM_TOL * hi) {
+          return { ...out('B', 'B 경로표(사용자 확인 경로)', t.legs, t.km, `${t.path} — ${t.basis}`), route: t.id };
+        }
+        //  갈리면 쓰지 않는다. 무엇 때문에 못 쓰는지는 D 문구가 말해 준다
+      }
+    }
     // 운임 불일치 — 출발·목적 도시의 구간 거리를 쓰고, 기준 편도 운임의 1.5배 미만이면 편도
     const plain = od.filter(s => s.cls === '일반'), ktx = plain.filter(s => s.train === 'KTX'), L = ktx.length ? ktx : plain;
     if (L.length) {
@@ -477,12 +630,21 @@
       //   역산을 쓰면 810.5km 로 41% 과대가 된다. 1일 출장에 830km 가 찍히던 자리다.
       //   2% 로 좁힌 이유: 5% 로 하면 웨슬리퀘스트 127,100(실제 879.9km)이 +3.6% 로 걸려 573.4km 로 틀린다
       const biz = Math.abs(f / 1.4 / (2 * s.fare) - 1) <= 0.02;
+      //  **운임 비례(배수 × 구간거리)는 걷어냈다** (2026-12-13 · docs/decisions/081).
+      //   2026-12-11 에 1.2~1.5배 구간을 `배수 × 구간거리` 로 세도록 넣었다가 뺐다. 사용자 판단:
+      //   "금액당 거리환산은 너무 추정이라 아닌거 같고." 맞다 — 승차권 22행에 맞춘 비례식이고,
+      //   그 구간의 km당 운임이 다른 구간에도 통한다는 근거가 없다. 총량 +1.12t 을 되돌린다.
       if (f >= 2.5 * s.fare && !biz) {
         const cap = TRIP_RT_KM * ((Number(row.days) || 1) + 1);
         return out('D', 'D 추정', 2, tripR1(Math.min(f / TRIP_RATE, cap)),
           `구간 ${s.a}-${s.b} 왕복으로 설명 안 됨(기준 편도 ${s.fare.toLocaleString('ko-KR')} 의 ${(f / s.fare).toFixed(1)}배) — 운임÷km당 운임(151.7원/km)`);
       }
-      return out('D', 'D 추정', legs, tripR1(s.km * legs), `구간 ${s.a}-${s.b} 거리 적용(운임 불일치, 기준 편도 ${s.fare.toLocaleString('ko-KR')})`);
+      //  **그 구간을 '이동한 구간' 이라고 적지 않는다** (2026-12-13 · 081). 종전 문구는
+      //   `구간 동대구-서울 거리 적용(운임 불일치)` 이었는데, 운임이 안 맞으면 그 구간이 아니다.
+      //   사용자 지적: "운임표랑 안맞는 라벨은 무조건 틀린거야." 거리는 그 구간 값을 자리값으로 쓰되,
+      //   무엇을 모르는지 문구에 적는다 — 검증자가 이 행을 '미확정' 으로 읽어야 한다.
+      return out('D', 'D 추정', legs, tripR1(s.km * legs),
+        `교통비 ${f.toLocaleString('ko-KR')} 를 운임표로 설명하지 못함 — 실제 경로 미확인, ${s.a}-${s.b} 거리를 자리값으로 둠(기준 편도 ${s.fare.toLocaleString('ko-KR')})`);
     }
     return out('D', 'D 추정', f < 65000 ? 1 : 2, tripR1(Math.min(f / TRIP_RATE, TRIP_KM_CAP)), '운임÷km당 운임(151.7원/km)');
     };
