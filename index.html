@@ -588,7 +588,8 @@
           <li><b>① 같은 달 평년 사용량</b><span id="bs-train">직전 2개년 같은 달 평균</span></li>
           <li><b>② 추세 보정</b><span>①은 학습연도의 <b>가운데</b>를 가리키므로, 해마다 줄거나 느는 흐름이 있으면 예측할 해까지 그만큼 끌어옴 — 감축이 진행 중이면 ①만 쓸 때 예측이 높게 나와요. 추위가 심했던 해를 추세로 오해하지 않도록 날씨 몫을 먼저 뺀 총량으로 구하고, 연 ±15%까지만 반영해요</span></li>
           <li><b>③ 날씨 보정</b><span>그 달 냉난방도일이 평년(학습연도 같은 달 평균)보다 많거나 적은 만큼, 거점·에너지원별 기온 민감도를 곱해 더하거나 뺌 — 전력·도시가스·지역난방만</span></li>
-          <li><b>④ 아직 오지 않은 달</b><span>기상 관측값이 아직 없어 ①②만 사용 · 차량연료·재생에너지는 날씨와 무관하게 ①②만 사용</span></li>
+          <li><b>④ 올해 수준 보정</b><span>올해 입력된 달의 실적 합을 ①~③으로 낸 값의 합과 견줘, 그 비율을 남은 달에 곱함 — 태양광 증설처럼 올해 달라진 수준을 직전 2년 평균은 늦게 따라가기 때문이에요. 한두 달 자료가 튀어도 멀어지지 않게 0.7~1.3배까지만</span></li>
+          <li><b>⑤ 아직 오지 않은 달</b><span>기상 관측값이 아직 없어 ①②④만 사용 · 차량연료·재생에너지는 날씨와 무관하게 ①②④만 사용</span></li>
         </ol>
         <div class="kpi-section-hd" style="margin-top:14px">사용한 기상 데이터</div>
         <div class="table-wrap basis-tbl-wrap"><table class="mini-tbl" id="bs-src-tbl"></table></div>
@@ -609,7 +610,7 @@
     </div>
     <div class="basis-grid basis-grid-2">
       <div>
-        <div class="kpi-section-hd">기온 민감도와 추세 <span class="hd-note">학습연도 자료로 추정 · 냉난방도일 1(℃·일)이 늘 때 한 달 사용량 변화 · 추세는 날씨 몫을 뺀 연평균 증감</span></div>
+        <div class="kpi-section-hd">기온 민감도와 추세 <span class="hd-note">학습연도 자료로 추정 · 냉난방도일 1(℃·일)이 늘 때 한 달 사용량 변화 · 추세는 날씨 몫을 뺀 연평균 증감 · 올해 수준은 올해 실적 ÷ 모델 값</span></div>
         <div class="table-wrap basis-tbl-wrap"><table class="mini-tbl" id="bs-slope-tbl"></table></div>
       </div>
       <div>
@@ -1688,14 +1689,14 @@
 })();
 </script>
 <!-- 앱 스크립트: 순서가 중요함 (core → … → main). 고친 뒤 python tools/bump_version.py -->
-<script src="js/config.js?v=6523d0a278"></script>
-<script src="js/core.js?v=aba9f2b2fc"></script>
+<script src="js/config.js?v=da90f1ecd7"></script>
+<script src="js/core.js?v=f3d87b5c59"></script>
 <script src="js/demo-data.js?v=5896809b0e"></script>
 <script src="js/ui.js?v=21bd414136"></script>
 <script src="js/charts.js?v=ce6868cd31"></script>
-<script src="js/dashboard.js?v=e766432bef"></script>
+<script src="js/dashboard.js?v=71d147de9c"></script>
 <script src="js/home.js?v=2c12484808"></script>
-<script src="js/outlook.js?v=5084f6f961"></script>
+<script src="js/outlook.js?v=e0bc220563"></script>
 <script src="js/input.js?v=870d33fd95"></script>
 <script src="js/manage.js?v=76c69a3afe"></script>
 <!-- Scope 3 출장: 데이터 → 엔진 → 화면 순서 -->

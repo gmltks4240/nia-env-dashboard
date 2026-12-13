@@ -1252,7 +1252,8 @@
       if (!h || !train.some(y => Object.keys(h).some(k => k.startsWith(y)))) return;
       const wx = wxBySite?.[s], hTrain = Object.fromEntries(Object.entries(h).filter(([k]) => !k.startsWith(yr)));
       const pW = forecastMonthly(hTrain, wx, train, yr, true), p0 = forecastMonthly(hTrain, wx, train, yr, false);
-      slopes.push({ s, t, kH: pW.kH, kC: pW.kC, wx: !!wx, yrRate: pW.yrRate });
+      const pL = forecastMonthly(h, wx, train, yr, true);   // 올해 입력된 달까지 넣어 '올해 수준' 배수를 봄
+      slopes.push({ s, t, kH: pW.kH, kC: pW.kC, wx: !!wx, yrRate: pW.yrRate, lvRate: pL.lvRate, lvN: pL.lvN });
       m12(i => {
         const k = `${yr}-${pad(i + 1)}`, a = h[k];
         if (a == null || pW[i].pred == null || !wx?.[k]?.full) return;
@@ -1267,10 +1268,14 @@
       const p = (r - 1) * 100;
       return `<span class="${p < 0 ? 'ok' : 'warn'}">${p > 0 ? '+' : ''}${fmt(p, 1)}%<small>/년</small></span>`;
     };
+    // 올해 수준 → 사람이 읽는 말 (0.9 → '모델보다 -10.0%') · 입력된 달이 없으면 보정 없음
+    const lvTxt = r => !r.lvN ? '<span class="cmp-na">입력 전</span>'
+      : Math.abs(r.lvRate - 1) < 0.005 ? `<span class="cmp-na" title="${r.lvN}개월 견줌">모델과 같음</span>`
+      : `<span class="${r.lvRate < 1 ? 'ok' : 'warn'}" title="올해 입력된 ${r.lvN}개월의 실적 합 ÷ 모델 값 합 · 남은 달 예측에 곱해요 (0.7~1.3배)">${r.lvRate > 1 ? '+' : ''}${fmt((r.lvRate - 1) * 100, 1)}%</span>`;
     $('bs-slope-tbl').innerHTML = !slopes.length ? '<tbody><tr><td class="table-empty">학습할 자료가 없어요</td></tr></tbody>' :
-      '<thead><tr><th>거점</th><th>에너지원</th><th class="r">난방도일 +1</th><th class="r">냉방도일 +1</th><th class="r">해마다 추세</th></tr></thead><tbody>' +
+      '<thead><tr><th>거점</th><th>에너지원</th><th class="r">난방도일 +1</th><th class="r">냉방도일 +1</th><th class="r">해마다 추세</th><th class="r" title="올해 실적이 모델보다 얼마나 많거나 적은지 — 남은 달 예측에 그대로 이어 가요">올해 수준</th></tr></thead><tbody>' +
       slopes.map(r => `<tr><td>${r.s}</td><td>${r.t}</td>${r.wx ? `<td class="r">${k(r.kH, r.t)}</td><td class="r">${k(r.kC, r.t)}</td>`
-        : '<td colspan="2" class="warn">기상 데이터 없음</td>'}<td class="r">${trendTxt(r.yrRate)}</td></tr>`).join('') + '</tbody>';
+        : '<td colspan="2" class="warn">기상 데이터 없음</td>'}<td class="r">${trendTxt(r.yrRate)}</td><td class="r">${lvTxt(r)}</td></tr>`).join('') + '</tbody>';
     const rows = [...WX_TYPES].filter(t => ev[t]?.a > 0);
     // 오차를 막대로 (짧을수록 정확) — 기상연동 예측 vs 같은 달 평균만 · 어느 쪽이 나은지 한눈에
     const errMax = Math.max(1e-9, ...rows.map(t => Math.max(ev[t].w, ev[t].b) / ev[t].a * 100));

@@ -5,7 +5,7 @@
 여러 사람이 각자 브랜치에서 '다음 빈 번호'를 집으면 상대 것을 볼 수 없어 또 생긴다.
 사람이 눈으로 막는 대신 CI 가 막는다.
 
-구간: 기반 001~049 · 출장 050~099 · 홍보 100~149 · 화면 150~199 (CLAUDE.md)
+구간: 기반 001~049 · 출장 050~099 · 홍보 100~149 · 화면 150~199 · 예측·지표 200~249 (CLAUDE.md)
 """
 import os, re, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -14,7 +14,7 @@ from harness import test_name, ok, summary
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEC = os.path.join(ROOT, 'docs', 'decisions')
 EXT = ('.md', '.js', '.py', '.html', '.css', '.sh', '.yml')
-BANDS = [('기반', 1, 49), ('출장', 50, 99), ('홍보', 100, 149), ('화면', 150, 199)]
+BANDS = [('기반', 1, 49), ('출장', 50, 99), ('홍보', 100, 149), ('화면', 150, 199), ('예측', 200, 249)]
 
 
 def _records():

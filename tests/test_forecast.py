@@ -2,7 +2,8 @@
 기상연동 예측 모델 검증 — index.html 의 @model-start … @model-end 블록을 그대로 꺼내
 성질을 아는 표본에 돌려 본다. (화면을 띄우지 않고 모델 코드만 평가)
 
-모델:  pred[m] = 같은 달 평균(학습연도) + kH·ΔHDD + kC·ΔCDD
+모델:  pred[m] = (같은 달 평균(학습연도) × 추세 + kH·ΔHDD + kC·ΔCDD) × 올해 수준
+       올해 수준 = 올해 입력된 달의 실적 합 ÷ 같은 식으로 낸 값의 합 (0.7~1.3)
 """
 import pathlib
 import re
@@ -53,7 +54,8 @@ def run_model(page, hist, wx, train_years, cur_year, use_wx):
     return page.evaluate(
         """([hist, wx, train, cur, useWx]) =>
              { const r = forecastMonthly(hist, wx, train, cur, useWx);
-               return { pred: r.map(x => x.pred), kH: r.kH, kC: r.kC, yrRate: r.yrRate }; }""",
+               return { pred: r.map(x => x.pred), kH: r.kH, kC: r.kC, yrRate: r.yrRate,
+                        lvRate: r.lvRate, lvN: r.lvN }; }""",
         [hist, wx, train_years, cur_year, use_wx],
     )
 
@@ -153,6 +155,35 @@ def run():
         r = run_model(page, make_hist(["2025"]), make_wx(["2025", "2026"]), ["2025"], "2026", True)
         H.ok(r["yrRate"] == 1, f"연변화율 1 고정 — got {r['yrRate']}")
         H.ok(pct_err(r["pred"], [800_000] * 12) < 0.01, "작년 값 그대로")
+
+        # ── 9. 올해 수준 보정: 올해가 평소보다 10% 적으면 남은 달도 10% 적게 ──
+        #        (태양광 증설처럼 해가 바뀌며 생긴 변화 — docs/decisions/200)
+        H.test_name("올해 수준 보정")
+        yrs = ["2024", "2025"]
+        hist = make_hist(yrs)                              # 해마다 800,000 그대로
+        for m in ["01", "02", "03"]:
+            hist[f"2026-{m}"] = 720_000                    # 올해는 석 달째 10% 적음
+        wx = make_wx(yrs + ["2026"])
+        r = run_model(page, hist, wx, yrs, "2026", True)
+        H.ok(r["lvN"] == 3, f"견준 달 3개 — got {r['lvN']}")
+        H.ok(abs(r["lvRate"] - 0.9) < 0.001, f"올해 수준 0.90 — got {r['lvRate']:.4f}")
+        H.ok(abs(r["pred"][3] - 720_000) / 720_000 < 0.001, f"4월 예측 720,000 — got {r['pred'][3]:,.0f}")
+        H.ok(all(p is None for p in r["pred"][:3]), "입력된 1~3월은 예측하지 않음")
+
+        # ── 10. 올해 수준도 상한이 있다 (한 달 자료가 튀어도 남은 달이 무너지지 않게) ──
+        H.test_name("올해 수준 상한")
+        hist = make_hist(yrs)
+        hist["2026-01"] = 100_000                          # 입력 실수로 보이는 값
+        r = run_model(page, hist, wx, yrs, "2026", True)
+        H.ok(abs(r["lvRate"] - 0.7) < 1e-9, f"0.7 아래로 안 내려감 — got {r['lvRate']:.4f}")
+        hist["2026-01"] = 5_000_000
+        r = run_model(page, hist, wx, yrs, "2026", True)
+        H.ok(abs(r["lvRate"] - 1.3) < 1e-9, f"1.3 위로 안 올라감 — got {r['lvRate']:.4f}")
+
+        # ── 11. 올해 입력이 없으면 보정하지 않는다 ──
+        H.test_name("올해 입력 없음")
+        r = run_model(page, make_hist(yrs), wx, yrs, "2026", True)
+        H.ok(r["lvRate"] == 1 and r["lvN"] == 0, f"배수 1 · 견준 달 0 — got {r['lvRate']}, {r['lvN']}")
 
         br.close()
     return H.summary()

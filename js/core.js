@@ -16,6 +16,14 @@
   const SITE_SHORT = Object.fromEntries(CONFIG.sites.map(s => [s.name, s.short || s.name]));   // 좁은 화면·표용 짧은 이름
   const PUE_SITES  = CONFIG.sites.filter(s => s.pue).map(s => s.name);                         // 전산실이 있는 거점
   const shortOf    = si => SITE_SHORT[si] || si;
+  // 연면적 (㎡) — 증축하면 그 달부터 바뀜 · '㎡당 사용량' 지표용 (예측에는 쓰지 않음 — docs/decisions/200)
+  const SITE_AREA  = Object.fromEntries(CONFIG.sites.filter(s => s.area?.length).map(s => [s.name, s.area]));
+  const areaAt = (site, ym) => { const a = SITE_AREA[site]; if (!a) return null;
+    let v = null; a.forEach(r => { if (!r.from || r.from <= ym) v = +r.m2; }); return v; };
+  // 그 해 평균 연면적 (12달 평균, sites 합) — 한 곳이라도 면적이 없으면 null
+  const areaOfYear = (y, sites) => sites.every(s => SITE_AREA[s])
+    ? sites.reduce((t, s) => t + Array.from({ length: 12 }, (_, i) => areaAt(s, `${y}-${String(i + 1).padStart(2, '0')}`)).reduce((a, v) => a + v, 0) / 12, 0)
+    : null;
   // 거점 묶음을 사람이 읽는 한 줄로 — 전부면 'N개 거점 합산', 하나면 그 이름, 그 밖엔 '대구+제주 합산'
   const sitesTxt = (list, { sum = true } = {}) =>
     !list || !list.length ? '없음'
@@ -534,12 +542,14 @@
     }
   }
   /* @model-start ── 기상연동 예측 모델 (순수 함수: 검증 스크립트에서도 이 코드를 그대로 사용) ── */
-  // 직전 학습연도의 '같은 달 평균'에 해마다의 추세와 냉난방도일(기준 18℃) 편차 보정을 더해, 실적이 없는 달만 예측
+  // 직전 학습연도의 '같은 달 평균'에 해마다의 추세와 냉난방도일(기준 18℃) 편차 보정을 더하고,
+  // 올해 입력된 달로 '올해 수준'을 맞춰, 실적이 없는 달만 예측
   //  hist  : { 'YYYY-MM': 사용량 }               — 한 거점·한 에너지원
   //  wx    : { 'YYYY-MM': { hdd, cdd, full } }   — 같은 거점 월별 냉난방도일 (full = 그 달 관측 완료)
   //  useWx : 기상 보정 여부 (차량연료·재생에너지는 false → 같은 달 평균만 사용)
   const DD_BASE = 18;    // 냉난방도일 기준온도(℃)
   const TREND_CAP = 0.15; // 추세는 연 ±15%까지만 인정 (자료가 튀어도 예측이 멀리 가지 않게)
+  const LEVEL_CAP = 0.3;  // 올해 수준 보정은 0.7~1.3배까지만 (한두 달 자료가 튀어도 남은 달이 멀리 가지 않게)
   function forecastMonthly(hist, wx, trainYears, curYr, useWx) {
     const MOS = ['01','02','03','04','05','06','07','08','09','10','11','12'];
     const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
@@ -585,16 +595,27 @@
         }
       }
     }
-    const out = MOS.map(m => {
-      const key = `${curYr}-${m}`, actual = hist[key] ?? null;
-      if (actual != null || base[m] == null) return { actual, pred: null };
-      const w = wx?.[key];
+    // 모델 값: 실적이 있는 달도 셈 (올해 수준 보정에 견줄 값)
+    const raw = MOS.map(m => {
+      if (base[m] == null) return null;
+      const w = wx?.[`${curYr}-${m}`];
       const adj = (useWx && w?.full && baseH[m] != null) ? kH * (w.hdd - baseH[m]) + kC * (w.cdd - baseC[m]) : 0;
       const tr = Math.pow(yrRate, Number(curYr) - baseYr[m]);   // 가운데 연도 → 예측 연도까지 추세를 끌어옴
-      return { actual: null, pred: Math.max(0, base[m] * tr + adj) };
+      return Math.max(0, base[m] * tr + adj);
+    });
+    // 올해 수준 보정: 올해 입력된 달의 '실적 합 ÷ 모델 값 합'을 남은 달에 곱함
+    //  태양광 증설처럼 해가 바뀌며 생긴 변화를 직전 2년 평균은 한참 늦게 따라감 — 올해 실적이 이미 말해 주는 수준을 이어 감
+    //  2019~2025 실제 자료 역검증: 대구본원 연말 온실가스 오차 6월 시점 3.2% → 1.8% (docs/decisions/200)
+    let sa = 0, sp = 0, lvN = 0;
+    MOS.forEach((m, i) => { const a = hist[`${curYr}-${m}`]; if (a != null && raw[i] != null) { sa += a; sp += raw[i]; lvN++; } });
+    const lvRate = lvN && sp > 0 ? Math.min(1 + LEVEL_CAP, Math.max(1 - LEVEL_CAP, sa / sp)) : 1;
+    const out = MOS.map((m, i) => {
+      const actual = hist[`${curYr}-${m}`] ?? null;
+      return actual != null || raw[i] == null ? { actual, pred: null } : { actual: null, pred: raw[i] * lvRate };
     });
     out.kH = kH; out.kC = kC;        // 학습된 기온 민감도 (예측 근거 표시용)
     out.yrRate = yrRate;             // 연평균 변화율 (예측 근거 표시용)
+    out.lvRate = lvRate; out.lvN = lvN;   // 올해 수준 보정 배수 · 견준 달 수 (예측 근거 표시용)
     return out;
   }
   // 절편 없는 2변수 최소자승. 냉난방이 늘면 사용량도 느는 방향만 인정(음수 기울기는 0)

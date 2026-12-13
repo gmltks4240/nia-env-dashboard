@@ -54,22 +54,27 @@
        pue    전산실(데이터센터)이 있어 PUE 를 입력하는 곳이면 true
        aliases 일괄 입력에서 이 이름으로도 알아듣게 할 표기들
        na     그 사업장에서 쓰지 않는 항목 — 입력 목록·화면에서 빠짐
-       wasteEF 폐기물 유효 배출계수 (tCO₂eq/ton) · 산정하지 않으면 null */
+       wasteEF 폐기물 유효 배출계수 (tCO₂eq/ton) · 산정하지 않으면 null
+       area   연면적 (㎡) — [{ from: 'YYYY-MM' 이 달부터 (처음 값은 ''), m2 }] · 증축하면 줄을 더함
+              '㎡당 사용량' 지표에만 씀 (예측에는 안 씀 — docs/decisions/200) · 없으면 null */
     sites: [
       { name: '대구본원', head: true, short: '대구', pue: true,
         aliases: ['대구', '본원'],
         coords: [35.8714, 128.6014], color: '--chart-site-dgb',
-        na: [], wasteEF: 0.477114 },
+        na: [], wasteEF: 0.477114,
+        area: [{ from: '', m2: 18583.67 }, { from: '2023-05', m2: 21027 }] },   // 증축동 2,443.33㎡ 사용승인 2023.4.19
       { name: '제주글로벌센터', short: '제주',
         aliases: ['글로벌센터', '제주청사', '제주'],
         coords: [33.4996, 126.5312], color: '--chart-site-jeju',
         na: ['휘발유', '경유', '승강기 회생제동', '지역난방', '업무용 차량', '친환경차'],
-        wasteEF: 1.138357 },
+        wasteEF: 1.138357,
+        area: [{ from: '', m2: 4956.74 }] },
       { name: '서울사무소', short: '서울', pue: true,
         aliases: ['서울'],
         coords: [37.5665, 126.9780], color: '--chart-site-seoul',
         na: ['휘발유', '경유', '승강기 회생제동', '지역난방', '업무용 차량', '친환경차'],
-        wasteEF: null },
+        wasteEF: null,
+        area: [{ from: '', m2: 11654.09 }] },   // 건물 16,445.28㎡ 중 구분소유 4,791.19㎡(지하1층·13~15층)를 뺀 NIA 사용분
     ],
 
     /* 폐기물 계수의 근거 — 화면 '숫자 출처'와 계수 표에 그대로 표시됩니다 */
