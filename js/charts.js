@@ -286,6 +286,7 @@
     }
     if (!Chart.registry.plugins.get('barLabels')) Chart.register(barLabelPlugin);
     if (!Chart.registry.plugins.get('colBand')) Chart.register(colBandPlugin);
+    if (!Chart.registry.plugins.get('readGoalGap')) Chart.register(readGoalGapPlugin);
     Object.values(CHARTS).forEach(set => Object.values(set).flat().forEach(c => c && c.destroy()));   // em = 차트 여러 개
     CHARTS[''] = makeChartSet('');
     CHARTS['y-'] = makeChartSet('y-');
@@ -329,6 +330,54 @@
     const rs = recs.filter(r => r.date?.slice(5, 7) === pad(i + 1));
     return rs.length ? sumBy(rs, f) : null;
   });
+  // 전망·로드맵에서만: 확정 목표와 예측의 차이를 표시. 기존 데이터/클릭 동작은 그대로.
+  const readChartIds = new Set(['o-chart-ghg','o-chart-re','h-chart-path','h-chart-path50','h-chart-re-path','h-chart-re-path50','h-chart-wrm']);
+  const readGoalGapPlugin = {
+    id: 'readGoalGap',
+    beforeDatasetsDraw(chart) {
+      if (!readChartIds.has(chart.canvas.id)) return;
+      const ds = chart.data.datasets, target = ds.findIndex(d => /^(자체 (배출)?목표|정부 이행 목표)$/.test(d.label));
+      const pred = ds.map((d,i) => d.$ol || d.label === '올해 연말 예측' ? i : -1).filter(i => i >= 0 && chart.isDatasetVisible(i));
+      if (target < 0 || !chart.isDatasetVisible(target) || !pred.length) return;
+      const {ctx,chartArea:a,scales:{x,y}} = chart;
+      if (!a || !x || !y) return;
+      const lower = !chart.canvas.id.includes('-re');
+      ctx.save(); ctx.beginPath(); ctx.rect(a.left,a.top,a.width,a.height); ctx.clip();
+      const w = Math.min(20,a.width / Math.max(1,chart.data.labels.length) * .55);
+      chart.data.labels.forEach((_,i) => {
+        const t = ds[target].data[i], v = pred.map(j => ds[j].data[i]).find(n => n != null);
+        if (t == null || v == null || !Number.isFinite(+t) || !Number.isFinite(+v)) return;
+        if (lower ? v <= t : v >= t) return;
+        const p = x.getPixelForValue(i), a1 = y.getPixelForValue(t), a2 = y.getPixelForValue(v);
+        ctx.fillStyle = cssVar('--red'); ctx.globalAlpha = .22;
+        ctx.fillRect(p-w/2,Math.min(a1,a2),w,Math.abs(a1-a2));
+      });
+      ctx.restore();
+    }
+  };
+  function readChartSummary(cv, ds) {
+    if (!readChartIds.has(cv.id)) return;
+    const host = cv.parentElement;
+    let box = host.previousElementSibling;
+    if (!box?.classList.contains('read-chart-summary')) {
+      box = document.createElement('div'); box.className = 'read-chart-summary'; host.before(box);
+    }
+    const goal = ds.find(d => /^(자체 (배출)?목표|정부 이행 목표)$/.test(d.label));
+    const preds = ds.filter(d => d.$ol || d.label === '올해 연말 예측');
+    const chart = Chart.getChart(cv), labels = chart?.data.labels || [];
+    const pct = cv.id.includes('-re'), unit = pct ? '%' : '톤', gapUnit = pct ? '%p' : '톤';
+    const pairs = labels.map((label,i) => ({label,t:goal?.data[i],v:preds.map(d=>d.data[i]).find(v=>v!=null)}))
+      .filter(r=>r.t!=null && r.v!=null && Number.isFinite(+r.t) && Number.isFinite(+r.v));
+    const picks = pairs.filter(r=>/^(20)?(30|50)(년)?$/.test(String(r.label)));
+    const shown = picks.length ? picks : pairs.slice(0,1);
+    box.hidden = !ds.length;
+    box.innerHTML = shown.length ? shown.map(r=>{
+      const gap = pct ? r.t-r.v : r.v-r.t;
+      return '<div><span>'+esc(String(r.label))+' · '+esc(goal.label)+'</span><strong class="'+(gap>0?'bad':'good')+'">'+
+        fmt(Math.abs(gap),1)+gapUnit+' '+(gap>0?(pct?'부족':'추가 감축 필요'):'여유')+'</strong><small>전망 '+fmt(r.v,1)+unit+' · 목표 '+fmt(r.t,1)+unit+'</small></div>';
+    }).join('')+'<p>음영 = 확정 목표 대비 부족한 구간 · 막대와 선을 눌러 기존 계산 근거를 확인하세요.</p>'
+      : '<p>막대는 실적·예측·전망, 선은 목표 또는 기준을 나타냅니다. 확정되지 않은 목표는 참고값입니다.</p>';
+  }
   // 값이 있는 계열만 그리고, 하나도 없으면 '데이터가 없습니다' 표시
   function setChart(chart, canvasId, emptyId, datasets) {
     const ds = datasets.filter(d => d.data.some(v => v != null));
@@ -337,7 +386,8 @@
     (cv.parentElement.classList.contains('chart-box') ? cv.parentElement : cv).hidden = ds.length === 0;
     // 그래프 하나짜리 카드: 자료가 없으면 표시 (올해 현황·그 해 자세히는 큰 빈 상자 대신 한 줄로 줄여 맨 아래로)
     if (card && card.querySelectorAll('canvas').length === 1) card.classList.toggle('is-empty', ds.length === 0);
-    if (chart) { chart.data.datasets = ds; chart.update(chartQuiet ? 'none' : undefined); }   // 자동 새로고침은 애니메이션 없이
+    if (chart) { chart.data.datasets = ds; chart.update(chartQuiet ? 'none' : undefined); }
+    readChartSummary(cv, ds);   // 자동 새로고침은 애니메이션 없이
   }
   // 에너지원별 작은 그래프 — 이름 · 툴팁 ('26년 실적: 123,456 kWh · 56.719 tCO₂eq' · 아래에 합계·전년 같은 달 대비)
   const emName = t => t === RE_SELF ? '재생에너지 자가발전' : t;

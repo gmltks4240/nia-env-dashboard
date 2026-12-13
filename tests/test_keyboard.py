@@ -63,6 +63,16 @@ def run():
             ok(not p.evaluate(CALC_OPEN), f"Escape → 계산 근거 닫힘 ({key} 뒤)")
 
         go(p, "outlook")
+        # 전망은 한 번에 한 구역만 보인다 — 그 줄이 있는 구역의 칩을 먼저 누른다 (사용자도 그렇게 한다)
+        sec = p.evaluate("""() => {
+            const tr = document.querySelector('#tab-outlook tr[data-rmpop]');
+            return tr ? (tr.closest('.kpi-section, .fold-sec, section, div[id$="-sec"]')?.id || '') : '';
+        }""")
+        if sec:
+            chip = p.query_selector(f'#o-toc a[data-to="{sec}"]')
+            if chip:
+                chip.click()
+                p.wait_for_timeout(400)
         p.focus("#tab-outlook tr[data-rmpop]")
         p.keyboard.press("Enter")
         p.wait_for_timeout(250)
