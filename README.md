@@ -204,7 +204,7 @@ flowchart LR
   [`docs/activity/`](docs/activity/)** 에 매주 월요일 자동으로 쌓입니다
 - **테스트 10종이 PR마다 자동으로 돕니다** — 디자인 토큰, 키보드 접근성, 계산 검증 등
 
-함께 만드는 방법은 [`CONTRIBUTING.md`](CONTRIBUTING.md) 에 있습니다.
+함께 만드는 방법은 [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) 에 있습니다.
 
 ## 누가 쓸 수 있나
 
@@ -313,8 +313,8 @@ js/main.js      탭 이벤트 · boot()  ← 반드시 마지막에 로드
 
 빌드 도구가 없습니다. 파일을 고치고 새로고침하면 바로 보입니다.
 
-- [`AUDIT.md`](AUDIT.md) — 코드 구조 점검 기록
-- [`DESIGN-REVIEW.md`](DESIGN-REVIEW.md) — 디자인 시스템 결정 사항
+- [`AUDIT.md`](docs/AUDIT.md) — 코드 구조 점검 기록
+- [`DESIGN-REVIEW.md`](docs/DESIGN-REVIEW.md) — 디자인 시스템 결정 사항
 
 (협업 규칙·결정 기록·회의록은 위 [어떻게 만들고 있나](#어떻게-만들고-있나) 참고)
 

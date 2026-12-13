@@ -131,7 +131,7 @@ python3 tests/run_all.py
 ## 브랜치
 
 `main` 에 직접 푸시하지 않는다. 브랜치를 만들어 PR 로 올린다.
-이름은 `feat/이름-주제`, `fix/`, `docs/`, `refactor/`. 자세한 것은 `CONTRIBUTING.md`.
+이름은 `feat/이름-주제`, `fix/`, `docs/`, `refactor/`. 자세한 것은 `.github/CONTRIBUTING.md`.
 
 (저장소 소유자 계정은 Repository admin bypass 로 직접 푸시할 수 있게 열려 있다 —
 사용자가 그렇게 결정했다. 그 경우에도 푸시 전 겹침 검사는 그대로 돈다.)
