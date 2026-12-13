@@ -2784,3 +2784,11 @@ html.is-demo #demo-note { display: none !important; }
 #tab-roadmap .rm-ms .rm-sub,#tab-roadmap .rm-ms .rm-law{font-size:12px}
 #tab-roadmap .rm-ms .rm-sub2{font-size:13px;line-height:1.5;padding-top:6px;border-top:1px solid var(--border);word-break:keep-all}
 @media(max-width:480px){#tab-roadmap .rm-ms{padding:10px;flex-basis:40%}#tab-roadmap .rm-ms b{font-size:20px}.read-chart-summary strong{font-size:16px}}
+/* ── 전망: 한 번에 한 구역만 ────────────────────────────────────────
+   일곱 구역을 다 쌓으면 8,000px 가 넘어 아래쪽은 아무도 보지 않는다.
+   칩(#o-toc)이 '이동' 이 아니라 '전환' 으로 동작한다. */
+#tab-outlook .o-off { display: none; }
+#o-toc a { cursor: pointer; }
+
+/* (좁은 화면 팝업 = 바텀시트는 이미 841~850줄에 있다. 중복으로 쓰지 말 것) */
+
