@@ -2726,6 +2726,9 @@ table.main-tbl tbody tr:hover>td,.sb-tbl tbody tr:hover>td{background:rgba(255,2
 #demo-bar button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* 연결 실패 화면의 '샘플로 둘러보기' — 막다른 길에 출구를 둔다 */
+/* 로그인 화면의 체험 모드 안내 — .db-demo 와 같은 모양, 자리만 다르다 */
+.auth-demo { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); text-align: center; }
+.auth-demo p { color: var(--muted); font-size: 13px; line-height: 1.7; margin-bottom: 12px; }
 .db-demo {
   margin-top: 24px; padding-top: 18px;
   border-top: 1px solid var(--border);
