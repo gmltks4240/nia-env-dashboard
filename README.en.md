@@ -12,7 +12,9 @@ Open-sourced so that other organizations under the same regime can adopt it.
 
 ### **[→ Open the live demo](https://gmltks4240.github.io/nia-env-dashboard/)** · no install, no signup
 
-<sub>Too much at once? → **[30-second calculator](https://gmltks4240.github.io/nia-env-dashboard/simulator.html)**
+<sub>**[→ Try it with sample data](https://gmltks4240.github.io/nia-env-dashboard/?demo=1)**
+— the whole dashboard, no sign-in, no server (synthetic numbers; nothing is saved).<br>
+Too much at once? → **[30-second calculator](https://gmltks4240.github.io/nia-env-dashboard/simulator.html)**
 — three numbers tell you whether you hit your 2030 target, and what it would take if you don't.</sub>
 
 | | |
