@@ -281,8 +281,11 @@
   /* ── 단추 연결 ──────────────────────────────────────────────────
      이 파일은 index.html 아래쪽(core.js 다음)에서 불러오므로 DOM 은 이미 있다. */
   (() => {
-    const inBtn = document.getElementById('btn-demo');
-    if (inBtn) inBtn.addEventListener('click', () => DEMO.enter());
+    // 들어오는 길 두 군데 — 서버 연결 실패 화면과 로그인 화면
+    ['btn-demo', 'auth-demo-btn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => DEMO.enter());
+    });
     const outBtn = document.getElementById('btn-demo-out');
     if (outBtn) outBtn.addEventListener('click', () => DEMO.exit());
     const bar = document.getElementById('demo-bar');

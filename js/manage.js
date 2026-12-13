@@ -751,7 +751,7 @@
       const key = n.key || o.key;
       if (key === 'closed_years') {
         const a = new Set(o.value || []), b = new Set(n.value || []);
-        return [...[...b].filter(y => !a.has(y)).map(y => `${icn('lock')} ${y}년 마감`), ...[...a].filter(y => !b.has(y)).map(y => `${icn('unlock')} ${y}년 마감 해제`)].join(' · ') || '변경 없음';
+        return [...[...b].filter(y => !a.has(y)).map(y => `${y}년 마감`), ...[...a].filter(y => !b.has(y)).map(y => `${y}년 마감 해제`)].join(' · ') || '변경 없음';
       }
       if (key === 'ghg_base') {   // 처음 저장(추가)은 기본값과 비교
         if (r.action === 'DELETE') return '저장한 값 삭제 (기본값으로)';

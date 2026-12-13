@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=84ed736c95">
+<link rel="stylesheet" href="css/app.css?v=7d2f28e73d">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -107,6 +107,13 @@
       <p class="auth-note">가입하면 관리자가 확인한 뒤 권한을 드려요 · <b>입력·수정</b> 데이터 입력·수정·삭제 · <b>관리자</b> 모든 기능 · 승인 전에도 현황은 볼 수 있어요</p>
     </form>
     <button type="button" class="auth-guest" id="auth-guest">← 로그인 없이 현황 보기</button>
+    <!-- 로그인 없이 보면 조회 탭 5개만 뜬다. 입력·관리가 있다는 것조차 모르고 나가므로,
+         샘플 자료로 전체를 눌러볼 수 있는 길을 여기서 알려 준다 (decisions/153) -->
+    <div class="auth-demo">
+      <p><b>입력·관리 화면까지</b> 눌러보고 싶으세요?<br>
+         가상의 샘플 자료로 전체 기능을 둘러볼 수 있어요. 서버에는 아무것도 저장되지 않아요.</p>
+      <button class="btn-demo" type="button" id="auth-demo-btn"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg> 샘플 자료로 둘러보기</button>
+    </div>
   </div>
 </div>
 
@@ -1683,18 +1690,18 @@
 <!-- 앱 스크립트: 순서가 중요함 (core → … → main). 고친 뒤 python tools/bump_version.py -->
 <script src="js/config.js?v=6523d0a278"></script>
 <script src="js/core.js?v=aba9f2b2fc"></script>
-<script src="js/demo-data.js?v=b4c84ca6d6"></script>
+<script src="js/demo-data.js?v=5896809b0e"></script>
 <script src="js/ui.js?v=21bd414136"></script>
 <script src="js/charts.js?v=ce6868cd31"></script>
 <script src="js/dashboard.js?v=e766432bef"></script>
 <script src="js/home.js?v=2c12484808"></script>
 <script src="js/outlook.js?v=5084f6f961"></script>
 <script src="js/input.js?v=870d33fd95"></script>
-<script src="js/manage.js?v=1dc4ac65ca"></script>
+<script src="js/manage.js?v=76c69a3afe"></script>
 <!-- Scope 3 출장: 데이터 → 엔진 → 화면 순서 -->
-<script src="js/trip-data.js?v=884fef62f8"></script>
-<script src="js/trip-engine.js?v=b20cfd12e4"></script>
-<script src="js/trip-ui.js?v=d4dc3f2e54"></script>
-<script src="js/main.js?v=fab88bee1d"></script>
+<script src="js/trip-data.js?v=079bff93c0"></script>
+<script src="js/trip-engine.js?v=affbe4ae2c"></script>
+<script src="js/trip-ui.js?v=80526b2308"></script>
+<script src="js/main.js?v=26495a0bf4"></script>
 </body>
 </html>

@@ -1048,9 +1048,12 @@
   /* ── CSV 내보내기 버튼 ───────────────────────────────── */
   $('btn-export').addEventListener('click', exportCSV);
 
-  /* ── 자동 새로고침 (60초) ───────────────────────────── */
+  /* ── 자동 새로고침 (60초) ─────────────────────────────
+     로그인한 사람만. 구경 온 사람에게는 걸지 않는다 — 입력을 안 하니 자료가 바뀌지 않고,
+     타이머를 끄는 길(logout·onSessionLost)이 둘 다 로그인 쪽에만 있어서 한 번 걸면 탭을 닫을 때까지 돈다. */
   let autoTimer = null;
   function startAutoRefresh() {
+    if (!session) return; // 비로그인은 처음 한 번만 받고 끝 (1회 381KB)
     if (autoTimer) return; // 중복 실행 방지
     autoTimer = setInterval(() => syncRole().then(ok => ok && refresh({ auto: true }).then(() => { if (isAdmin()) loadUsers(true); }))
       .catch(e => { console.warn('[자동 새로고침 실패]', e); netDown(e); }), 60000);

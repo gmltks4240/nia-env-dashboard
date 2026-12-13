@@ -37,7 +37,7 @@
   }
   //  업로드할 때 AI(Claude API)를 불러 새 장소를 자동 분류하는 경로가 있었으나 2026-11-26 지웠다.
   //  유료 API 라서 쓰지 않기로 했고, 분류는 대화에서 한 번 해 사전(trip_places)에 넣는 방식으로 간다.
-  //  경위·되살리는 법: docs/decisions/002-AI-자동분류-제거.md
+  //  경위·되살리는 법: docs/decisions/050-AI-자동분류-제거.md
   const tripPlacesOf = rows => { const n = new Map(); rows.forEach(r => [r.origin, r.dest, r.via].forEach(t => { if (t) n.set(t, (n.get(t) || 0) + 1); })); return n; };
   const TRIP_CONF = { high: '높음', low: '낮음', unknown: '—' };
   function tripCompute() {

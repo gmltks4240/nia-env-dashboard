@@ -27,6 +27,7 @@ TESTS = [
     "test_keyboard",
     "test_trip_rail",
     "test_trip_ui",
+    "test_decisions",
 ]
 
 def main():
