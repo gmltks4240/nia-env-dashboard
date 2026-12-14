@@ -166,7 +166,67 @@
     const byPat = TRIP_PAT.filter(([, re]) => re.test(t)).map(([c]) => c);
     if (byPat.length) return byPat;          // 키워드 규칙이 먼저다 — 역 사전이 덮지 않는다
     const byStn = tripStationArea(t);        // 못 읽었을 때만 전국 역 사전을 본다
-    return byStn ? [byStn] : [];
+    if (byStn) return [byStn];
+    const byTypo = tripTypoArea(t);          // 그래도 못 읽으면 오타인지 자모로 재 본다
+    return byTypo ? [byTypo] : [];
+  }
+  //  **오타 교정 — 목록 없이 한글 자모로 잰다** (2026-12-14).
+  //   종전에는 오타를 키워드 표에 하나씩 적었다(댜구·사울·새종…). 그 방식은 적어 둔 것만 읽혀서
+  //   계속 빠뜨린다 — 손으로 찾은 것은 '대수'·'셔울' 둘뿐이었는데 실제로는 11가지였다.
+  //   '대수' 와 '대구' 는 글자로는 전혀 다르지만 자모로 풀면 초성 하나(ㅅ↔ㄱ) 차이다.
+  //     대수 → ㄷㅐ  ㅅㅜ        대구 → ㄷㅐ  ㄱㅜ
+  //   AI 를 부르지 않는다 — 계산이라 누가 돌려도 같은 답이 나오고 테스트로 고정된다(docs/decisions/050).
+  const TRIP_CHO = [...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
+  const TRIP_JUNG = [...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'];
+  const TRIP_JONG = ['', ...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
+  function tripJamo(s) {
+    const out = [];
+    for (const ch of String(s)) {
+      const c = ch.codePointAt(0);
+      if (c >= 0xAC00 && c <= 0xD7A3) {
+        const k = c - 0xAC00;
+        out.push(TRIP_CHO[Math.floor(k / 588)], TRIP_JUNG[Math.floor((k % 588) / 28)], TRIP_JONG[k % 28]);
+      } else out.push(ch);
+    }
+    return out;
+  }
+  //  편집거리 — 1 을 넘으면 더 세지 않고 멈춘다
+  function tripEdit1(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return 2;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++)
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (Math.min(...cur) > 1) return 2;
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  //  **고칠 대상은 권역 이름뿐이다.** 역 이름 145개를 전부 대상으로 삼아 봤더니 오탐이 났다 —
+  //   '양산'(경남)→용산 · '사천'(경남)→서천 · '강원'→창원. 전부 오타가 아니라 실재하는 지명이다.
+  //   권역 이름으로 좁히면 셋 다 사라진다: 용산·서천은 역 이름이고 권역 이름이 아니기 때문이다.
+  //  **손대지 않을 이름** — 역 이름 · 역 주소의 시·군·구 · 광역시·도. 실재하는 지명을 오타로 보지 않기 위한 것이다.
+  const TRIP_SIDO_NAMES = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원',
+    '충북', '충남', '전북', '전남', '경북', '경남', '제주', '충청북', '충청남', '전라북', '전라남', '경상북', '경상남'];
+  const TRIP_TYPO = (() => {
+    const stations = (typeof window !== 'undefined' && window.TRIP_STATIONS) || [];
+    const guard = new Set(TRIP_SIDO_NAMES);
+    for (const r of stations) {
+      if (r && r[0]) guard.add(r[0]);
+      for (const w of String((r && r[1]) || '').split(/\s+/))
+        if (/(시|군|구)$/.test(w) && w.length > 2) guard.add(w.slice(0, -1));
+    }
+    const area = TRIP_POINTS.filter(p => p !== '기타');
+    return { guard, area, ja: new Map(area.map(n => [n, tripJamo(n)])) };
+  })();
+  function tripTypoArea(text) {
+    //  칸 값 전체가 그 이름일 때만 본다 — 문장 속 글자를 고치면 엉뚱한 곳이 걸린다
+    const bare = String(text ?? '').trim().replace(TRIP_SIDO, '').replace(/\s*(시|군|구)$/, '').trim();
+    if (bare.length < 2 || TRIP_TYPO.guard.has(bare) || TRIP_TYPO.area.includes(bare)) return '';
+    const jt = tripJamo(bare);
+    const hit = TRIP_TYPO.area.filter(n => n.length === bare.length && tripEdit1(jt, TRIP_TYPO.ja.get(n)) === 1);
+    return hit.length === 1 ? hit[0] : '';   // 후보가 둘 이상이면 고르지 않는다
   }
   //  FARE(코레일 KTX 운임표, 기간별)가 있으면: 2026-08-31 까지는 [옛 기준표 + 2025년판], 2026-09-01 부터는 [2026년판]만 씀(통합 뒤 SRT 운임표·옛 판정기준은 쓰지 않음)
   function tripBuildRef(REF, FARE) {
