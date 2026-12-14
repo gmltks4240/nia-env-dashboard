@@ -16,7 +16,7 @@
 **적힌 운임의 합이 금액과 맞는지 반드시 확인한다** — 2026-12-11 에 합이 안 맞는 승차권을
 라벨로 박았다가 빼낸 일이 있다(36,700 에 411.4km). 사람이 옮겨 적는 칸이라 짝이 틀린다.
 
-  python3 tools/build_trip_routes.py <경로.csv> js/trip-data.js
+  python3 tools/scope3-trip/build_trip_routes.py <경로.csv> js/trip-data.js
 """
 import csv, io, json, re, sys
 
@@ -69,7 +69,7 @@ def main(src, out):
         for i, fare, got, nl, nf, path, txt in bad:
             why = "합 %+d" % (got - fare) if got != fare else "구간 %d개인데 운임 %d개" % (nl, nf)
             print("   %3d행  금액 %7d · 적힌 합 %7d (%s)  %s  [%s]" % (i, fare, got, why, path, txt))
-    #  거리는 **공식 거리표에서만** 가져온다 — 엔진을 브라우저에 넣고 물어본다(tools/trip.py 와 같은 방식).
+    #  거리는 **공식 거리표에서만** 가져온다 — 엔진을 브라우저에 넣고 물어본다(tools/scope3-trip/trip.py 와 같은 방식).
     #   한 구간이라도 공식 거리가 없으면 그 경로는 넣지 않는다. 추정 거리를 섞으면 A 조건 ④ 가 무너진다
     km_of, drop = station_km(), []
     for t in items:
@@ -117,7 +117,7 @@ def write(out, items):
     body = ("window.TRIP_ROUTES = {\"version\":\"2026-12-13\",\"items\":[\n"
             + ",\n".join("  " + json.dumps(t, ensure_ascii=False) for t in items) + "\n]};")
     src = io.open(out, encoding="utf-8").read()
-    head = f"//  {BLOCK} — 사용자가 승차권으로 확인해 준 '그 금액의 실제 이동경로'. tools/build_trip_routes.py 가 만든다.\n"
+    head = f"//  {BLOCK} — 사용자가 승차권으로 확인해 준 '그 금액의 실제 이동경로'. tools/scope3-trip/build_trip_routes.py 가 만든다.\n"
     mark = f"//  {BLOCK}"
     if mark in src:
         i = src.index(mark); j = src.index("};", src.index("window.TRIP_ROUTES", i)) + 3

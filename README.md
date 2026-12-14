@@ -200,11 +200,32 @@ flowchart LR
   '무엇을' 이 아니라 **'왜'** 와 해보고 접은 방법을 적습니다
 - **되돌리기 어려운 결정은 [`docs/decisions/`](docs/decisions/)** 에 남깁니다 —
   그때 상황 · 고려한 선택지 · 고른 이유 · 감수하는 것
-- **회의는 [`docs/meetings/`](docs/meetings/)**, **주간 개발 일지는
+- **회의는 [`docs/activity/meetings/`](docs/activity/meetings/)**, **주간 개발 일지는
   [`docs/activity/`](docs/activity/)** 에 매주 월요일 자동으로 쌓입니다
-- **테스트 10종이 PR마다 자동으로 돕니다** — 디자인 토큰, 키보드 접근성, 계산 검증 등
+- **테스트 13종이 PR마다 자동으로 돕니다** — 디자인 토큰, 키보드 접근성, 계산 검증 등
 
-함께 만드는 방법은 [`CONTRIBUTING.md`](CONTRIBUTING.md) 에 있습니다.
+함께 만드는 방법은 [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) 에 있습니다.
+
+### 폴더 지도 — 어디에 뭐가 있나
+
+| | 뭐가 들어 있나 |
+|---|---|
+| `index.html` | 환경경영 대시보드 메인화면 파일 |
+| `css/` | 화면(대시보드) 디자인 · 스타일 |
+| `js/` | 기능(계산 · 차트 · 탭 전환 · 로그인) |
+| `docs/` | 회의록, 주간일지 등 작업기록 |
+| `tests/` | 검사도구(수정 코드가 오류가 없는지 검증) |
+| `tools/` | 도구(Scope 3 자동산정 · 대시보드 최신화) |
+| `tools/scope3-trip/` | 출장(철도) 탄소 산정 도구 6개 |
+| `supabase/` | 환경정보 데이터베이스 |
+| `img/` | 이미지 파일(기관 마스코트 등) |
+| `vendor/` | 오픈소스 이용(차트 그리기 · 화면 움직임) |
+| `.github/` | 깃허브 자동화(PR 테스트 · 주간 일지 · 글 양식) |
+| `.claude/` | Claude 작업 설정(시작 준비 · 올리기 전 검사) |
+
+<sub>폴더를 눌러 들어가면 그 안에 더 자세한 설명이 있는 곳도 있습니다
+(`docs/decisions/` · `docs/activity/` · `docs/activity/meetings/` · `docs/promotion/` ·
+`tests/` · `tools/scope3-trip/`).</sub>
 
 ## 누가 쓸 수 있나
 
@@ -313,8 +334,8 @@ js/main.js      탭 이벤트 · boot()  ← 반드시 마지막에 로드
 
 빌드 도구가 없습니다. 파일을 고치고 새로고침하면 바로 보입니다.
 
-- [`AUDIT.md`](AUDIT.md) — 코드 구조 점검 기록
-- [`DESIGN-REVIEW.md`](DESIGN-REVIEW.md) — 디자인 시스템 결정 사항
+- [`AUDIT.md`](docs/AUDIT.md) — 코드 구조 점검 기록
+- [`DESIGN-REVIEW.md`](docs/DESIGN-REVIEW.md) — 디자인 시스템 결정 사항
 
 (협업 규칙·결정 기록·회의록은 위 [어떻게 만들고 있나](#어떻게-만들고-있나) 참고)
 

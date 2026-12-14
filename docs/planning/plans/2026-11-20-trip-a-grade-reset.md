@@ -8,7 +8,7 @@
 
 **Tech Stack:** 단일 파일 바닐라 JS(`index.html`) · 테스트는 Python + Playwright(`tests/`, 실행 `python tests/run_all.py`) · 오프라인 재산정 도구는 `tools/*.py`(Playwright 로 엔진을 꺼내 실행)
 
-**Spec:** `docs/superpowers/specs/2026-11-20-trip-a-grade-reset-design.md`
+**Spec:** `docs/planning/specs/2026-11-20-trip-a-grade-reset-design.md`
 
 ## Global Constraints
 
@@ -470,7 +470,7 @@ git commit -m "출장 — 재산정·평가 도구 eval_trip.py (확정/추정 �
 **사용자에게 관내출장 엑셀(2023~2026)을 받아야 시작한다.** 파일이 없으면 이 작업은 대기한다.
 
 **Files:**
-- Modify: `docs/superpowers/specs/2026-11-20-trip-a-grade-reset-design.md` (§11.4 를 실측값으로) · `docs/HANDOFF-trip-scope3.md` (현재 수치 표)
+- Modify: `docs/planning/specs/2026-11-20-trip-a-grade-reset-design.md` (§11.4 를 실측값으로) · `docs/HANDOFF-trip-scope3.md` (현재 수치 표)
 - Modify: `index.html` — 필요하면 `@trip-seen` 블록 재생성
 
 - [ ] **Step 1: 재산정한다**

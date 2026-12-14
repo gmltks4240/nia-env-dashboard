@@ -8,7 +8,7 @@
 
 **Tech Stack:** 단일 `index.html`(바닐라 JS), Supabase(PostgREST·Edge Function/Deno), Playwright(Python) 테스트.
 
-**Spec:** `docs/superpowers/specs/2026-11-13-trip-place-review-design.md`
+**Spec:** `docs/planning/specs/2026-11-13-trip-place-review-design.md`
 
 ## Global Constraints
 

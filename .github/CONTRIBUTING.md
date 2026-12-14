@@ -97,7 +97,7 @@ PR 하나에 **최소 1명 Approve** 가 있어야 merge 됩니다.
 | 아이디어 · 하고 싶은 것 | GitHub Issues → `아이디어` 템플릿 (라벨 `enhancement`) |
 | 버그 발견 | GitHub Issues → `버그` 템플릿 (라벨 `bug`) |
 | 다음 회의에서 정할 것 | GitHub Issues → `회의 안건` 템플릿 (라벨 `question`) |
-| 회의록 | `docs/meetings/YYYY-MM-DD.md` |
+| 회의록 | `docs/activity/meetings/YYYY-MM-DD.md` |
 | 큰 결정과 그 이유 | `docs/decisions/` |
 
 이슈를 PR 에서 닫으려면 PR 본문에 `Closes #12` 라고 적으면 됩니다.
@@ -116,7 +116,7 @@ PR 하나에 **최소 1명 Approve** 가 있어야 merge 됩니다.
 **왜 나눠 뒀나** — 번호가 겹치는 일이 **세 번** 있었습니다. 마지막은 2026-12-09 에
 홍보 PR 과 출장 PR 이 같은 날 올라와 `019`·`020`·`021` 을 각각 두 개씩 만든 것입니다.
 파일 이름이 달라 git 은 충돌로 잡지 않고 **둘 다 조용히 들어갑니다.**
-경위는 [`docs/decisions/002-결정기록-번호를-영역별-구간으로.md`](docs/decisions/002-결정기록-번호를-영역별-구간으로.md).
+경위는 [`docs/decisions/002-결정기록-번호를-영역별-구간으로.md`](../docs/decisions/002-결정기록-번호를-영역별-구간으로.md).
 
 번호는 단순한 이름표가 아닙니다. 코드 주석 · 테스트 · 인수인계가 **번호로 근거를 가리킵니다.**
 같은 `019` 가 두 곳을 가리키면 출장 계산 근거를 찾던 사람이 홍보 문서를 열게 됩니다.
@@ -161,7 +161,7 @@ python3 tools/bump_version.py
 ### 이미 올라가 있는 것은 어떻게 된 건가
 
 `js/core.js` 의 Supabase URL·`anon` 키는 **의도적으로 공개 상태로 둔 것**입니다. 근거는
-[`docs/decisions/001-공개-범위.md`](docs/decisions/001-공개-범위.md) 에 있습니다.
+[`docs/decisions/001-공개-범위.md`](../docs/decisions/001-공개-범위.md) 에 있습니다.
 요약하면
 
 - `anon` 키는 Supabase 설계상 브라우저에 담기는 **공개 전제의 키**입니다.

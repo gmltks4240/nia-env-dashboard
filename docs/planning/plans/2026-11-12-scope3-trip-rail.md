@@ -8,7 +8,7 @@
 
 **Tech Stack:** 단일 `index.html`(바닐라 JS), SheetJS(지연 로딩), Supabase(PostgREST·Edge Function/Deno), Claude API, Playwright(Python) 테스트.
 
-**Spec:** `docs/superpowers/specs/2026-11-12-scope3-trip-rail-design.md`
+**Spec:** `docs/planning/specs/2026-11-12-scope3-trip-rail-design.md`
 
 ## Global Constraints
 

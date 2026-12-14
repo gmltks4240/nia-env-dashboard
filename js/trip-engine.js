@@ -1,6 +1,6 @@
 /* js/trip-engine.js (Scope 3 출장 2/3) — 산정·분류 엔진 (순수 함수)
    화면도 DB도 건드리지 않는다. 엑셀 한 행 → 구간·횟수·거리·배출량과 판정 등급을 내는 규칙만 둔다.
-   tests/test_trip_rail.py 와 tools/build_trip_seen.py 가 이 파일을 그대로 읽어 브라우저에 넣고 돌린다.
+   tests/test_trip_rail.py 와 tools/scope3-trip/build_trip_seen.py 가 이 파일을 그대로 읽어 브라우저에 넣고 돌린다.
    js/trip-data.js 의 TRIP_REF·TRIP_FARE·TRIP_SEEN·TRIP_LABELS 를 입력으로 받는다. */
   /* @trip-start ── 출장(철도) Scope 3 산정 (순수 함수: 검증 스크립트에서도 이 코드를 그대로 사용) ── */
   // 한 행 = 출장 1건(1인) · 기본 왕복 1회 · 교통비가 왕복 운임의 n배이고 출장 일수가 n일 이상이면 왕복 n회 · 교통비 0원은 미이동으로 제외
@@ -70,7 +70,7 @@
   const TRIP_STN_CITY = { 서울: '서울', 용산: '서울', 광명: '서울', 수서: '서울', 영등포: '서울', 동대구: '대구', 서대구: '대구', 오송: '세종' };
   // 같은 도시의 '부역' — 금액이 여러 역과 맞을 때는 대표역(서울·동대구)을 먼저 본다
   //  (2026-11-17 사용자 확인: 서울→서울 41,300 은 광명 좌석이 아니라 서울역 자유석이다. 직원들은 서울역을 쓴다)
-  const TRIP_SUB_STN = ['광명', '영등포', '용산', '서대구'];
+  const TRIP_SUB_STN = ['광명', '영등포', '용산', '서대구', '수원'];
   //  **방문처 권역으로 서울권 역을 고른다** — 2026-12-08 사용자 지시.
   //   같은 금액이 수서역(269.2km)과 서울역(286.7km) 둘로 읽히는 행(37,000원 계열)을 가리는 데 쓴다.
   //   확정(A) 행으로 먼저 검증했다: **강남권 방문처는 수서 58%(951/1,626) · 도심권은 수서 10%(454/4,534)**.
@@ -93,7 +93,10 @@
   const TRIP_NORTH = ['서울', '용산', '광명', '천안아산', '오송', '대전', '김천구미', '영등포'];   // 서대구 기준 북쪽 역
   // 표준 지점(도시) — AI 분류 함수도 이 목록 안에서만 고름
   const TRIP_POINTS = ['대구', '서울', '세종', '대전', '부산', '천안아산', '김천구미', '경주', '울산', '포항', '광주송정', '나주', '익산', '전주',
-    '목포', '여수EXPO', '순천', '진주', '창원', '밀양', '공주', '정읍', '강릉선', '춘천권', '홍성권', '제주', '기타'];
+    '목포', '여수EXPO', '순천', '진주', '창원', '밀양', '공주', '정읍', '강릉선', '춘천권', '홍성권', '제주',
+    //  2026-12-13 — 운임표에 운임·거리가 모두 있어 확정(A)까지 갈 수 있는데
+    //   글자로는 읽히지 않던 역. 동탄은 사용자가 준 승차권(동대구-동탄 236.8km)으로 확인됐다.
+    '동탄', '계룡', '논산', '김제', '기타'];
   // 글자가 우연히 겹치는 함정을 피함: '해운대구'의 대구 · '연수원'의 수원 · '경기장'의 경기 · 다른 도시의 혁신도시·중구 · 세종대(서울) · 정부서울/대전/과천청사 · 경기 광주
   // 2026-11-18 추가: 경산(→대구, 인수인계 기준) · 수도권 시·지명 · 세종·대전·김천 소재 기관 · 자료에 반복해 나오는 오타(사울·서욻·새종·댜구 등)
   const TRIP_PAT = [
@@ -107,9 +110,48 @@
     //  2026-12-11 — KTX 가 안 가는 노선(경춘선·장항선). 넣기 전에는 어느 도시로도 안 잡혀 교통비가
     //   엉뚱한 KTX 구간으로 설명됐다('춘천→서울 19,200원' → 'KTX 용산→천안아산 편도 특실').
     //   '예산'(돈)·'청소'·'신성' 처럼 다른 뜻으로 읽힐 역 이름은 일부러 뺐다
+    //  '동탄' 이라고 적힌 것만 동탄으로 읽는다. 동탄역은 화성시에 있지만 **'화성' 만으로는 동탄이 아니다** —
+    //   화성이라 적힌 행 중 승차권으로 확인된 넷(L29·L31·L40·L46)은 전부 **수원**이었다. 2026-12-13 에
+    //   `^(?!.*(안산|시흥|수원)).*화성시?$` 로 넓게 읽어 봤더니 그 라벨들의 열쇠(도시 모음)에 '동탄' 이
+    //   끼어 L40(31,300 수원→동대구 251.7km)이 A 에서 D 로 떨어졌다. 추정 A 둘을 얻자고 확인된 A 를 잃는 셈이라 되돌렸다.
+    ['동탄', /동탄/],
     ['춘천권', /춘천|가평|청평|강촌|김유정|굴봉산|백양리|대성리|강원스마트쉼센터|강원도청|강원특별자치도/],
     ['홍성권', /홍성|홍북|보령|광천역|삽교|충남스마트쉼센터|충남도청/], ['제주', /제주|서귀포|^(?!.*서울).*글로벌센터/]
   ];
+  //  **전국 철도역 사전으로 장소를 읽는다** — 2026-12-13 사용자 요청.
+  //   TRIP_PAT 은 NIA 가 가는 곳만 담은 키워드 목록이라 새 장소가 생길 때마다 손으로 늘려야 했다.
+  //   window.TRIP_STATIONS(국가철도공단 철도역 정보, tools/build_trip_stations.py 가 생성)에서
+  //   역 이름 → 권역 표를 만들어 **키워드로 못 읽은 글자에만** 쓴다. 기존 규칙을 덮지 않는다.
+  //
+  //   **느슨하게 맞추면 안 된다.** 글자 어디든 걸리게 했더니 바로 이렇게 나왔다 —
+  //     '중앙교육연수원 배움관' → 수원역 (연'수원')
+  //     '원주 인터불고, KT 연수원' → 수원역 (원주인데)
+  //     '양산부산대병원' → 부산역 (양산이다)
+  //     '지평 그랜드센트럴 26층' → 지평역 (그랜드센트럴은 서울 중구)
+  //   그래서 **둘 중 하나일 때만** 역으로 읽는다:
+  //     ① '○○역' 처럼 '역' 이 붙어 있다      ② 칸 값이 그 이름 하나뿐이다(시·도 접두어는 떼고 본다)
+  //   거리·운임이 역마다 다르므로(동대구 286.7 · 수서 269.2), 어림짐작으로 역을 고르면
+  //   거리가 통째로 틀린다. 확실할 때만 읽고 나머지는 못 읽은 채로 둔다.
+  const TRIP_SIDO = /^(서울(특별시)?|경기(도)?|강원(도|특별자치도)?|충(청)?(남|북)(도)?|전(라)?(남|북)(도|특별자치도)?|경(상)?(남|북)(도)?|대구|부산|인천|광주|대전|울산|세종(특별자치시)?|제주(특별자치도)?)\s*/;
+  const TRIP_STN_AREA = (() => {
+    const m = Object.create(null);
+    for (const r of (typeof window !== 'undefined' && window.TRIP_STATIONS) || []) {
+      if (r && r[0] && r[2]) m[r[0]] = r[2];
+    }
+    return m;
+  })();
+  //  글자에서 역을 읽는다 — 못 읽으면 빈 문자열
+  function tripStationArea(text) {
+    const t = String(text ?? '').trim();
+    if (!t) return '';
+    //  ① '○○역' 이 글자 안에 있다 (가장 긴 이름부터 — '서대전역' 이 '대전역' 보다 먼저)
+    const names = Object.keys(TRIP_STN_AREA).sort((a, b) => b.length - a.length);
+    for (const n of names) if (t.includes(n + '역')) return TRIP_STN_AREA[n];
+    //  ② 칸 값이 그 이름 하나뿐이다 — 시·도 접두어와 시·군·구 접미어만 떼고 본다
+    const bare = t.replace(TRIP_SIDO, '').replace(/\s*(시|군|구)$/, '').trim();
+    if (bare && TRIP_STN_AREA[bare]) return TRIP_STN_AREA[bare];
+    return '';
+  }
   const tripR1 = x => Math.round(x * 10) / 10;
   const tripCity = s => TRIP_STN_CITY[s] || s;
   const tripPairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
@@ -121,7 +163,10 @@
     if (Array.isArray(e)) return e;   // 옛 형식(배열)은 확정으로 본다 — 하위호환
     // 2026-11-20 사용자 결정: 장소를 안다는 것은 확신 high 일 때뿐. low·unknown 은 미확정 → 빈 목록(source 는 보지 않음)
     if (e && typeof e === 'object') return e.confidence === 'high' && Array.isArray(e.points) ? e.points : [];
-    return TRIP_PAT.filter(([, re]) => re.test(t)).map(([c]) => c);
+    const byPat = TRIP_PAT.filter(([, re]) => re.test(t)).map(([c]) => c);
+    if (byPat.length) return byPat;          // 키워드 규칙이 먼저다 — 역 사전이 덮지 않는다
+    const byStn = tripStationArea(t);        // 못 읽었을 때만 전국 역 사전을 본다
+    return byStn ? [byStn] : [];
   }
   //  FARE(코레일 KTX 운임표, 기간별)가 있으면: 2026-08-31 까지는 [옛 기준표 + 2025년판], 2026-09-01 부터는 [2026년판]만 씀(통합 뒤 SRT 운임표·옛 판정기준은 쓰지 않음)
   function tripBuildRef(REF, FARE) {
@@ -244,6 +289,11 @@
       REF.fares.filter(f => f.train !== 'KTX' && ![f.a, f.b].some(x => x === '서울' || x === '광명')).forEach(f => add(f.a, f.b, f.fare, f.train, false, 'stops'));
       // 판정기준표의 편도 운임은 '두 구간 합' 계산의 재료로도 씀 (예: 80,400 = 43,500 + 36,900)
       [36900, 37000, 37100, 37200, 37300].forEach(f => segs.push({ a: '동대구', b: '수서', fare: f, train: 'SRT', cls: '일반', km: TRIP_SUSEO_KM.동대구, q: '공식', dk: 0, note: '', main: true, seat: '' }));
+      //  **수원 운임은 운임표에 하나도 없다**(docs/decisions/062). 승차권으로 확인된 한 건만 넣는다 —
+      //   동대구–수원 31,300(2025년판 기간). 할인·특실 파생은 만들지 않는다: 062 의 (나)대로 후보를 늘리면
+      //   A 조건 ③(같은 순위 후보가 2% 안에 하나)을 깨 A 가 오히려 내려간다. main:false 라 대표역보다 뒤에 본다
+      segs.push({ a: '동대구', b: '수원', fare: 31300, train: 'KTX', cls: '일반', km: TRIP_SUWON_KM.동대구,
+        q: '공식', dk: 0, note: ' 승차권 확인(docs/decisions/062)', main: false, seat: '' });
       add('동대구', '서울', 43300, 'KTX(오송 환승)', true, 'nonstop');   // 판정기준표의 오송 환승 운임 — 특실·할증도 같이 만든다
     }
     const one = new Map(), two = new Map(), byCity = new Map(), push = (m, k, v) => { const l = m.get(k); l ? l.push(v) : m.set(k, [v]); };
@@ -568,14 +618,14 @@
         const same = mm.every(x => x.legs === c.legs && Math.abs(x.km - c.km) <= TRIP_A_KM_TOL * Math.max(x.km, c.km));
         if (!same) return '';                                          // ③ 횟수
         if (c.q !== '공식') return '';                                  // ④ 거리
-        //  seenKey 는 등급에 쓰지 않는다 — 생성 도구(tools/build_trip_seen.py)가 파생 금액의 반복 횟수를 세어 라벨 우선순위를 매기는 열쇠다(설계서 §10)
+        //  seenKey 는 등급에 쓰지 않는다 — 생성 도구(tools/scope3-trip/build_trip_seen.py)가 파생 금액의 반복 횟수를 세어 라벨 우선순위를 매기는 열쇠다(설계서 §10)
         const der = !c.seats.length && c.dk > 0;
         if (der) seenKey = tripPairKey(c.c1, c.c2) + '|' + period + '|' + f;
         const why = (areaPick ? '방문처 기준 · ' : '')
           + (c.seats.length ? '좌석·할인 종류' : c.cls !== '일반' ? '운임표 특실' : der ? '운임표 · 할증/정차역' : '운임표');
         return 'A 업무상 확정(' + why + ')' + (c.q === '공식' ? '' : '(거리 추정)');   // ④ 때문에 '(거리 추정)' 은 서지 않지만 접미사 규칙은 남긴다
       })();
-      const keep = r => { if (seenKey) r.seenKey = seenKey; r.pair = tripPairKey(c.c1, c.c2); return r; };   // seenKey: 생성 도구(tools/build_trip_seen.py)가 반복 횟수를 세는 열쇠
+      const keep = r => { if (seenKey) r.seenKey = seenKey; r.pair = tripPairKey(c.c1, c.c2); return r; };   // seenKey: 생성 도구(tools/scope3-trip/build_trip_seen.py)가 반복 횟수를 세는 열쇠
       if (aLabel) return keep(out('A', aLabel, c.legs, c.km, c.basis, c.x14));
       if (j) return jOut();   // A 가 아니면 기준표 거리가 운임 역산보다 강한 근거다
       if (top === 2) return keep(out('B', 'B 운임표+구간 일치' + tag, c.legs, c.km, c.basis, c.x14));

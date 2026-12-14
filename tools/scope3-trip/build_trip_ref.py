@@ -1,7 +1,7 @@
 """
 운임·거리 엑셀(NIA_Scope3_KTX_SRT_…xlsx) → js/trip-data.js 안의 출장 산정 기준표
 
-    python tools/build_trip_ref.py <운임표.xlsx> js/trip-data.js
+    python tools/scope3-trip/build_trip_ref.py <운임표.xlsx> js/trip-data.js
 
 js/trip-data.js 의 /* @trip-ref-start */ … /* @trip-ref-end */ 사이를 새로 씁니다.
 (블록 경계 주석은 이 도구와 tests/test_trip_rail.py 가 찾는 표시입니다)
@@ -70,7 +70,7 @@ def main(src, out):
         judgment=judgment, fares=fares, dist=dist,
     )
     block = ("/* @trip-ref-start */\n"
-             "/* 출장(철도) 산정 기준표 — tools/build_trip_ref.py 가 만든 블록 (직접 고치지 마세요) */\n"
+             "/* 출장(철도) 산정 기준표 — tools/scope3-trip/build_trip_ref.py 가 만든 블록 (직접 고치지 마세요) */\n"
              "window.TRIP_REF = " + json.dumps(ref, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";\n"
              "/* @trip-ref-end */")
     html = open(out, encoding="utf-8").read()
