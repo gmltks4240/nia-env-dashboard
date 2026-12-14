@@ -53,7 +53,7 @@ https://github.com/gmltks4240/nia-env-dashboard
 - 빌드 도구 없는 바닐라 JS + Chart.js. index.html 열면 그냥 돕니다
 - 데이터는 Supabase(Postgres). RLS로 권한 분리, 모든 수정에 변경 이력
 - GitHub Pages로 배포. 정적 파일이라 서버가 필요 없습니다
-- Playwright 기반 E2E 테스트 12종이 GitHub Actions에서 돕니다.
+- Playwright 기반 E2E 테스트 13종이 GitHub Actions에서 돕니다.
   배출계수 계산·예측 모델·디자인 규칙·키보드 접근성까지 포함합니다
 
 만들면서 겪은 것
