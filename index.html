@@ -585,7 +585,8 @@
     <div class="basis-grid">
       <div>
         <ol class="basis-flow">
-          <li><b>① 같은 달 평년 사용량</b><span id="bs-train">직전 2개년 같은 달 평균</span></li>
+          <li><b>전력 — 기온 가중치 모델</b><span>한 달 사용량 = <b>하루 기본량 × 일수 + 난방 가중치 × 난방도일 + 냉방 가중치 × 냉방도일</b>. 2015년부터의 일별 기온으로 거점마다 '몇 ℃ 아래(위)부터 1도에 얼마나 더 쓰나'를 구하고, 기본량은 해마다 따로 잡아 태양광·절감 같은 변화가 기온 몫에 섞이지 않게 해요. 올해 기본량은 입력된 달에서 날씨 몫을 뺀 값, 아직 안 온 달은 평년 기온 · 12달이 다 있는 해가 2개 미만이면 아래 ①~⑤로</span></li>
+          <li><b>① 같은 달 평년 사용량</b><span id="bs-train">직전 2개년 같은 달 평균</span> <span class="cmp-na">(①~⑤ = 도시가스·지역난방·차량연료·재생에너지)</span></li>
           <li><b>② 추세 보정</b><span>①은 학습연도의 <b>가운데</b>를 가리키므로, 해마다 줄거나 느는 흐름이 있으면 예측할 해까지 그만큼 끌어옴 — 감축이 진행 중이면 ①만 쓸 때 예측이 높게 나와요. 추위가 심했던 해를 추세로 오해하지 않도록 날씨 몫을 먼저 뺀 총량으로 구하고, 연 ±15%까지만 반영해요</span></li>
           <li><b>③ 날씨 보정</b><span>그 달 냉난방도일이 평년(학습연도 같은 달 평균)보다 많거나 적은 만큼, 거점·에너지원별 기온 민감도를 곱해 더하거나 뺌 — 전력·도시가스·지역난방만</span></li>
           <li><b>④ 올해 수준 보정</b><span>올해 입력된 달의 실적 합을 ①~③으로 낸 값의 합과 견줘, 그 비율을 남은 달에 곱함 — 태양광 증설처럼 올해 달라진 수준을 직전 2년 평균은 늦게 따라가기 때문이에요. 한두 달 자료가 튀어도 멀어지지 않게 0.7~1.3배까지만</span></li>
@@ -594,7 +595,7 @@
         <div class="kpi-section-hd" style="margin-top:14px">사용한 기상 데이터</div>
         <div class="table-wrap basis-tbl-wrap"><table class="mini-tbl" id="bs-src-tbl"></table></div>
         <p class="basis-note">출처: Open-Meteo 과거 기상 API (ERA5 재분석 기반) · 변수: 일평균기온(지상 2m), 시간대 Asia/Seoul · 대시보드를 열 때마다 자동으로 받아요<br>
-          냉방도일 = 하루 평균기온이 18℃보다 높은 만큼의 합, 난방도일 = 18℃보다 낮은 만큼의 합 (냉난방 수요의 크기)</p>
+          냉방도일 = 하루 평균기온이 18℃보다 높은 만큼의 합, 난방도일 = 18℃보다 낮은 만큼의 합 (냉난방 수요의 크기) · 전력은 18℃ 대신 자료에 가장 잘 맞는 기준온도(8~26℃)를 골라 써요</p>
       </div>
       <div>
         <div class="chart-hd">
@@ -1690,11 +1691,11 @@
 </script>
 <!-- 앱 스크립트: 순서가 중요함 (core → … → main). 고친 뒤 python tools/bump_version.py -->
 <script src="js/config.js?v=da90f1ecd7"></script>
-<script src="js/core.js?v=f3d87b5c59"></script>
+<script src="js/core.js?v=664c29387a"></script>
 <script src="js/demo-data.js?v=5896809b0e"></script>
 <script src="js/ui.js?v=21bd414136"></script>
 <script src="js/charts.js?v=ce6868cd31"></script>
-<script src="js/dashboard.js?v=71d147de9c"></script>
+<script src="js/dashboard.js?v=ddf8bae863"></script>
 <script src="js/home.js?v=2c12484808"></script>
 <script src="js/outlook.js?v=e0bc220563"></script>
 <script src="js/input.js?v=870d33fd95"></script>

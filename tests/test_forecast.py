@@ -4,6 +4,7 @@
 
 모델:  pred[m] = (같은 달 평균(학습연도) × 추세 + kH·ΔHDD + kC·ΔCDD) × 올해 수준
        올해 수준 = 올해 입력된 달의 실적 합 ÷ 같은 식으로 낸 값의 합 (0.7~1.3)
+전력:  기온 가중치 모델 forecastWeights — 사용량 = 하루 기본량(해마다) × 일수 + wH·난방도일(bH) + wC·냉방도일(bC)
 """
 import pathlib
 import re
@@ -57,6 +58,47 @@ def run_model(page, hist, wx, train_years, cur_year, use_wx):
                return { pred: r.map(x => x.pred), kH: r.kH, kC: r.kC, yrRate: r.yrRate,
                         lvRate: r.lvRate, lvN: r.lvN }; }""",
         [hist, wx, train_years, cur_year, use_wx],
+    )
+
+
+# ─── 기온 가중치 모델 표본 ──────────────────────────
+# 달마다 일평균기온이 (평균 ± 4℃) 로 고르게 퍼진 가짜 날씨 → 기준온도별 냉난방도일
+TMEAN = [1, 3, 8, 14, 19, 23, 27, 28, 23, 16, 9, 2]
+BASES = [8, 10, 12, 14, 16, 18, 20, 22, 24, 26]
+
+
+def dim(y, m):
+    import calendar
+    return calendar.monthrange(int(y), int(m))[1]
+
+
+def make_wx_daily(years, shift=None):
+    """{'YYYY-MM': {hdd, cdd, full, hb[], cb[]}} · shift: 연도별 기온 차(℃)"""
+    wx = {}
+    for y in years:
+        d = (shift or {}).get(y, 0.0)
+        for i, m in enumerate(MOS):
+            n = dim(y, m)
+            temps = [TMEAN[i] + d + (-4 + 8 * k / (n - 1)) for k in range(n)]
+            hb = [sum(max(0, b - t) for t in temps) for b in BASES]
+            cb = [sum(max(0, t - b) for t in temps) for b in BASES]
+            wx[f"{y}-{m}"] = {"hdd": hb[5], "cdd": cb[5], "full": True, "hb": hb, "cb": cb}
+    return wx
+
+
+def make_hist_w(years, wx, base, wh=90.0, bh=14, wc=160.0, bc=16):
+    """사용량 = 하루 기본량(연도별) × 일수 + wh·난방도일(bh) + wc·냉방도일(bc)"""
+    jh, jc = BASES.index(bh), BASES.index(bc)
+    return {f"{y}-{m}": base[y] * dim(y, m) + wh * wx[f"{y}-{m}"]["hb"][jh] + wc * wx[f"{y}-{m}"]["cb"][jc]
+            for y in years for m in MOS}
+
+
+def run_weights(page, hist, wx, cur_year):
+    return page.evaluate(
+        """([hist, wx, cur]) => { const r = forecastWeights(hist, wx, cur);
+             return r && { pred: r.map(x => x.pred), wH: r.wH, wC: r.wC, bH: r.bH, bC: r.bC,
+                           base: r.base, baseFrom: r.baseFrom, years: r.years, r2: r.r2 }; }""",
+        [hist, wx, cur_year],
     )
 
 
@@ -184,6 +226,45 @@ def run():
         H.test_name("올해 입력 없음")
         r = run_model(page, make_hist(yrs), wx, yrs, "2026", True)
         H.ok(r["lvRate"] == 1 and r["lvN"] == 0, f"배수 1 · 견준 달 0 — got {r['lvRate']}, {r['lvN']}")
+
+        # ── 12. 기온 가중치 모델: 가중치·기준온도를 되찾는다 ──
+        H.test_name("가중치 모델 — 가중치 되찾기")
+        yrs = [str(y) for y in range(2019, 2026)]
+        shift = {"2020": 1.5, "2021": -1.0, "2023": 2.0, "2024": -1.5}      # 해마다 덥고 추운 정도가 다름
+        wx = make_wx_daily(yrs + ["2026"], shift)
+        base = {y: 5000 for y in yrs}
+        base.update({"2023": 4000, "2024": 4000, "2025": 4000})            # 2023년 태양광처럼 수준이 한 번 내려감
+        hist = make_hist_w(yrs, wx, base)
+        r = run_weights(page, hist, wx, "2026")
+        H.ok(r is not None, "결과가 나옴")
+        H.ok(r["bH"] == 14 and r["bC"] == 16, f"기준온도 14℃·16℃ — got {r['bH']}, {r['bC']}")
+        H.ok(abs(r["wH"] - 90) < 0.5 and abs(r["wC"] - 160) < 0.5, f"가중치 90·160 — got {r['wH']:.2f}, {r['wC']:.2f}")
+        H.ok(r["r2"] > 0.999, f"설명력 ≈ 1 — got {r['r2']:.4f}")
+        # 수준이 내려간 게 가중치를 오염시키지 않았고, 입력 전이면 작년 기본량을 씀
+        H.ok(r["baseFrom"] == "last" and abs(r["base"] - 4000) < 1, f"올해 입력 전 → 작년 기본량 4,000 — got {r['base']:.1f}")
+
+        # ── 13. 올해 입력된 달로 기본량을 다시 잡는다 ──
+        H.test_name("가중치 모델 — 올해 기본량")
+        cur = make_hist_w(["2026"], wx, {"2026": 3500})                     # 올해는 더 줄었음
+        h2 = dict(hist)
+        for m in ["01", "02", "03"]:
+            h2[f"2026-{m}"] = cur[f"2026-{m}"]
+        r = run_weights(page, h2, wx, "2026")
+        H.ok(r["baseFrom"] == "cur" and abs(r["base"] - 3500) < 1, f"올해 기본량 3,500 — got {r['base']:.1f}")
+        # 남은 달은 평년 기온으로 예측 — 올해 실제 기온이 평년과 같으면 정확히 맞아야 함
+        H.ok(all(p is None for p in r["pred"][:3]), "입력된 1~3월은 예측하지 않음")
+        H.ok(r["pred"][7] is not None and r["pred"][7] > 0, "8월 예측이 나옴")
+
+        # ── 14. 자료가 모자라면 null (같은 달 평균 모델로 넘어가게) ──
+        H.test_name("가중치 모델 — 자료 부족")
+        one = make_hist_w(["2025"], wx, {"2025": 4000})
+        H.ok(run_weights(page, one, wx, "2026") is None, "12달 다 있는 해가 1개면 null")
+        part = dict(hist)
+        for m in ["01", "02", "03", "04"]:
+            part.pop(f"2019-{m}")                                         # 입주 첫해처럼 띄엄띄엄
+        r = run_weights(page, part, wx, "2026")
+        H.ok(r is not None and "2019" not in r["years"], f"12달이 다 없는 해는 학습에서 뺌 — {r and r['years'][0]}")
+        H.ok(run_weights(page, hist, None, "2026") is None, "날씨가 없으면 null")
 
         br.close()
     return H.summary()

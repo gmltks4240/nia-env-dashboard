@@ -497,12 +497,13 @@
   const lockMsg  = y => `${icn('lock')} ${y}년은 마감된 연도예요${isAdmin() ? ' · 고치려면 데이터 관리 → 연도 마감·로드맵에서 해제하세요' : canEdit() ? ' · 고치려면 관리자에게 마감 해제를 요청하세요' : ''}`;
 
   /* ── 기상 데이터: 거점별 일평균기온 → 월별 냉난방도일 ── */
-  let wxBySite = null; // { 거점: { 'YYYY-MM': { t: 월평균기온, hdd, cdd, days, full } } }
+  let wxBySite = null; // { 거점: { 'YYYY-MM': { t: 월평균기온, hdd, cdd, days, full, hb, cb } } }
+  const WX_FROM = '2015-01-01';   // 기상 자료 시작일 — 기온 가중치 모델 학습용 (실적이 이보다 늦게 시작해도 됨)
 
   async function fetchWeatherData() {
     const today = new Date().toISOString().slice(0, 10);
     // sessionStorage 캐시: 기상 관측 데이터는 하루에 한 번만 바뀌므로 같은 날이면 재사용
-    const cacheKey = 'wx_' + today;
+    const cacheKey = 'wx2_' + today;   // wx2: 2015년부터 · 기준온도별 냉난방도일(hb·cb) 포함
     try {
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {
@@ -514,7 +515,7 @@
         }
       }
     } catch (_) { /* sessionStorage 접근 불가 — 네트워크에서 가져옴 */ }
-    const start = `${new Date().getFullYear() - TRAIN_N}-01-01`;
+    const start = WX_FROM;   // 기온 가중치 모델이 긴 기록으로 배우도록
     const res = {};
     await Promise.all(SITES.map(async site => {
       try {
@@ -526,12 +527,14 @@
         (d.daily?.time || []).forEach((t, i) => {
           const v = d.daily.temperature_2m_mean[i];
           if (v == null) return;
-          const k = t.slice(0, 7), a = agg[k] || (agg[k] = { sum: 0, days: 0, hdd: 0, cdd: 0 });
+          const k = t.slice(0, 7), a = agg[k] || (agg[k] = { sum: 0, days: 0, hdd: 0, cdd: 0, hb: DD_BASES.map(() => 0), cb: DD_BASES.map(() => 0) });
           a.sum += v; a.days += 1; a.hdd += Math.max(0, DD_BASE - v); a.cdd += Math.max(0, v - DD_BASE);
+          DD_BASES.forEach((b, j) => { a.hb[j] += Math.max(0, b - v); a.cb[j] += Math.max(0, v - b); });
         });
         res[site] = Object.fromEntries(Object.entries(agg).map(([ym, a]) => {
           const dim = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(); // 그 달 일수
-          return [ym, { t: a.sum / a.days, hdd: a.hdd, cdd: a.cdd, days: a.days, full: a.days >= dim - 2 }];
+          const r1 = v => Math.round(v * 10) / 10;   // 캐시 크기를 줄이려 소수 한 자리
+          return [ym, { t: a.sum / a.days, hdd: a.hdd, cdd: a.cdd, days: a.days, full: a.days >= dim - 2, hb: a.hb.map(r1), cb: a.cb.map(r1) }];
         }));
       } catch (e) { console.warn(`[기상] ${site} 날씨 데이터를 불러오지 못했습니다`, e); }
     }));
@@ -632,6 +635,72 @@
     }
     return [one(0), one(1)];
   }
+
+  /* ── 기온 가중치 모델 (변화점 냉난방도일 회귀 + 해마다 기본량) — 전력에 씀 (docs/decisions/201) ──
+     한 달 사용량 = 하루 기본량(그 해) × 일수 + 난방 가중치 × 난방도일(기준 bH) + 냉방 가중치 × 냉방도일(기준 bC)
+     · 냉난방도일은 일별 기온으로 셈 · 기준온도 bH·bC 는 8~26℃ 중 자료에 가장 잘 맞는 것
+     · 기본량을 해마다 따로 둬 태양광·절감 같은 수준 변화가 기온 가중치에 섞이지 않게 함
+     · 올해 기본량 = 올해 입력된 달의 실적에서 날씨 몫을 뺀 값 (입력 전이면 작년 기본량)
+     · 아직 안 온 달은 평년(학습연도 같은 달 평균) 냉난방도일
+     wx[ym].hb / cb : DD_BASES 각 기준온도의 그 달 난방도일 / 냉방도일 */
+  const DD_BASES = [8, 10, 12, 14, 16, 18, 20, 22, 24, 26];
+  const WT_MIN_YEARS = 2;   // 12달이 다 있는 학습연도가 이보다 적으면 null → 같은 달 평균 모델로
+  function forecastWeights(hist, wx, curYr) {
+    const MOS = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+    const dim = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
+    const ok = ym => wx?.[ym]?.full && Array.isArray(wx[ym].hb);
+    // 12달이 다 있고 날씨도 다 있는 해만 학습 (입주 첫해처럼 띄엄띄엄한 해는 기본량이 흔들림)
+    const years = [...new Set(Object.keys(hist).map(k => k.slice(0, 4)))]
+      .filter(y => +y < +curYr && MOS.every(m => hist[`${y}-${m}`] != null && ok(`${y}-${m}`))).sort();
+    if (years.length < WT_MIN_YEARS) return null;
+    const months = years.flatMap(y => MOS.map(m => `${y}-${m}`)), Y = months.map(ym => hist[ym]);
+    const ny = years.length, B = DD_BASES;
+    const solve = (X, y) => {                       // 최소자승 (정규방정식 · 가우스 소거)
+      const p = X[0].length, A = Array.from({ length: p }, () => Array(p + 1).fill(0));
+      X.forEach((r, n) => { for (let i = 0; i < p; i++) { A[i][p] += r[i] * y[n]; for (let j = 0; j < p; j++) A[i][j] += r[i] * r[j]; } });
+      for (let i = 0; i < p; i++) {
+        let mx = i; for (let r = i + 1; r < p; r++) if (Math.abs(A[r][i]) > Math.abs(A[mx][i])) mx = r;
+        [A[i], A[mx]] = [A[mx], A[i]];
+        if (Math.abs(A[i][i]) < 1e-12) return null;
+        for (let r = 0; r < p; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c <= p; c++) A[r][c] -= f * A[i][c]; }
+      }
+      return A.map((r, i) => r[p] / r[i]);
+    };
+    let best = null;
+    for (let jh = -1; jh < B.length; jh++) for (let jc = -1; jc < B.length; jc++) {
+      if (jh >= 0 && jc >= 0 && B[jc] < B[jh]) continue;          // 냉방 기준이 난방 기준보다 낮을 수 없음
+      const X = months.map(ym => [...years.map(y => ym.startsWith(y) ? dim(ym) : 0),
+        ...(jh >= 0 ? [wx[ym].hb[jh]] : []), ...(jc >= 0 ? [wx[ym].cb[jc]] : [])]);
+      const w = solve(X, Y); if (!w) continue;
+      const wH = jh >= 0 ? w[ny] : 0, wC = jc >= 0 ? w[ny + (jh >= 0 ? 1 : 0)] : 0;
+      if (wH < 0 || wC < 0) continue;                               // 추울수록·더울수록 덜 쓴다는 결과는 버림
+      const sse = Y.reduce((a, v, n) => a + (v - X[n].reduce((q, x, i) => q + x * w[i], 0)) ** 2, 0);
+      if (!best || sse < best.sse) best = { sse, jh, jc, wH, wC, base: Object.fromEntries(years.map((y, i) => [y, w[i]])) };
+    }
+    if (!best) return null;
+    const my = Y.reduce((a, v) => a + v, 0) / Y.length, sst = Y.reduce((a, v) => a + (v - my) ** 2, 0);
+    const dd = z => (best.jh >= 0 ? best.wH * z.h : 0) + (best.jc >= 0 ? best.wC * z.c : 0);
+    const obs = ym => ({ h: best.jh >= 0 ? wx[ym].hb[best.jh] : 0, c: best.jc >= 0 ? wx[ym].cb[best.jc] : 0 });
+    const normal = m => {                                           // 평년: 학습연도(최근 10년) 같은 달 평균
+      const ys = years.slice(-10), f = (k, j) => j < 0 ? 0 : ys.reduce((a, y) => a + wx[`${y}-${m}`][k][j], 0) / ys.length;
+      return { h: f('hb', best.jh), c: f('cb', best.jc) };
+    };
+    // 올해 기본량
+    const known = MOS.map(m => `${curYr}-${m}`).filter(ym => hist[ym] != null);
+    let base = best.base[years[years.length - 1]], baseFrom = 'last';
+    if (known.length) {
+      const days = known.reduce((a, ym) => a + dim(ym), 0);
+      const wxPart = known.reduce((a, ym) => a + dd(ok(ym) ? obs(ym) : normal(ym.slice(5))), 0);
+      base = Math.max(0, (known.reduce((a, ym) => a + hist[ym], 0) - wxPart) / days); baseFrom = 'cur';
+    }
+    const out = MOS.map(m => {
+      const ym = `${curYr}-${m}`, actual = hist[ym] ?? null;
+      return actual != null ? { actual, pred: null } : { actual: null, pred: Math.max(0, base * dim(ym) + dd(normal(m))) };
+    });
+    Object.assign(out, { model: 'weights', wH: best.wH, wC: best.wC, bH: best.jh >= 0 ? B[best.jh] : null, bC: best.jc >= 0 ? B[best.jc] : null,
+      base, baseFrom, bases: best.base, r2: 1 - best.sse / sst, years, nKnown: known.length });
+    return out;
+  }
   /* @model-end */
 
   // 학습연도: 올해 직전 TRAIN_N개 연도 중 데이터가 있는 해 (해가 바뀌면 자동으로 바뀜)
@@ -646,6 +715,8 @@
   //  · 목표카드용 annualPred: 화면 거점 필터와 무관하게 항상 본사 Scope 1+2 (실적 + 예측)
   const PRED_TYPES = ['전력', '도시가스', '지역난방', '휘발유', '경유', RE_SELF];
   const WX_TYPES   = new Set(['전력', '도시가스', '지역난방']); // 냉난방도일 보정 대상 (나머지는 같은 달 평균만)
+  // 기온 가중치 모델로 예측할 에너지원 — 가스·난방은 기온 밖의 달별 패턴이 커서 같은 달 평균이 더 맞았음 (docs/decisions/201)
+  const WT_TYPES   = new Set(['전력']);
 
   // '거점|에너지원' → { 'YYYY-MM': 사용량 }
   function seriesHist() {
@@ -685,7 +756,8 @@
       const k = `${site}|${type}`;
       if (cache[k]) return cache[k];
       const h = hist[k] || {};
-      const out = forecastMonthly(h, wxBySite?.[site], trainYears, curYrStr, WX_TYPES.has(type));
+      const out = (WT_TYPES.has(type) && forecastWeights(h, wxBySite?.[site], curYrStr))
+        || forecastMonthly(h, wxBySite?.[site], trainYears, curYrStr, WX_TYPES.has(type));
       // '-'(해당없음)로 입력한 달 → 예측하지 않고 사용량 0으로 봄 · 빈칸(누락)인 달은 예측으로 채움
       out.forEach((o, i) => { if (o.actual == null && isNaCell(site, type, `${curYrStr}-${pad(i + 1)}`)) { o.actual = 0; o.pred = null; } });
       const active = Object.keys(h).some(ym => trainYears.includes(ym.slice(0, 4)) || ym.startsWith(curYrStr));

@@ -1251,9 +1251,11 @@
       const h = hist[`${s}|${t}`];
       if (!h || !train.some(y => Object.keys(h).some(k => k.startsWith(y)))) return;
       const wx = wxBySite?.[s], hTrain = Object.fromEntries(Object.entries(h).filter(([k]) => !k.startsWith(yr)));
-      const pW = forecastMonthly(hTrain, wx, train, yr, true), p0 = forecastMonthly(hTrain, wx, train, yr, false);
+      // 전력은 기온 가중치 모델 (자료가 모자라면 같은 달 평균 모델로) — buildForecast 와 같은 선택
+      const wt = WT_TYPES.has(t) ? forecastWeights(h, wx, yr) : null, wtT = wt && forecastWeights(hTrain, wx, yr);
+      const pW = wtT || forecastMonthly(hTrain, wx, train, yr, true), p0 = forecastMonthly(hTrain, wx, train, yr, false);
       const pL = forecastMonthly(h, wx, train, yr, true);   // 올해 입력된 달까지 넣어 '올해 수준' 배수를 봄
-      slopes.push({ s, t, kH: pW.kH, kC: pW.kC, wx: !!wx, yrRate: pW.yrRate, lvRate: pL.lvRate, lvN: pL.lvN });
+      slopes.push({ s, t, kH: pW.kH, kC: pW.kC, wx: !!wx, yrRate: pW.yrRate, lvRate: pL.lvRate, lvN: pL.lvN, wt });
       m12(i => {
         const k = `${yr}-${pad(i + 1)}`, a = h[k];
         if (a == null || pW[i].pred == null || !wx?.[k]?.full) return;
@@ -1268,13 +1270,24 @@
       const p = (r - 1) * 100;
       return `<span class="${p < 0 ? 'ok' : 'warn'}">${p > 0 ? '+' : ''}${fmt(p, 1)}%<small>/년</small></span>`;
     };
+    // 기온 가중치 모델 행 — 기준온도·가중치는 하루 1도당, 추세 칸엔 하루 기본량, 올해 수준 칸엔 작년 기본량 대비
+    const wtRow = r => {
+      const w = r.wt, u = GHG[r.t].unit, last = w.bases[w.years[w.years.length - 1]];
+      const g = (b, v, side) => b == null || !(v > 0) ? '<span class="cmp-na">영향 작음</span>'
+        : `<span title="하루 평균기온이 ${b}℃${side} 1도 벗어날 때마다 그날 더 쓰는 양 (${w.years[0]}~${w.years[w.years.length - 1]} 학습 · 설명력 R² ${fmt(w.r2, 2)})">${b}℃${side} +${fmt(v, v < 10 ? 2 : 0)} ${u}</span>`;
+      const chg = last > 0 ? (w.base / last - 1) * 100 : null;
+      return `<tr><td>${r.s}</td><td>${r.t} <small class="cmp-na">가중치 모델</small></td><td class="r">${g(w.bH, w.wH, ' 아래')}</td><td class="r">${g(w.bC, w.wC, ' 위')}</td>` +
+        `<td class="r"><span title="날씨와 무관하게 매일 쓰는 양 — ${w.baseFrom === 'cur' ? `올해 입력된 ${w.nKnown}개월에서 날씨 몫을 뺀 값` : '올해 입력 전이라 작년 값'}">하루 ${fq(w.base)} ${u}</span></td>` +
+        `<td class="r">${w.baseFrom !== 'cur' || chg == null ? '<span class="cmp-na">입력 전</span>'
+          : `<span class="${chg < 0 ? 'ok' : 'warn'}" title="올해 하루 기본량 ÷ 작년 하루 기본량">${chg > 0 ? '+' : ''}${fmt(chg, 1)}%</span>`}</td></tr>`;
+    };
     // 올해 수준 → 사람이 읽는 말 (0.9 → '모델보다 -10.0%') · 입력된 달이 없으면 보정 없음
     const lvTxt = r => !r.lvN ? '<span class="cmp-na">입력 전</span>'
       : Math.abs(r.lvRate - 1) < 0.005 ? `<span class="cmp-na" title="${r.lvN}개월 견줌">모델과 같음</span>`
       : `<span class="${r.lvRate < 1 ? 'ok' : 'warn'}" title="올해 입력된 ${r.lvN}개월의 실적 합 ÷ 모델 값 합 · 남은 달 예측에 곱해요 (0.7~1.3배)">${r.lvRate > 1 ? '+' : ''}${fmt((r.lvRate - 1) * 100, 1)}%</span>`;
     $('bs-slope-tbl').innerHTML = !slopes.length ? '<tbody><tr><td class="table-empty">학습할 자료가 없어요</td></tr></tbody>' :
       '<thead><tr><th>거점</th><th>에너지원</th><th class="r">난방도일 +1</th><th class="r">냉방도일 +1</th><th class="r">해마다 추세</th><th class="r" title="올해 실적이 모델보다 얼마나 많거나 적은지 — 남은 달 예측에 그대로 이어 가요">올해 수준</th></tr></thead><tbody>' +
-      slopes.map(r => `<tr><td>${r.s}</td><td>${r.t}</td>${r.wx ? `<td class="r">${k(r.kH, r.t)}</td><td class="r">${k(r.kC, r.t)}</td>`
+      slopes.map(r => r.wt ? wtRow(r) : `<tr><td>${r.s}</td><td>${r.t}</td>${r.wx ? `<td class="r">${k(r.kH, r.t)}</td><td class="r">${k(r.kC, r.t)}</td>`
         : '<td colspan="2" class="warn">기상 데이터 없음</td>'}<td class="r">${trendTxt(r.yrRate)}</td><td class="r">${lvTxt(r)}</td></tr>`).join('') + '</tbody>';
     const rows = [...WX_TYPES].filter(t => ev[t]?.a > 0);
     // 오차를 막대로 (짧을수록 정확) — 기상연동 예측 vs 같은 달 평균만 · 어느 쪽이 나은지 한눈에
