@@ -576,11 +576,16 @@
     //   글자에 역 이름이 있는 것은 **가정이 아니라 기록된 증거**이므로, 그 역을 쓰는 설명이 먼저다. docs/decisions/057
     const namedSub = new Set(TRIP_SUB_STN.filter(st => [row.origin, row.via, row.dest].some(t => String(t ?? '').includes(st))));
     const named = (a, b) => namedSub.size > 0 && (namedSub.has(a) || namedSub.has(b));
+    //  **부역(서대구 등)은 운임표 금액 그대로일 때만 쓴다** (2026-12-15 사용자 규칙:
+    //   "기준은 무조건 동대구. 그리고 서대구랑 금액이 일치하는경우만 서대구로하는것으로하자").
+    //   편마다 따로 본다 — 왕복 중 한 편만 부역이면 **그 편의 파생 단계**를 본다.
+    //   할인·할증을 붙여 억지로 부역을 맞추는 설명을 끊는 것이 목적이다.
+    const subDer = s => !!s && s.main === false && s.dk > 0 && (s.a === '서대구' || s.b === '서대구');
     const cands = [];
-    (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, stn: [s.a, s.b], seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
+    (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, stn: [s.a, s.b], subDer: subDer(s), seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
     (ref.two.get(f) || []).forEach(([s1, s2]) => cands.push({
       sc: score(s1.c1, s1.c2), nm: named(s1.a, s1.b) || named(s2.a, s2.b), legs: 2, km: tripR1(s1.km + s2.km), q: s1.q === '공식' && s2.q === '공식' ? '공식' : '추정', train: s1.train, cls: s1.cls,
-      same: s1.a === s2.a && s1.b === s2.b, sym: s1 === s2, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, stn: [s1.a, s1.b, s2.a, s2.b], seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
+      same: s1.a === s2.a && s1.b === s2.b, sym: s1 === s2, main: s1.main && s2.main, dk: s1.dk + s2.dk, c1: s1.c1, c2: s1.c2, stn: [s1.a, s1.b, s2.a, s2.b], subDer: subDer(s1) || subDer(s2), seats: [s1.seat, s2.seat].filter(Boolean), x14: !!(s1.s14 || s2.s14), basis: (s1 === s2 ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls}${s1.note}` : s1.a === s2.a && s1.b === s2.b && s1.train === s2.train
         ? `${s1.train} ${s1.a}↔${s1.b} 왕복 ${s1.cls} (${s1.fare.toLocaleString('ko-KR')}${s1.note} + ${s2.fare.toLocaleString('ko-KR')}${s2.note})`
         : `${s1.train} ${s1.a}-${s1.b}${s1.note} + ${s2.train} ${s2.a}-${s2.b}${s2.note} 왕복 ${s1.cls}`)
     }));
@@ -599,6 +604,7 @@
     //   '동대구–서울 30% + 동대구–수서 30%' 처럼 **두 역·두 할인을 겹친 억지 설명**이 A 로 올라간다 —
     //   실제로 56,600(통합 뒤 특실 금액)·61,800 이 그렇게 A 가 되는 것을 보고 막았다(docs/decisions/065).
     const okAll = cands.filter(c => c.dk <= TRIP_DK_MAX && !(c.legs === 2 && seatOnly(c) === 2)
+      && !c.subDer
       && !(c.legs === 2 && c.seats.includes('할인') && !c.sym));
     //  후보가 여럿이면 가정 개수가 적은 설명부터 (f7aaad4 의 원칙 복구, 2026-11-20 — 사용자가 세 차례 확정: 60,900 은 특실 편도다).
     //  '특실은 왠만하면 없다'를 특실 후보를 뒤로 미루는 분기로 구현했더니 특실 편도(좌석 가정 1개)가 입석 두 편 왕복(2개)에 졌다.
