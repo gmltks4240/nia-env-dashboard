@@ -97,7 +97,7 @@ PR 하나에 **최소 1명 Approve** 가 있어야 merge 됩니다.
 | 아이디어 · 하고 싶은 것 | GitHub Issues → `아이디어` 템플릿 (라벨 `enhancement`) |
 | 버그 발견 | GitHub Issues → `버그` 템플릿 (라벨 `bug`) |
 | 다음 회의에서 정할 것 | GitHub Issues → `회의 안건` 템플릿 (라벨 `question`) |
-| 회의록 | `docs/meetings/YYYY-MM-DD.md` |
+| 회의록 | `docs/activity/meetings/YYYY-MM-DD.md` |
 | 큰 결정과 그 이유 | `docs/decisions/` |
 
 이슈를 PR 에서 닫으려면 PR 본문에 `Closes #12` 라고 적으면 됩니다.

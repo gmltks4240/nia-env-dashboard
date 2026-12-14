@@ -200,7 +200,7 @@ flowchart LR
   '무엇을' 이 아니라 **'왜'** 와 해보고 접은 방법을 적습니다
 - **되돌리기 어려운 결정은 [`docs/decisions/`](docs/decisions/)** 에 남깁니다 —
   그때 상황 · 고려한 선택지 · 고른 이유 · 감수하는 것
-- **회의는 [`docs/meetings/`](docs/meetings/)**, **주간 개발 일지는
+- **회의는 [`docs/activity/meetings/`](docs/activity/meetings/)**, **주간 개발 일지는
   [`docs/activity/`](docs/activity/)** 에 매주 월요일 자동으로 쌓입니다
 - **테스트 10종이 PR마다 자동으로 돕니다** — 디자인 토큰, 키보드 접근성, 계산 검증 등
 
@@ -224,7 +224,7 @@ flowchart LR
 | `.claude/` | Claude 작업 설정(시작 준비 · 올리기 전 검사) |
 
 <sub>폴더를 눌러 들어가면 그 안에 더 자세한 설명이 있는 곳도 있습니다
-(`docs/decisions/` · `docs/meetings/` · `docs/activity/` · `docs/promotion/` · `tests/`).</sub>
+(`docs/decisions/` · `docs/activity/` · `docs/activity/meetings/` · `docs/promotion/` · `tests/`).</sub>
 
 ## 누가 쓸 수 있나
 
