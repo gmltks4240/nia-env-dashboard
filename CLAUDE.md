@@ -58,7 +58,7 @@ diff 가 말해주지 않는 것 — **어떤 문제가 있었고 왜 이 방법
 - **PR 본문을 성의 있게 쓴다.** 특히 '왜' 와 '리뷰어가 봐줬으면 하는 곳'
 - **대화창에만 있고 저장소에 없는 고민은 없는 것과 같다.**
   설계 논의는 `docs/decisions/` 나 PR 본문으로, 아이디어는 이슈로,
-  회의는 `docs/meetings/YYYY-MM-DD.md` 로 옮긴다
+  회의는 `docs/activity/meetings/YYYY-MM-DD.md` 로 옮긴다
 
 ## 이 저장소
 
