@@ -28,7 +28,7 @@ python3 tools/scope3-trip/trip.py sample <관내출장.xls> --out 표본.csv
 ## 옛 경로로 적힌 문서를 볼 때
 
 2026-12-13 까지 이 도구들은 `tools/` 바로 아래에 있었다. 그래서 그 이전에 쓴
-`docs/decisions/` 와 `docs/superpowers/` 의 글에는 `tools/trip.py` ·
+`docs/decisions/` 와 `docs/planning/` 의 글에는 `tools/trip.py` ·
 `tools/build_trip_seen.py` 처럼 적혀 있다. **그때의 기록이라 고치지 않았다** —
 읽을 때 `tools/scope3-trip/` 아래로 바꿔 읽으면 된다.
 

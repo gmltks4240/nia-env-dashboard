@@ -224,7 +224,8 @@ flowchart LR
 | `.claude/` | Claude 작업 설정(시작 준비 · 올리기 전 검사) |
 
 <sub>폴더를 눌러 들어가면 그 안에 더 자세한 설명이 있는 곳도 있습니다
-(`docs/decisions/` · `docs/activity/` · `docs/activity/meetings/` · `docs/promotion/` · `tests/`).</sub>
+(`docs/decisions/` · `docs/activity/` · `docs/activity/meetings/` · `docs/promotion/` ·
+`docs/planning/` · `tests/` · `tools/scope3-trip/`).</sub>
 
 ## 누가 쓸 수 있나
 
