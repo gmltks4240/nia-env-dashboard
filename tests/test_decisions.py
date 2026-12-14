@@ -6,6 +6,10 @@
 사람이 눈으로 막는 대신 CI 가 막는다.
 
 구간: 기반 001~049 · 출장 050~099 · 홍보 100~149 · 화면 150~199 (CLAUDE.md)
+
+파일 이름의 번호와 문서 안 제목의 번호가 어긋나는 일도 있었다 — 2026-12-09 재편 때
+029~034 를 076~081 로 밀면서 파일 이름만 바꾸고 제목을 안 고쳤다(6건, 2026-12-14 발견).
+번호로 근거를 찾는 구조라 076 을 연 사람이 '029' 를 보게 된다. 그것도 CI 가 막는다.
 """
 import os, re, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -53,7 +57,21 @@ def _checks():
             fails.append('번호 %s(%s) 가 어느 구간에도 없다 — 구간: %s'
                          % (num, fns[0], ', '.join('%s %03d~%03d' % b for b in BANDS)))
 
-    # 3) 참조가 없는 파일을 가리키는지
+    # 3) 파일 이름의 번호 == 문서 안 제목의 번호
+    for num, fns in sorted(recs.items()):
+        for fn in fns:
+            try:
+                head = open(os.path.join(DEC, fn), encoding='utf-8').readline()
+            except OSError:
+                continue
+            m = re.match(r'^#\s*(\d+)', head)
+            if not m:
+                fails.append('%s — 첫 줄이 "# NNN" 으로 시작하지 않는다: %r' % (fn, head.strip()[:60]))
+            elif m.group(1).zfill(3) != num:
+                fails.append('%s — 문서 안 제목이 "%s" 다. 번호를 민 뒤 제목을 안 고쳤다'
+                             % (fn, m.group(1)))
+
+    # 4) 참조가 없는 파일을 가리키는지
     known_files = {fn for fns in recs.values() for fn in fns}
     for path in _sources():
         rel = os.path.relpath(path, ROOT)
@@ -84,8 +102,12 @@ def run():
     band = [f for f in fails if '구간에도 없다' in f]
     ok(not band, ' / '.join(band) if band else ', '.join('%s %03d~%03d' % b for b in BANDS))
 
+    test_name('파일 이름과 문서 제목의 번호가 같다')
+    title = [f for f in fails if '제목' in f or '첫 줄' in f]
+    ok(not title, ' / '.join(title) if title else '%d개 모두 일치' % len(recs))
+
     test_name('참조가 실제 파일을 가리킨다')
-    ref = [f for f in fails if f not in dup and f not in band]
+    ref = [f for f in fails if f not in dup and f not in band and f not in title]
     ok(not ref, ('\n        ' + '\n        '.join(ref[:8])) if ref else '끊어진 참조 없음')
 
     return summary()

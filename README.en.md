@@ -215,7 +215,7 @@ GitHub Pages.
 
 ```bash
 pip install playwright==1.65.1 && playwright install chromium   # once; same version as CI
-python3 tests/run_all.py                                        # 12 suites
+python3 tests/run_all.py                                        # 13 suites
 python3 tools/bump_version.py                                   # required after any css/js edit
 ```
 
@@ -272,7 +272,7 @@ code**, so:
   situation, the options considered, the reason, and what we accept by choosing it
 - **Meetings in [`docs/activity/meetings/`](docs/activity/meetings/)**, and a weekly development journal
   accumulates automatically in [`docs/activity/`](docs/activity/)
-- **Twelve test suites run on every PR** — design tokens, keyboard accessibility,
+- **Thirteen test suites run on every PR** — design tokens, keyboard accessibility,
   calculation correctness, CSV export, cache busting, and more
 
 The decision records are in Korean, but they are the most honest part of this
