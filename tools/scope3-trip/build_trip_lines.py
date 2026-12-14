@@ -1,7 +1,7 @@
 """
 철도운행거리 엑셀 → js/trip-data.js 안의 '일반선'(KTX 가 아닌 노선) 역 거리표
 
-    python3 tools/build_trip_lines.py <철도운행거리.xlsx> js/trip-data.js
+    python3 tools/scope3-trip/build_trip_lines.py <철도운행거리.xlsx> js/trip-data.js
 
 js/trip-data.js 의 /* @trip-lines-start */ … /* @trip-lines-end */ 사이를 새로 씁니다.
 (블록 경계 주석은 이 도구와 tests/test_trip_rail.py 가 찾는 표시입니다)
@@ -108,7 +108,7 @@ def main(src, out):
              "km": dict(sorted(jh.items(), key=lambda kv: kv[1]))},
         ],
     }
-    body = ("/* 출장(철도) 일반선 역 거리 — tools/build_trip_lines.py 가 만든 블록 (직접 고치지 마세요) */\n"
+    body = ("/* 출장(철도) 일반선 역 거리 — tools/scope3-trip/build_trip_lines.py 가 만든 블록 (직접 고치지 마세요) */\n"
             "window.TRIP_LINES = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";")
     p = pathlib.Path(out)
     s = p.read_text(encoding="utf-8")

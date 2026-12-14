@@ -1,7 +1,7 @@
 """
 코레일 KTX 운임표(.xls) → js/trip-data.js 안의 기간별 운임표
 
-    python tools/build_trip_fares.py <2025 KTX 운임표.xls> <2026 KTX 운임표.xls> js/trip-data.js
+    python tools/scope3-trip/build_trip_fares.py <2025 KTX 운임표.xls> <2026 KTX 운임표.xls> js/trip-data.js
 
 js/trip-data.js 의 /* @trip-fare-start */ … /* @trip-fare-end */ 사이를 새로 씁니다(없으면 @trip-ref-end 바로 뒤에 넣음).
 
@@ -57,7 +57,7 @@ def main(pre, post, out):
     fare = {"version": "2026-11-17", "source": "한국철도공사 KTX 운임표 2025년판(2024-12 저장) · 2026년판(2026-10 저장, 통합 후)",
             "cutover": CUTOVER, "gangneung": gang["2026"], "periods": periods}
     block = ("/* @trip-fare-start */\n"
-             "/* 출장(철도) 기간별 KTX 운임표 — tools/build_trip_fares.py 가 만든 블록 (직접 고치지 마세요) */\n"
+             "/* 출장(철도) 기간별 KTX 운임표 — tools/scope3-trip/build_trip_fares.py 가 만든 블록 (직접 고치지 마세요) */\n"
              "window.TRIP_FARE = " + json.dumps(fare, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";\n"
              "/* @trip-fare-end */")
     s, e = html.find("/* @trip-fare-start */"), html.find("/* @trip-fare-end */")

@@ -79,15 +79,15 @@ diff 가 말해주지 않는 것 — **어떤 문제가 있었고 왜 이 방법
 `js/manage.js` 뒤, `js/main.js` 앞에서 이 순서로 불러온다. 역할이 달라 합치면 깨진다.
 
 - `js/trip-data.js` — 운임·거리 기준표 등 **생성된 데이터**(94KB). 사람이 고치지 않는다.
-  블록별 생성 도구: `@trip-ref`(`tools/build_trip_ref.py`) · `@trip-fare`(`build_trip_fares.py`) ·
+  블록별 생성 도구: `@trip-ref`(`tools/scope3-trip/build_trip_ref.py`) · `@trip-fare`(`build_trip_fares.py`) ·
   `@trip-seen`(`build_trip_seen.py`). `@trip-labels` 만 손으로 추가한다.
   **도구에 넘기는 대상 파일은 `js/trip-data.js`** 다(한때 `index.html` 이었다)
 - `js/trip-engine.js` — 산정·분류 엔진(순수 함수). 화면·DB 를 건드리지 않는다.
-  `tests/test_trip_rail.py` 와 `tools/*_trip.py` 가 **이 파일을 통째로 읽어** 브라우저에 넣고 돌린다
+  `tests/test_trip_rail.py` 와 `tools/scope3-trip/*.py` 가 **이 파일을 통째로 읽어** 브라우저에 넣고 돌린다
 - `js/trip-ui.js` — 화면(올리기·검토표·저장)
 
-분석 도구는 `tools/trip.py` 하나다 — `eval`(재산정·등급 집계) · `verify`(A 등급 검증 3종) ·
-`sample`(승차권 대조 표본). 예: `python3 tools/trip.py eval <관내출장.xls>`
+분석 도구는 `tools/scope3-trip/trip.py` 하나다 — `eval`(재산정·등급 집계) · `verify`(A 등급 검증 3종) ·
+`sample`(승차권 대조 표본). 예: `python3 tools/scope3-trip/trip.py eval <관내출장.xls>`
 출력 CSV 에는 **원본 장소명·파일첨부 ID 가 들어가므로 커밋하지 않는다.**
 장소 분류는 **사전(`trip_places`) 기반**이고 AI 자동 호출은 없다 — `docs/decisions/050-AI-자동분류-제거.md`
 
@@ -131,7 +131,7 @@ python3 tests/run_all.py
 ## 브랜치
 
 `main` 에 직접 푸시하지 않는다. 브랜치를 만들어 PR 로 올린다.
-이름은 `feat/이름-주제`, `fix/`, `docs/`, `refactor/`. 자세한 것은 `CONTRIBUTING.md`.
+이름은 `feat/이름-주제`, `fix/`, `docs/`, `refactor/`. 자세한 것은 `.github/CONTRIBUTING.md`.
 
 (저장소 소유자 계정은 Repository admin bypass 로 직접 푸시할 수 있게 열려 있다 —
 사용자가 그렇게 결정했다. 그 경우에도 푸시 전 겹침 검사는 그대로 돈다.)
