@@ -768,6 +768,15 @@
       sites: si ? [] : Object.keys(wSite).map(k => ({ k, ghg: wSite[k], col: SITE_COL[k] })),
       months: Object.keys(wMon).map(Number).sort((a, b) => a - b).map(m => ({ m, v: wMon[m] })),
       note: '달마다 입력한 상수도 사용량을 더한 값이에요' });
+    // ㎡당 전력·온실가스 — 연면적으로 나눠 증축(대구 2023.5~) 전후·거점끼리 견줌 (docs/decisions/200)
+    const m2 = areaOfYear(yr, sites), aNote = sites.map(s => `${shortOf(s)} ${(SITE_AREA[s] || []).map(a => `${a.from ? `${yrShort(a.from.slice(0, 4))}.${+a.from.slice(5)}~ ` : ''}${fq(a.m2)}㎡`).join(' → ')}`).join(' · ');
+    const eM2 = sumBy(ey.filter(r => r.type === '전력' || r.type === RE_SELF), r => +r.amount || 0), gM2 = sumBy(ey.filter(r => isEmit(r.type)), r => r.ghg);
+    const m2Form = (k, v, u, rk, ru, mul = 1) => m2 && v > 0 ? { parts: [{ k, v, u }, { k: `${yS} 평균 연면적`, v: m2, u: '㎡', op: '÷' }], result: { k: rk, v: v * mul / m2, u: ru } } : null;
+    const M2_NOTE = `연면적 ${aNote} · 증축한 해는 달마다 면적을 가중해 평균해요 · 면적당 값은 효율을 견주는 지표예요 (예측에는 쓰지 않아요)`;
+    put('k-elec-m2', { title: icn('building') + ' ㎡당 전력', sub: '한전 + 자가발전 ÷ 연면적', value: m2 && eM2 > 0 ? eM2 / m2 : null, unit: 'kWh/㎡',
+      empty: m2 ? `${yS} 전력 자료가 없어요` : '연면적이 설정되지 않았어요', formula: m2Form('전력 (한전 + 자가발전)', eM2, 'kWh', '㎡당 전력', 'kWh/㎡'), note: M2_NOTE });
+    put('k-ghg-m2', { title: icn('building') + ' ㎡당 온실가스', sub: 'Scope 1+2 ÷ 연면적', value: m2 && gM2 > 0 ? gM2 * 1000 / m2 : null, unit: 'kgCO₂eq/㎡',
+      empty: m2 ? `${yS} 배출 자료가 없어요` : '연면적이 설정되지 않았어요', formula: m2Form('Scope 1+2 배출량 (× 1,000 kg/t)', gM2, 'tCO₂eq', '㎡당 온실가스', 'kgCO₂eq/㎡', 1000), note: M2_NOTE });
     // 친환경차 전환율 · RE100 이행률 · 기준배출량 대비 감축률 (비율은 식으로)
     const ev = evStat(yr, sites);
     put('k-ev', { title: icn('battery') + ' 친환경차 전환율', sub: '업무용 차량 중 친환경차 비율', value: ev?.rate ?? null, unit: '%',
@@ -935,7 +944,7 @@
 
   // 에너지·자원 지표 추이: 지표마다 고른 연도 값 · 전년 대비 · 연도별 막대 (누르면 아래 월별 패턴으로)
   function renderTrendTiles(years, S, si, fy, py) {
-    const ys = years.filter(y => +y <= +fy).slice(-6);
+    const ys = years.filter(y => +y <= +fy).slice(-6), sites = si ? [si] : SITES;
     const TILES = [
       { ic: 'bolt', label: '전력', unit: 'kWh', na: '전력', calc: 'k-elec-co2', v: y => S[y].elec, co2: y => S[y].g.elec },
       { ic: 'flame', label: '도시가스', unit: 'Nm³', na: '도시가스', calc: 'k-gas-co2', v: y => S[y].gas, co2: y => S[y].g.gas },
@@ -947,6 +956,11 @@
       { ic: 'lift', label: '승강기 회생제동', unit: 'kWh', na: SAVE_REGEN, up: true, calc: 'k-regen', v: y => S[y].regen, co2: y => S[y].g.regen, avoid: true },
       { ic: 'drop', label: '용수', unit: '㎥', na: WATER, v2: true, calc: 'k-water', v: y => S[y].water },
       { ic: 'car', label: '친환경차 전환율 (연말)', unit: '%', na: EV_ALL, pct: true, up: true, v2: true, calc: 'k-ev', v: y => S[y].evRate },
+      // 면적당 — 증축으로 총량이 늘어도 효율이 좋아졌는지 보이게 (연면적이 설정된 거점만)
+      { ic: 'building', label: '㎡당 전력', sub: '한전+자가발전', unit: 'kWh/㎡', calc: 'k-elec-m2', perArea: true,
+        v: y => { const a = areaOfYear(y, sites), e = (S[y].elec ?? 0) + (S[y].reSelf ?? 0); return a && e > 0 ? e / a : null; } },
+      { ic: 'building', label: '㎡당 온실가스', sub: 'Scope 1+2', unit: 'kgCO₂eq/㎡', calc: 'k-ghg-m2', perArea: true,
+        v: y => { const a = areaOfYear(y, sites), g = ghgOfStat(S[y]); return a && g > 0 ? g * 1000 / a : null; } },
     ].filter(t => (v2 || !t.v2) && !(t.na && allNA(si, t.na)) && ys.some(y => t.v(y) != null));
     // 배출 비중을 카드에 띠로 (어느 것이 큰지 한눈에) · 배출이 큰 것부터 · 회피·참고 항목(재생에너지 등)은 비중에서 뺌
     const share = t => (!t.co2 || t.avoid) ? null : Math.max(0, t.co2(fy) ?? 0);
