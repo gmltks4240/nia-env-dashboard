@@ -55,7 +55,7 @@ jobs:
           gh issue list --repo "$REPO" --state all --limit 50 \
             --json number,title,author,state,createdAt,closedAt > "$RUNNER_TEMP/j/issues.json"
 
-          python3 tools/journal.py \
+          python3 docs/activity/journal.py \
             --since "$SINCE" --until "$UNTIL" --week "$WEEK" --repo "$REPO" \
             --merged "$RUNNER_TEMP/j/merged.json" \
             --open   "$RUNNER_TEMP/j/open.json" \

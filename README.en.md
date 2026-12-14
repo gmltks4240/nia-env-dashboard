@@ -278,7 +278,7 @@ code**, so:
 The decision records are in Korean, but they are the most honest part of this
 repository if you read it.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) to work on it with us.
+See [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) to work on it with us.
 
 ---
 

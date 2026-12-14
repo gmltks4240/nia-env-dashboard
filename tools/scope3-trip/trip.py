@@ -1,9 +1,9 @@
 """
 출장(철도) Scope 3 분석 도구 — 재산정 · A 등급 검증 · 승차권 대조 표본
 
-    python3 tools/trip.py eval   <관내출장.xls> [--places 사전.json] [--dump 결과.csv] [--grade A] [--top 25]
-    python3 tools/trip.py verify <관내출장.xls> [--seed 7]
-    python3 tools/trip.py sample <관내출장.xls> --out 표본.csv [--n 30] [--seed 1] [--random]
+    python3 tools/scope3-trip/trip.py eval   <관내출장.xls> [--places 사전.json] [--dump 결과.csv] [--grade A] [--top 25]
+    python3 tools/scope3-trip/trip.py verify <관내출장.xls> [--seed 7]
+    python3 tools/scope3-trip/trip.py sample <관내출장.xls> --out 표본.csv [--n 30] [--seed 1] [--random]
 
 세 기능이 모두 `js/trip-engine.js` 와 `js/trip-data.js` 를 그대로 브라우저에 넣고 돌린다.
 화면·DB 를 거치지 않으므로 대시보드에 저장되는 값과 같은 코드로 같은 값이 나온다.
@@ -32,7 +32,7 @@ from collections import Counter, defaultdict
 import xlrd
 from playwright.sync_api import sync_playwright
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 
 # 한 행을 산정하고, 등급·거리·배출량과 장소 판정을 함께 돌려준다
 EVAL_JS = """([rows, pm]) => rows.map(r => {

@@ -16,7 +16,7 @@
 
 쓰는 법
 -------
-    python3 tools/build_trip_stations.py <역정보.tsv|csv> [대상파일]
+    python3 tools/scope3-trip/build_trip_stations.py <역정보.tsv|csv> [대상파일]
 
 입력은 머리글 없이 탭(또는 쉼표)으로 나눈 네 칸:
     역이름 <TAB> 주소 <TAB> 관련노선 <TAB> 열차정차횟수
@@ -151,7 +151,7 @@ def render(keep):
     )
     withc = sum(1 for r in keep if r[2])
     return (
-        "//  **전국 철도역 사전** — tools/build_trip_stations.py 가 만든다. 손으로 고치지 않는다.\n"
+        "//  **전국 철도역 사전** — tools/scope3-trip/build_trip_stations.py 가 만든다. 손으로 고치지 않는다.\n"
         "//   출처: 공공데이터포털 「국가철도공단_철도역 정보」(역이름·주소·관련노선·열차정차횟수).\n"
         "//   한 줄 = [역이름('역' 빼고), 주소(시·도 시·군·구), 권역, 대표노선, 여객열차 정차횟수].\n"
         "//   권역은 **주소로만** 이었다 — 기억으로 채우지 않는다. 빈 칸은 우리 권역 목록에\n"

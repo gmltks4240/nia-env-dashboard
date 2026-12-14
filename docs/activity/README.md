@@ -1,6 +1,6 @@
 # 개발 일지
 
-`.github/workflows/journal.yml` 이 매주 월요일 아침(KST)에 `tools/journal.py` 로 만듭니다.
+`.github/workflows/journal.yml` 이 매주 월요일 아침(KST)에 `docs/activity/journal.py` 로 만듭니다.
 **업데이트 패치노트 형식**입니다 — 합쳐진 작업을 머리에 두고, 커밋은 성격별로 묶습니다.
 
 | 칸 | 무엇 |
@@ -11,7 +11,7 @@
 | 안에서 바뀐 것 | 구조·테스트·문서 등 |
 | 아직 열려 있는 것 · 이슈 · 누가 얼마나 | |
 
-커밋 제목을 보고 나눕니다 (`tools/journal.py` 의 `BUCKETS`). 어긋나면 거기를 고치세요.
+커밋 제목을 보고 나눕니다 (`docs/activity/journal.py` 의 `BUCKETS`). 어긋나면 거기를 고치세요.
 
 활동이 없던 주는 아무것도 만들지 않습니다.
 
