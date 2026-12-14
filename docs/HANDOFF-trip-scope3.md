@@ -39,7 +39,11 @@
   - `/* @trip-fare-start */` 블록: 코레일 KTX 운임표(기간별) (`tools/build_trip_fares.py`로 생성, 직접 수정 금지)
   - `/* @trip-labels-start */` 블록: 사용자 확인 라벨(직접 추가, 장소명 없음). 엔진이 가장 먼저 본다 (설계서 §13.7)
   - `/* @trip-seen-start */` 블록: 반복 확인된 파생 금액·왕복 n회 (`tools/build_trip_seen.py <관내출장.xls> js/trip-data.js`로 생성 — 엔진 규칙을 바꾸거나 새 파일이 오면 다시 만든다)
-- `js/trip-engine.js` — 순수 함수 전체(`/* @trip-start */ … /* @trip-end */`): `TRIP_PAT`(키워드 규칙), `TRIP_POINTS`(25개 선택지), `tripCities`, `tripBuildRef`, `classifyRail`, `tripFarePairs`, `tripPlaceEvidence`, `tripEvidenceMark`, `tripParseSheet`, `tripSummarize`
+  - `/* @trip-stations-start */` 블록: **전국 철도역 사전** 145역 (`tools/build_trip_stations.py <역정보.tsv> js/trip-data.js`로 생성, 직접 수정 금지).
+    출처는 공공데이터포털 「국가철도공단_철도역 정보」. 한 줄 = `[역이름('역' 빼고), 주소(시·도 시·군·구), 권역, 대표노선, 여객열차 정차횟수]`.
+    **권역은 주소로만 잇는다** — 기억으로 채우지 않는다. 빈 칸은 우리 권역 목록에 해당하는 곳이 없다는 뜻이고 그 역은 참고용으로만 남는다.
+    경위와 되돌린 시도(`화성`→동탄)는 `docs/decisions/082-전국-철도역-사전.md`
+- `js/trip-engine.js` — 순수 함수 전체(`/* @trip-start */ … /* @trip-end */`): `TRIP_PAT`(키워드 규칙), `tripStationArea`(키워드로 못 읽었을 때만 보는 전국 역 사전 조회 — 가드 3중), `TRIP_POINTS`(31개 선택지), `tripCities`, `tripBuildRef`, `classifyRail`, `tripFarePairs`, `tripPlaceEvidence`, `tripEvidenceMark`, `tripParseSheet`, `tripSummarize`
 - `js/trip-ui.js` — 화면 로직: `tripRun`, `tripCompute`, `tripRender`, `tripRenderReview`, `tripLoadPlaces`, `tripAskAI`, `tripSetPlace`, `tripSave` · 연도별 묶음 `tripBatches`·`loadTripBatches`
 - `index.html` — 입력 탭의 `출장 (Scope 3)` 서브탭과 `#sub-trip` 패널(약 1210줄) · Scope 3 카드의 `#k-trip-sub` 한 줄 · 스크립트 세 줄
 - 연결 지점: `js/core.js` 의 `loadAll`(출장 묶음 함께 읽기) · `js/dashboard.js` 의 Scope 3 카드 한 줄 · `js/input.js` 의 끌어다 놓기(출장 화면이면 출장 산정으로) · `css/app.css` 의 `.trip-*`
