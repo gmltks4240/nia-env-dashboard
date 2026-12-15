@@ -28,6 +28,8 @@
 ## 정리
 
 - [`정리-2026-12-09.md`](정리-2026-12-09.md) — 그날까지의 홍보 활동 한 장 요약(스냅샷)
+- 저장소 첫 화면(`README.md`)의 '어떻게 알리고 있나' 섹션 — 채널과 그 이유만 적고, **바뀌는 상태는 여기(이 폴더)를 정본으로 둔다.**
+  무엇을 넣고 무엇을 뺐는지는 [`decisions/103-README에-홍보-섹션.md`](../decisions/103-README에-홍보-섹션.md)
 
 ## 원고
 
@@ -42,9 +44,9 @@
 | 날짜 | 어디 | 링크 | 반응 | 메모 |
 |---|---|---|---|---|
 | 2026-12-09 | awesome-sustainable-finance | [PR #36](https://github.com/open-risk/awesome-sustainable-finance/pull/36) | 병합됨 — 리뷰·수정 요청 없음 | 외부 목록 첫 등재. 유입은 하루가 아니라 1년에 걸쳐 들어오는 쪽이라 숫자는 천천히 본다 |
-| 2026-12-09 | open-sustainable-technology | [PR #1701](https://github.com/protontypes/open-sustainable-technology/pull/1701) | 열림 — 검토 대기 | 목록 중 가장 큰 곳(별 2.6k). 외부 사용자 조건을 PR 본문에 먼저 밝혔으므로 보류 라벨이 붙을 수 있다 |
-| 2026-12-09 | awesome-decarbonization | [PR #7](https://github.com/co3org/awesome-decarbonization/pull/7) | 열림 — 검토 대기 | 목록이 작아(별 7) 유입 기대는 거의 없다. 시도 기록이 목적 |
-| 2026-12-09 | velog | [글](https://velog.io/@usyun0654/nia-env-dashboard-opensource) | 발행 직후 | 검색 유입이 목적이라 숫자는 몇 주 뒤에 본다. 첫 발행에서 맨 URL 이 링크가 안 돼 수정함 |
+| 2026-12-09 | open-sustainable-technology | [PR #1701](https://github.com/protontypes/open-sustainable-technology/pull/1701) | 미병합 (2026-12-15 확인) | 목록 중 가장 큰 곳(별 2.6k). 외부 사용자 조건을 PR 본문에 먼저 밝혔으므로 보류 라벨이 붙을 수 있다. 12/15 에 upstream `README.md` 에 우리 줄이 없는 것은 확인했으나, **PR 이 열려 있는지 닫혔는지는 확인하지 못했다** — 깃허브 PR 페이지 조회가 막혀 있었다. 다음에 볼 때 상태부터 확인한다 |
+| 2026-12-09 | awesome-decarbonization | [PR #7](https://github.com/co3org/awesome-decarbonization/pull/7) | **병합됨** (2026-12-15 확인) | 목록이 작아(별 7) 유입 기대는 거의 없다. 시도 기록이 목적. 12/09 에는 검토 대기였고, 12/15 에 upstream `README.md` 원문에서 우리 줄을 확인했다 |
+| 2026-12-09 | velog | [글](https://velog.io/@usyun0654/nia-env-dashboard-opensource) | 6일 뒤 좋아요 0 · 댓글 0 (2026-12-15 확인) | 검색 유입이 목적이라 숫자는 몇 주 뒤에 본다. 첫 발행에서 맨 URL 이 링크가 안 돼 수정함 |
 
 ### 그날의 숫자
 
@@ -54,6 +56,7 @@
 |---|---|---|---|---|
 | 2026-12-09 | 3 | 0 | 2 | 홍보 시작 전 |
 | 2026-12-09 | 3 | 0 | 3 | awesome 2순위 등재 직후 · 열린 이슈 3건은 모두 팀 내부 |
+| 2026-12-15 | 12 | 1 | 1 | 등재 2곳 · 블로그 1편 뒤. 별이 3 → 12, 포크 0 → 1 로 늘었다. **어느 채널에서 왔는지는 모른다** — 깃허브 트래픽 통계는 저장소 소유자만 볼 수 있다 |
 
 ## 하지 않을 것
 

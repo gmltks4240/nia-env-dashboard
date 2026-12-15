@@ -227,6 +227,29 @@ flowchart LR
 (`docs/decisions/` · `docs/activity/` · `docs/activity/meetings/` · `docs/promotion/` ·
 `tests/` · `tools/scope3-trip/`).</sub>
 
+## 어떻게 알리고 있나
+
+만든 것을 **같은 제도를 적용받는 다른 기관이 알게 하는 일**도 과제의 일부로 봤습니다.
+아는 담당자 명단이 없으니, 메일을 보내는 대신 **모르는 사람이 우리를 발견하게** 만드는 쪽으로 했습니다.
+
+| 어디에 | 왜 거기인가 | 지금 |
+|---|---|---|
+| 해외 오픈소스 목록 3곳 | 한 번 올라가면 1년 내내 조금씩 들어옵니다 | [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) · [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) 등재 · 1곳 결과 대기 |
+| 기술 블로그 (velog) | '공공부문 온실가스 목표관리제 엑셀' 로 검색해 들어올 길 | [발행한 글](https://velog.io/@usyun0654/nia-env-dashboard-opensource) |
+| 개발자 커뮤니티 (긱뉴스) | 반응이 그날 숫자로 바로 남습니다 | 게시 예정 |
+| 링크드인 | 공공기관 ESG · 환경경영 담당자가 실제로 있는 곳 | 원고 준비 |
+
+같은 글을 네 곳에 그대로 붙이지 않았습니다. 읽는 사람이 다릅니다 —
+긱뉴스는 **어떻게 만들었나**, 블로그는 **왜 만들었나**, 링크드인은 **무엇이 편해지나**.
+
+**저장소 정비가 끝나기 전에는 외부에 올리지 않기로** 먼저 정했습니다. 데모는 도는데 저장소 About 이 비어 있고
+데모 링크가 저장소 어디에도 없던 때가 있었습니다 — 사람을 데려와도 그냥 나가는 상태였습니다
+([`docs/decisions/100-홍보-순서.md`](docs/decisions/100-홍보-순서.md)).
+해외 목록은 **영문 README 가 생기고 나서야** 올릴 수 있었습니다. 영어 설명이 없는 저장소는 자격이 안 됩니다.
+
+어디에 무엇을 올렸고 반응이 어땠는지는 [`docs/promotion/`](docs/promotion/) 에 날짜별로 남깁니다.
+**반응이 없었던 것도 적습니다** — 어디가 안 통했는지가 다음 판단의 근거입니다.
+
 ## 누가 쓸 수 있나
 
 공공부문 온실가스 목표관리제 적용을 받는 기관이면 구조가 거의 같습니다 —
