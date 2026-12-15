@@ -1,7 +1,8 @@
 # Scope 3 출장(철도) — A 등급 재정의 설계
 
 - 작성일: 2026-11-20
-- 브랜치: `claude/confident-hawking-d3og84` (PR 없음, 운영 반영 전)
+- 상태: 운영 반영됨 (2026-12-14 확인 — `js/trip-engine.js` 의 A 판정 주석이 이 문서의 조건 ①②③ 을 그대로 쓴다)
+- 작성 시점 브랜치: `claude/confident-hawking-d3og84` (작성일에는 PR 없음, 운영 반영 전이었다)
 - 앞선 설계: `2026-11-12-scope3-trip-rail-design.md` (산정 규칙 전반) · `2026-11-13-trip-place-review-design.md` (장소 분류)
 - 이 문서는 위 두 설계의 **등급 판정 부분만** 교체한다. 거리·계수·배출량 계산은 건드리지 않는다.
 
