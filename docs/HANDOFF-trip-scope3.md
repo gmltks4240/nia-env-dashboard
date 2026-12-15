@@ -11,9 +11,9 @@
 
 ## 먼저 읽을 문서
 
-1. `docs/superpowers/specs/2026-11-12-scope3-trip-rail-design.md` — 산정 규칙, 판정 등급, 구조 (§11에 구현하며 바뀐 점)
-2. `docs/superpowers/specs/2026-11-13-trip-place-review-design.md` — 장소 AI 분류, 운임 대조, 검토표 (맨 아래 구현 결과)
-3. `docs/superpowers/plans/` — 구현 계획 두 개
+1. `docs/planning/specs/2026-11-12-scope3-trip-rail-design.md` — 산정 규칙, 판정 등급, 구조 (§11에 구현하며 바뀐 점)
+2. `docs/planning/specs/2026-11-13-trip-place-review-design.md` — 장소 AI 분류, 운임 대조, 검토표 (맨 아래 구현 결과)
+3. `docs/planning/plans/` — 구현 계획 두 개
 
 ## 확정된 규칙 (사용자와 합의)
 
@@ -749,8 +749,8 @@ SRT 수서 운임대(36,300~37,400)와 겹친다(거리 286.7 vs 269.2, 6% 차�
 
 # A 등급 전면 재정의 (2026-11-21 진행 중)
 
-- 설계서: `docs/superpowers/specs/2026-11-20-trip-a-grade-reset-design.md` (**사용자 승인됨**)
-- 계획서: `docs/superpowers/plans/2026-11-20-trip-a-grade-reset.md` (작업 9개)
+- 설계서: `docs/planning/specs/2026-11-20-trip-a-grade-reset-design.md` (**사용자 승인됨**)
+- 계획서: `docs/planning/plans/2026-11-20-trip-a-grade-reset.md` (작업 9개)
 - 작업 기록: `.superpowers/sdd/2026-11-20-trip-a-grade-reset/progress.md` (git 제외, 세션이 끝나면 사라진다 — 중요한 판단은 아래에 옮겨 적었다)
 
 ## 사용자 결정
