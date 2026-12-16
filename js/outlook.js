@@ -128,6 +128,8 @@
        예전에는 주는 항목에도 감쇠를 걸어 10년째면 전망이 평평해졌다 (docs/decisions/202)
      · 태양광 자가발전 = 올해 연말 예측 + 증설분 (1kW당 발전량 × 늘어난 설비 용량) — 늘어난 만큼 한전 전력은 줄어듦
        (건물이 쓰는 전기 총량은 그대로 · 나눠 쓰는 몫만 바뀜)
+     · 전력의 추세는 한전 전력이 아니라 '건물이 쓴 전기 총량(한전 + 자가발전)'에서 배움 — 태양광이 들어온 해에
+       한전 전력만 보면 그 감소를 '전기를 덜 쓰는 추세'로 잘못 배운다 (docs/decisions/204)
      · 차량연료(휘발유·경유)는 추세를 잇지 않고 올해 양 그대로 — 쓴 만큼 넣는 것이라 해마다 편차가
        너무 커서 어느 해를 보느냐로 방향이 뒤집힌다 (2026-12-16 사용자 규칙 · docs/decisions/203)
      · 재생에너지 구매(녹색프리미엄 등)는 정책 결정이라 추세를 잇지 않고 올해 양 그대로
@@ -154,13 +156,25 @@
     }
     return any ? v : null;
   }
+  // 그 해에 그 에너지원의 실적이 있나 (12달이 다 있는지는 안 봄)
+  const olHasRec = (y, sites, t) => energyRecs.some(r => sites.includes(r.site) && r.type === t && r.date?.startsWith(String(y)));
+  // 추세를 셀 때 쓰는 값 — 전력만 '한전 전력 + 자가발전' (건물이 쓴 전기 총량)
+  //  태양광이 들어온 해에 한전 전력이 뚝 떨어지는데, 그것은 덜 쓴 것이 아니라 직접 만들어 쓴 것이다 (204)
+  //  자가발전 실적이 아예 없는 해는 0 (설비가 없었다는 뜻) · 있는데 달이 빠진 해는 추세에 안 씀
+  function olTrendUse(y, sites, t, fcOf) {
+    const u = olYearUse(y, sites, t, fcOf);
+    if (u == null || t !== '전력') return u;
+    const sv = olYearUse(y, sites, RE_SELF, fcOf);
+    if (sv == null) return olHasRec(y, sites, RE_SELF) ? null : u;
+    return u + sv;
+  }
   // 해마다 증감률 — 이웃한 두 해(둘 다 12달 또는 올해 연말 예측)를 견준 값을 모두 모음
   //  중간에 자료가 빠진 해가 있으면 그 자리에서 끊고 다음 쌍부터 다시 모음
   //  → { rs: 증감률들, from: 가장 먼저 쓴 해 }
   function olRates(sites, t, fcOf, y0) {
     const rs = []; let prev = null, from = null;
     for (let y = y0 - OUTLOOK.back; y <= y0; y++) {
-      const u = olYearUse(y, sites, t, fcOf);
+      const u = olTrendUse(y, sites, t, fcOf);
       if (prev > 0 && u > 0) { rs.push(u / prev - 1); if (from == null) from = y - 1; }
       prev = u;
     }
@@ -179,8 +193,8 @@
     let g = 0, from = null, how = null;
     if (rs.length >= 2) { g = medianOf(rs); from = medFrom; how = 'med'; }   // 해마다 증감률의 중앙값
     else for (let k = OUTLOOK.span; k >= 1; k--) {   // 증감률을 둘도 못 모으면 양 끝점으로 (가장 먼 해부터)
-      const u = olYearUse(y0 - k, sites, t, fcOf);
-      if (u > 0) { g = Math.pow(u0 / u, 1 / k) - 1; from = y0 - k; how = 'cagr'; break; }
+      const u = olTrendUse(y0 - k, sites, t, fcOf), b = olTrendUse(y0, sites, t, fcOf);
+      if (u > 0 && b > 0) { g = Math.pow(b / u, 1 / k) - 1; from = y0 - k; how = 'cagr'; break; }
     }
     const gc = Math.max(-OUTLOOK.cap / 100, Math.min(OUTLOOK.cap / 100, g)), ys = olYears();
     const tv = ys.map(y => u0 * olMult(gc, y - y0));
@@ -189,7 +203,7 @@
   // 추세를 어떻게 셌는지 — 팝업·표 설명용
   const olHowTxt = (p, y0) => p?.how === 'flat' ? '해마다 편차가 커 추세를 안 이어요 — 올해 양 그대로'
     : !p?.from ? '비교할 해 없음'
-    : p.how === 'med' ? `${yrShort(p.from)}~${yrShort(y0)} 해마다 증감률 ${p.nr}개의 중앙값`
+    : p.how === 'med' ? `${yrShort(p.from)}~${yrShort(y0)} 해마다 증감률 ${p.nr}개의 중앙값${p.t === '전력' ? ' (한전 전력 + 자가발전 기준)' : ''}`
     : `${yrShort(p.from)}→${yrShort(y0)} 연평균`;
   // 감쇠가 걸렸는지 한 줄 — 주는 항목은 그대로 이어 감
   const olDampTxt = (g, p) => p?.how === 'flat' ? '올해 양 그대로' : (g < 0 ? '해마다 같은 비율로 이어 감' : `해마다 ${fmt((1 - OUTLOOK.damp) * 100, 0)}%씩 약해짐`);
@@ -1632,7 +1646,9 @@
     const lim = g => fmt(Math.abs(olMult(g, 200) - 1) * 100, 0);   // 끝까지 갔을 때 모두 합친 증감
     const items = [
       ['출발점', `${yrShort(y0)} 연말 예측 = 입력된 실적 + 남은 달 예측 (최근 2년 같은 달 평균 · 전력·도시가스·지역난방은 그 달 날씨로 보정) — 몇 년 뒤 날씨는 알 수 없어 여기부터는 추세로 이어 봐요`],
-      ['추세', `에너지원마다 '한 해 사이 몇 % 늘었나 줄었나'를 지난 해들에서 모두 구해 그 가운데 값(중앙값)을 써요` +
+      ['추세', `에너지원마다 '한 해 사이 몇 % 늘었나 줄었나'를 지난 해들에서 모두 구해 그 가운데 값(중앙값)을 써요.` +
+        ` 전력은 한전에서 산 것만이 아니라 '건물이 쓴 전기 총량(한전 + 태양광 자가발전)'으로 세요 —` +
+        ` 태양광이 들어온 해에 한전 전력이 뚝 떨어지는 것은 전기를 덜 쓴 게 아니라 직접 만들어 쓴 것이라서예요` +
         `${nr.length ? ` — 지금은 ${yrShort(Math.min(...nr.map(p => p.from)))}년부터 모은 값` : ''} · 한 해 ±${OUTLOOK.cap}% 안으로 묶어요.` +
         ` 평균이 아니라 가운데 값인 것은 유난히 많이 줄거나 는 해(태양광이 들어온 23년 같은)에 휘둘리지 않기 위해서예요`],
       ['감쇠', `주는 항목은 그 비율로 해마다 계속 줄어드는 것으로 봐요 — 목표를 맞추려 해마다 줄이고 있기 때문이에요.` +
