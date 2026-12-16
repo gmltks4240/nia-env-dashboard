@@ -128,9 +128,13 @@
        예전에는 주는 항목에도 감쇠를 걸어 10년째면 전망이 평평해졌다 (docs/decisions/202)
      · 태양광 자가발전 = 올해 연말 예측 + 증설분 (1kW당 발전량 × 늘어난 설비 용량) — 늘어난 만큼 한전 전력은 줄어듦
        (건물이 쓰는 전기 총량은 그대로 · 나눠 쓰는 몫만 바뀜)
+     · 차량연료(휘발유·경유)는 추세를 잇지 않고 올해 양 그대로 — 쓴 만큼 넣는 것이라 해마다 편차가
+       너무 커서 어느 해를 보느냐로 방향이 뒤집힌다 (2026-12-16 사용자 규칙 · docs/decisions/203)
      · 재생에너지 구매(녹색프리미엄 등)는 정책 결정이라 추세를 잇지 않고 올해 양 그대로
      · 배출계수는 지금 값 그대로 — 계수가 바뀌면 전망도 바뀜 */
   const OUTLOOK = { to: 2050, span: 3, cap: 7, damp: 0.8, back: 20 };
+  // 추세를 잇지 않고 올해 양 그대로 두는 에너지원 — 쓴 만큼 넣는 것이라 해마다 편차가 너무 크다 (203)
+  const OL_FLAT = ['휘발유', '경유'];
   // 감쇠를 걸 비율 — 주는 항목(음수)은 1(감쇠 없음) · 느는 항목만 0.8
   const olDamp = g => (g < 0 ? 1 : OUTLOOK.damp);
   // 추세 배수 — n년 뒤 = (1 + g)(1 + g×d)(1 + g×d²)…  (d = 1 이면 해마다 같은 비율로 계속)
@@ -166,6 +170,11 @@
   function olSeries(sites, t, fcOf) {
     const y0 = new Date().getFullYear(), u0 = olYearUse(y0, sites, t, fcOf);
     if (!(u0 > 0)) return null;
+    const ys0 = olYears();
+    if (OL_FLAT.includes(t)) {   // 추세를 안 이음 — 올해 양을 2050년까지 그대로
+      const tv = ys0.map(() => u0);
+      return { t, u0, g: 0, gc: 0, capped: false, from: null, how: 'flat', nr: 0, ys: ys0, tv, v: tv.slice() };
+    }
     const { rs, from: medFrom } = olRates(sites, t, fcOf, y0);
     let g = 0, from = null, how = null;
     if (rs.length >= 2) { g = medianOf(rs); from = medFrom; how = 'med'; }   // 해마다 증감률의 중앙값
@@ -178,11 +187,12 @@
     return { t, u0, g, gc, capped: Math.abs(gc - g) > 1e-9, from, how, nr: rs.length, ys, tv, v: tv.slice() };
   }
   // 추세를 어떻게 셌는지 — 팝업·표 설명용
-  const olHowTxt = (p, y0) => !p?.from ? '비교할 해 없음'
+  const olHowTxt = (p, y0) => p?.how === 'flat' ? '해마다 편차가 커 추세를 안 이어요 — 올해 양 그대로'
+    : !p?.from ? '비교할 해 없음'
     : p.how === 'med' ? `${yrShort(p.from)}~${yrShort(y0)} 해마다 증감률 ${p.nr}개의 중앙값`
     : `${yrShort(p.from)}→${yrShort(y0)} 연평균`;
   // 감쇠가 걸렸는지 한 줄 — 주는 항목은 그대로 이어 감
-  const olDampTxt = g => (g < 0 ? '해마다 같은 비율로 이어 감' : `해마다 ${fmt((1 - OUTLOOK.damp) * 100, 0)}%씩 약해짐`);
+  const olDampTxt = (g, p) => p?.how === 'flat' ? '올해 양 그대로' : (g < 0 ? '해마다 같은 비율로 이어 감' : `해마다 ${fmt((1 - OUTLOOK.damp) * 100, 0)}%씩 약해짐`);
   const olFc = () => { const c = {}, y0 = new Date().getFullYear(); return s => (c[s] ??= buildForecast(y0, s)); };
   const ymNow = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
   const hasSolar = s => solarRows.some(r => r.site === s);
@@ -290,7 +300,7 @@
   // 칸 하나 = 큰 값 + 작은 사용량 (에너지원별 표)
   const olCell = (big, small, cls = '') => `<td class="ct-n${cls ? ' ' + cls : ''}">${big}${small ? `<small class="ct-sub">${small}</small>` : ''}</td>`;
   //  up = 늘수록 좋은 항목 — 색만 반대로
-  const olTrendCell = (p, y0, up = false) => !p ? olCell('—') : olCell(p.from ? olArrow(p.gc) : '—',
+  const olTrendCell = (p, y0, up = false) => !p ? olCell('—') : olCell(p.how === 'flat' ? '그대로' : p.from ? olArrow(p.gc) : '—',
     p.capped ? `상한 · 실제 ${olArrow(p.g)}` : olHowTxt(p, y0),
     !p.from || !p.gc ? '' : (p.gc > 0) === up ? 'ct-good' : 'ct-bad');
   // 태양광 설비 표 — 거점마다 용량(올해 → 그 해) · 1kW당 연 발전량 · 증설분
@@ -333,7 +343,7 @@
     const big = OL.per.reduce((a, p) => calcGHG(p.t, p.u0) > calcGHG(a.t, a.u0) ? p : a), bu = GHG[big.t].unit;
     const pc = x => `${x < 0 ? '−' : '+'}${fmt(Math.abs(x * 100), 1)}%`;
     const steps = Array.from({ length: Math.min(n, 3) }, (_, k) => `${yrShort(y0 + k + 1)} ${pc(olRateAt(big.gc, k + 1))}`).join(' → ') + (n > 3 ? ' → …' : '');
-    const exTxt = big.from ? `셈 예) ${big.t} ${y0S} 연말 예측 ${fq(Math.round(big.u0))} ${bu} × 추세 배수 ${fmt(olMult(big.gc, n), 3)} (${steps} · ${olDampTxt(big.gc)})` +
+    const exTxt = big.from ? `셈 예) ${big.t} ${y0S} 연말 예측 ${fq(Math.round(big.u0))} ${bu} × 추세 배수 ${fmt(olMult(big.gc, n), 3)} (${steps} · ${olDampTxt(big.gc, big)})` +
       ` = ${fq(Math.round(big.tv[i]))} ${bu}${big.solar?.[i] > 0 ? ` − 태양광 증설분 ${fq(Math.round(big.solar[i]))} ${bu} = ${fq(Math.round(big.v[i]))} ${bu}` : ''}` +
       ` → × 배출계수 ${GHG[big.t].desc.split(' (')[0]} = ${fmt(calcGHG(big.t, big.v[i]), 1)} t` : '';
     const how = `<div class="calc-sec"><h4><span>에너지원별로 이렇게 셈</span><em>tCO₂eq · 작은 글씨 = 사용량</em></h4><div class="calc-tw"><table class="calc-tbl"><thead><tr>` +
@@ -1492,8 +1502,8 @@
       OL.per.map(p => { const u = esc(GHG[p.t].unit), cell = i => { const sol = p.solar?.[i] > 0 ? p.solar[i] : 0;
           return `<td class="num">${fmt(calcGHG(p.t, p.v[i]), 1)}<small class="ol-x">${fq(Math.round(p.v[i]))} ${u}${sol ? ` (태양광 −${fq(Math.round(sol))})` : ''}</small></td>`; };
         return `<tr><td class="ol-k"><i style="background:${typeCol(p.t)}"></i>${esc(p.t)}</td>${cell(0)}` +
-          `<td class="num ${p.gc < 0 ? 'good' : p.gc > 0 ? 'bad' : ''}" title="${olHowTxt(p, y0)} · ${olDampTxt(p.gc)}${p.capped ? ` · 실제 ${olArrow(p.g)} (연 ±${OUTLOOK.cap}%로 묶음)` : ''}">` +
-            `${p.from ? olArrow(p.gc) : '—'}${p.capped ? ' <small>상한</small>' : ''}</td>` +
+          `<td class="num ${p.gc < 0 ? 'good' : p.gc > 0 ? 'bad' : ''}" title="${olHowTxt(p, y0)} · ${olDampTxt(p.gc, p)}${p.capped ? ` · 실제 ${olArrow(p.g)} (연 ±${OUTLOOK.cap}%로 묶음)` : ''}">` +
+            `${p.how === 'flat' ? '그대로' : p.from ? olArrow(p.gc) : '—'}${p.capped ? ' <small>상한</small>' : ''}</td>` +
           cols.map(y => cell(OL.ys.indexOf(y))).join('') +
           `<td class="num">${totE > 0 ? fmt(calcGHG(p.t, p.v[iE]) / totE * 100, 0) : '—'}%</td></tr>`; }).join('') +
       `<tr class="sum-row"><td>합계 <small>tCO₂eq</small></td><td class="num">${fmt(tot(0), 1)}</td><td></td>${cols.map(y => `<td class="num">${fmt(tot(OL.ys.indexOf(y)), 1)}</td>`).join('')}<td class="num">100%</td></tr></tbody>`;
@@ -1629,7 +1639,7 @@
         ` 느는 항목만 힘이 해마다 ${fmt((1 - d) * 100, 0)}%씩 약해져요 — 한 해 5% 늘던 항목은 ${seq}% … 로 늘어 끝까지 가도 모두 합쳐 약 ${lim(0.05)}%` +
         ` (한 번 늘기 시작한 항목이 2050년까지 끝없이 커지지 않게)`],
       ['태양광', `자가발전 = 1kW당 발전량 × 설비 용량 — 1kW당 발전량은 ${trainYearsFor(y0).map(yrShort).join('·')} 실적 ÷ 그 달 용량 (달마다)${sol?.yAvg ? ` · 지금 연 ${fq(Math.round(sol.yAvg))} kWh/kW` : ''} · 증설은 가동 시작 달부터 · 늘어난 발전량만큼 한전 전력이 줄어요 (건물이 쓰는 전기 총량은 그대로)`],
-      ['그대로 두는 것', '재생에너지 구매량(올해 양) · 배출계수 · 기준배출량(설정값) · 건물·인원 — 바뀌면 전망도 바뀌어요'],
+      ['그대로 두는 것', `차량연료(${OL_FLAT.join('·')}) — 쓴 만큼 넣는 것이라 해마다 편차가 너무 커서 추세를 이어 봐도 방향이 뒤집혀요. 올해 양 그대로 둬요 · 재생에너지 구매량(올해 양) · 배출계수 · 기준배출량(설정값) · 건물·인원 — 바뀌면 전망도 바뀌어요`],
       ['목표', '자체 목표 = NIA 2050 로드맵 · 법적 목표 = 기준배출량 × (1 − 권장감축률), 31~50년은 아직 정해지지 않은 참고값 · RE100 = 정부 이행 목표 (26~30년 · 50년 100%, 31~49년은 30년과 50년을 이은 참고값)'],
       ['만약에', '태양광은 고른 해 1월부터 · 구매량은 고른 해부터 그 양으로 (경영평가 점수에서는 본사 구매로 봄) · 절감은 전력·도시가스·지역난방을 고른 해부터 그만큼 덜 씀 — 저장되지 않아요'],
       ['한계', '날씨·인원·설비 교체 같은 변화는 몰라요 — “지금처럼 가면”의 값이고, 실적이 들어올 때마다 다시 셈해요'],
