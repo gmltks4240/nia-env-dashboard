@@ -580,7 +580,7 @@
     //   "기준은 무조건 동대구. 그리고 서대구랑 금액이 일치하는경우만 서대구로하는것으로하자").
     //   편마다 따로 본다 — 왕복 중 한 편만 부역이면 **그 편의 파생 단계**를 본다.
     //   할인·할증을 붙여 억지로 부역을 맞추는 설명을 끊는 것이 목적이다.
-    const subDer = s => !!s && s.main === false && s.dk > 0 && (s.a === '서대구' || s.b === '서대구');
+    const subDer = s => !!s && s.main === false && s.dk > 0 && ['서대구', '영등포'].some(x => s.a === x || s.b === x);
     const cands = [];
     (ref.one.get(f) || []).forEach(s => cands.push({ sc: score(s.c1, s.c2), nm: named(s.a, s.b), legs: 1, km: s.km, q: s.q, train: s.train, cls: s.cls, dk: s.dk, main: s.main, c1: s.c1, c2: s.c2, stn: [s.a, s.b], subDer: subDer(s), seats: [s.seat].filter(Boolean), x14: !!s.s14, basis: `${s.train} ${s.a}→${s.b} 편도 ${s.cls}${s.note}` }));
     (ref.two.get(f) || []).forEach(([s1, s2]) => cands.push({
