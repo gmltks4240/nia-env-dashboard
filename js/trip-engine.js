@@ -552,7 +552,7 @@
     }
     // 판정기준표에 '왕복 운임 × 2'로 올라 있는 금액(174,000 = 87,000 × 2)은 여기서 확정하지 않고 아래 왕복 횟수 판정으로 보냄
     const doubled = g => { const a = ref.J.get(g), b = ref.J.get(g / 2); return !!(a && b && /↔/.test(b.label) && a.km === b.km && a.train === b.train); };
-    const base = f => {
+    const base = (f, sub) => {
     const j = doubled(f) ? null : ref.J.get(f);
     //  기관 판정기준표는 더 이상 여기서 A 로 확정하지 않는다 (2026-11-20 사용자 결정 — 새 A 는 구간·횟수를 직접 검증한 행만).
     //   금액이 기준표에 있다는 사실만으로는 그 행의 장소가 그 구간이라는 근거가 없어서다. 대신 등급만 B 로 내리고
@@ -568,8 +568,32 @@
     //   운임으로 장소를 역추정하는 것이 아니라 **기록 관행을 반영하는 것**이 된다. 경위: docs/decisions/066
     //   점수 계산에만 쓴다 — 라벨 키·강릉선 경로는 건드리지 않아 영향 범위를 좁혔다.
     const oneCityHome = O.length === 1 && D.length === 1 && O[0] === D[0] && O[0] !== TRIP_HOME && f > 0;
-    const Oe = oneCityHome ? [TRIP_HOME] : O;
-    const score = (c1, c2) => (Oe.includes(c1) && D.includes(c2)) || (Oe.includes(c2) && D.includes(c1)) ? 2 : [c1, c2].some(c => Oe.includes(c) || D.includes(c)) ? 1 : 0;
+    const Oe0 = oneCityHome ? [TRIP_HOME] : O;
+    const sc2 = (L, c1, c2) => (L.includes(c1) && D.includes(c2)) || (L.includes(c2) && D.includes(c1));
+    //  **대구로 적힌 출발지라도 실제로는 서울에서 떠난 행이 있다** (2026-12-18 사용자 지시:
+    //   *"출발지가 대구로 기재되어있어도 서울 등에서 출발하는 경우도 있잖아? 그것도 감안해줬음 좋겠어"*).
+    //   승차권이 보여 줬다 — 라벨 L89(37,000 = 서울↔오송 왕복) · L93(36,700 = 서울→오송 + 오송→용산)은
+    //   엑셀에 `대구 → 세종` 이라 적혀 있는데 실제 승하차역이 서울·오송이었다. 066 의 선이동 관행
+    //   (서울→서울로 적고 실제로는 대구에서 출발)과 같은 현상이 반대 방향으로도 일어난다.
+    //   **다만 조건을 셋 건다** — 안 그러면 A 가 줄어든다(아래 실측).
+    //    ① 적힌 출발 도시로는 그 금액을 설명할 방법이 **하나도 없을 때만** 연다. 그냥 열어 두면
+    //       후보가 늘어 '설명이 여러 개'(A 조건 ③)에 걸려 A 45,479 → 44,999(-480)로 **줄었다**.
+    //    ② 서울 출발로만 성립하는 설명은 **운임표 금액이 그대로일 때만**(dk 0) 쓴다 — 085·086 과 같은 기준.
+    //       안 걸면 '부산↔서울 왕복 5% 할인 × 2회' 같은 할인 범벅 설명이 075 의 역산을 밀어냈다.
+    //    ③ 왕복 n회(×N) 경로에서는 열지 않는다(`sub`) — 배수 추론 위에 출발지 추정을 또 얹지 않는다.
+    //       실제 자료에서 이 경로로 오는 행은 2행뿐이라 잃는 것도 거의 없다(합계 -31km).
+    //   목적지가 서울이거나 대구인 행은 애초에 열지 않는다 — 전자는 이미 맞고, 후자(대구→대구)는
+    //   반대쪽을 알 수 없어 A 가 되면 안 되는 자리다.
+    const anyHit = (L, exact) => [...(ref.one.get(f) || []).map(s => [s.c1, s.c2, s.dk]),
+                                 ...(ref.two.get(f) || []).map(([s1, s2]) => [s1.c1, s1.c2, s1.dk + s2.dk])]
+                                .some(([c1, c2, dk]) => (!exact || dk === 0) && sc2(L, c1, c2));
+    const Oe = (!sub && !oneCityHome && Oe0.length === 1 && Oe0[0] === TRIP_HOME
+                && D.length && !D.includes('서울') && !D.includes(TRIP_HOME)
+                && !anyHit(Oe0, false) && anyHit([TRIP_HOME, '서울'], true)) ? [TRIP_HOME, '서울'] : Oe0;
+    const seoulOpen = Oe !== Oe0;
+    //  서울 출발로만 성립하는 설명은 운임표 금액이 그대로 맞을 때만 쓴다 (085·086 과 같은 기준)
+    const viaSeoul = (c1, c2) => seoulOpen && sc2(['서울'], c1, c2) && !sc2(Oe0, c1, c2);
+    const score = (c1, c2) => sc2(Oe, c1, c2) ? 2 : [c1, c2].some(c => Oe.includes(c) || D.includes(c)) ? 1 : 0;
     //  장소 글자에 부역 이름이 적혀 있으면 그 역을 대표역보다 먼저 본다 (2026-12-01 사용자 기준).
     //   2026-12-01 승차권 판별: 41,300원은 목적지가 '광명' 인 행에서는 광명역, '서울사무소' 인 행에서는 서울역이었다.
     //   종전에는 대표역(서울) 후보만 보아 광명이 후보에서 빠졌다 — 2026-11-17 '직원들은 서울역을 쓴다' 의 부작용이다.
@@ -605,6 +629,7 @@
     //   실제로 56,600(통합 뒤 특실 금액)·61,800 이 그렇게 A 가 되는 것을 보고 막았다(docs/decisions/065).
     const okAll = cands.filter(c => c.dk <= TRIP_DK_MAX && !(c.legs === 2 && seatOnly(c) === 2)
       && !c.subDer
+      && !(c.dk > 0 && viaSeoul(c.c1, c.c2))
       && !(c.legs === 2 && c.seats.includes('할인') && !c.sym));
     //  후보가 여럿이면 가정 개수가 적은 설명부터 (f7aaad4 의 원칙 복구, 2026-11-20 — 사용자가 세 차례 확정: 60,900 은 특실 편도다).
     //  '특실은 왠만하면 없다'를 특실 후보를 뒤로 미루는 분기로 구현했더니 특실 편도(좌석 가정 1개)가 입석 두 편 왕복(2개)에 졌다.
@@ -774,7 +799,7 @@
     if (r0.grade !== 'D') return r0;
     for (let k = 2; k <= 5; k++) {
       if (f % k) continue;
-      const rb = base(f / k);
+      const rb = base(f / k, true);
       if (rb.grade === 'D' || rb.legs !== 2 || !/↔|왕복/.test(rb.basis)) continue;
       const days = Number(row.days) >= 1 ? Math.floor(Number(row.days)) : null, n = Math.min(k, days || 1), check = n < k;
       //  왕복 n회(n ≥ 2)는 교통비 배수와 출장 일수로 추론한 것이라 가정이다 — 새 A 정의에서는 A 가 될 수 없다(설계서 §4, 2026-11-20 사용자 결정).
