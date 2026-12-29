@@ -827,6 +827,15 @@
       if (demote && !check) r.seenKey = nKey;
       return r;
     }
+    //  **날짜를 묶어 둔 승차권 라벨과 도시·금액이 같으면 B** (2026-12-29 사용자 결정 · docs/decisions/096).
+    //   한 장만 본 금액이라 A 는 아니다. 라벨·경로표의 거리가 하나로 모일 때만 쓰고(081), 합이 안 맞던 승차권(noext)은 뺀다
+    if (labs) {
+      const cs = [...new Set([...O, ...D])].sort(), k = `${cs.join('|')}|${f}`, inP = t => !t.period || t.period === period;
+      const near = cs.length > 1 && !O.some(x => D.includes(x)) ? labs.items.filter(l => l.key === k && inP(l)) : [];
+      const kms = new Set([...near, ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f && inP(t))].map(t => t.km));
+      if (near.length && kms.size === 1 && near.every(l => l.date && !l.noext && !l.only && !l.unless))
+        return { ...out('B', 'B 같은 도시·금액의 승차권 확인 경로', near[0].legs, near[0].km, `${near[0].basis} · 이 행의 승차권은 아님(같은 도시·금액)`), near: near[0].id };
+    }
     return r0;
   }
   /* 운임 대조 — 분류(사람·AI·규칙)가 맞는지 교통비로 검산. 장소를 정하는 데는 쓰지 않음(등급 B가 자기 자신을 확인하게 되므로) */
