@@ -419,6 +419,24 @@
     return !Number.isFinite(n) ? { fare: 0, note: '못 읽음' } : { fare: n, note: n < 0 ? '음수' : '' };
   }
   const TRIP_FARE_NOTE = { '빈칸': '교통비가 빈칸', '못 읽음': '교통비를 읽지 못함', '음수': '교통비가 음수' };
+  //  **오송에서 갈아타는 구간** (2026-12-29 · docs/decisions/098). 대구에서 전주·광주로 가는 KTX·SRT 는 오송 환승뿐인데
+  //   운임표에는 한 번에 가는 구간만 있어 '대구→전주' 가 엉뚱한 서울 왕복으로 설명되고 있었다.
+  //   운임은 표의 일반실 금액과 승차권에서 본 금액만 쓴다(할인은 넣지 않는다). 아무 금액이나 넣어도 29~41% 가 맞아 A 는 주지 않는다 — A 는 라벨로만.
+  const TRIP_VIA_HUB = [21900, 22100, 22300, 24400, 24800];   // 동대구–오송 162.0km
+  const TRIP_VIA = {
+    전주: { km: 277.3, fares: [14800, 16600] },                // 162 + 오송–익산 89.8 + 익산–전주 25.5
+    광주송정: { km: 344.3, fares: [23500, 25200, 25600, 28200] }   // 162 + 오송–광주송정 182.3
+  };
+  function tripVia(f, O, D) {
+    const cs = [...new Set([...O, ...D])], x = cs.find(c => TRIP_VIA[c]);
+    if (cs.length !== 2 || !cs.includes('대구') || !x || O.some(c => D.includes(c))) return null;
+    const v = TRIP_VIA[x], won = n => n.toLocaleString('ko-KR'), one = [];
+    for (const a of TRIP_VIA_HUB) for (const b of v.fares) one.push([a + b, `${won(a)} + ${won(b)}`]);
+    const s = one.find(q => q[0] === f);
+    if (s) return { legs: 2, km: v.km, basis: `동대구-오송-${x} 편도 (${s[1]})` };
+    for (const p of one) for (const q of one) if (p[0] + q[0] === f) return { legs: 4, km: tripR1(v.km * 2), basis: `동대구-오송-${x} 왕복 (${p[1]} · ${q[1]})` };
+    return null;
+  }
   function classifyRail(row, ref, placeMap) {
     const period = tripRefFor(ref, row) === ref ? '전' : '후';   // 운임 개편(2026-09-01) 전·후
     ref = tripRefFor(ref, row);
@@ -810,6 +828,7 @@
     return out('D', 'D 추정', f < 65000 ? 1 : 2, tripR1(Math.min(f / TRIP_RATE, TRIP_KM_CAP)), '운임÷km당 운임(151.7원/km)');
     };
     const r0 = base(f);
+    if (r0.grade === 'C' || r0.grade === 'D') { const v = tripVia(f, O, D); if (v && period === '전') return out('B', 'B 오송 환승 운임 합', v.legs, v.km, v.basis); }
     if (r0.grade !== 'D') return r0;
     for (let k = 2; k <= 5; k++) {
       if (f % k) continue;
