@@ -73,7 +73,9 @@ create trigger trip_places_guard before insert or update on public.trip_places
 alter table public.trip_places  enable row level security;
 alter table public.trip_batches enable row level security;
 alter table public.trip_rows    enable row level security;
-grant select on public.trip_batches to anon;
+-- 올린 사람 이메일(uploaded_by)·파일 이름은 로그인하지 않은 사람에게 보이지 않게 칸을 골라 연다 (2026-12-29)
+revoke all on public.trip_batches from anon;
+grant select (id, year, mode, status, ref_version, summary, created_at) on public.trip_batches to anon;
 revoke all on public.trip_places, public.trip_rows from anon;   -- 예전 판(누구나 읽기)을 실행했더라도 여기서 거둠
 grant select, insert, update, delete on public.trip_places, public.trip_batches, public.trip_rows to authenticated;
 
