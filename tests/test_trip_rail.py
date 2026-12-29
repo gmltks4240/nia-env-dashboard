@@ -62,6 +62,24 @@ def run():
         labs_off = lambda: page.evaluate("() => { window.__labsKeep = window.TRIP_LABELS; window.TRIP_LABELS = { items: [] }; }")
         labs_on = lambda: page.evaluate("() => { window.TRIP_LABELS = window.__labsKeep; }")
 
+        H.test_name("교통비 칸 읽기 · 못 읽은 것은 0원과 가른다 (095)")
+        got = page.evaluate("""() => ['87,000원', '₩87,000', 87000, '', '-', '팔만원', -5000, 0].map(v => { const r = tripFareOf(v); return [r.fare, r.note]; })""")
+        H.ok(got == [[87000, ""], [87000, ""], [87000, ""], [0, "빈칸"], [0, "빈칸"], [0, "못 읽음"], [-5000, "음수"], [0, ""]], f"글자 섞인 금액을 읽고 못 읽은 까닭을 남김 — {got}")
+        lab = page.evaluate("() => ['', '빈칸', '못 읽음', '음수'].map(n => classifyRail({ origin: '대구', dest: '서울', fare: 0, fareNote: n }, __ref, {}).gradeLabel)")
+        H.ok(lab == ["제외(교통비 0원)", "제외(교통비가 빈칸)", "제외(교통비를 읽지 못함)", "제외(교통비가 음수)"], f"제외 까닭이 갈림 — {lab}")
+
+        H.test_name("일반선 환승역 이름을 목적 역으로 읽지 않는다 (095)")
+        for o, d, f, km in (("아산역", "홍성역", 4800, 50.1), ("천안아산역", "홍성역", 9600, 100.2)):
+            r = c(o, d, f)
+            H.ok(r["km"] == km, f"{o}→{d} {f:,} = {km}km (전에는 NaN·108km) — {r['grade']} {r['km']}")
+        r = c("서울", "강원특별자치도 강릉시", 27600)
+        H.ok(r["km"] == 223.2 and r["factor"] != 0.0219, f"주소에 강원특별자치도가 붙어도 강릉선 — {r['km']} {r['factor']}")
+        H.ok(page.evaluate("() => ['강원특별자치도청', '강원특별자치도교육청'].every(t => __cities(t)[0] === '춘천권')"), "도청·교육청은 그대로 춘천권")
+        s = page.evaluate("""() => { const x = (km, kg, grade) => ({ row: { year: '2025', date: '2025-01-02' }, res: { grade, km, kg } });
+            return __sum([x(100, 2, 'A'), x(NaN, NaN, 'D'), x(50, 1, 'B'), x(10, 0.5, 'D')]).byYear['2025']; }""")
+        H.ok(s["kg"] == 3.5 and s["bad"] == 1 and s["n"] == 3, f"계산 안 된 행 하나가 합계를 NaN 으로 만들지 않음 — {s}")
+        H.ok(s["kgEst"] == 1.5 and s["kgD"] == 0.5, f"추정 배출량은 B·C·D 를 모두 더함 — {s['kgEst']}")
+
         H.test_name("A 업무상 확정")
         r = c("대구", "서울", 87000)
         H.ok(r["grade"] == "A" and r["legs"] == 2, f"87,000 → A·왕복 — {r['gradeLabel']} legs {r['legs']}")

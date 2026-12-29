@@ -163,7 +163,40 @@ def run():
         ok(not any(k in rows[0] for k in ("email", "dept")) and rows[0]["factor"] == 0.0219, "행에 계수·근거가 남음")
         pt = [x for x in mock.writes if x[0] == "PATCH" and x[1] == "trip_batches"]
         ok(len(pt) == 2 and pt[0][2] == {"status": "active"} and pt[1][2] == {"status": "replaced"}, f"새 묶음 활성 → 이전 묶음 교체 — {[x[2] for x in pt]}")
-        ok(any("trip_rows" in u and "batch_id=neq." in u for u in mock.deletes), "이전 묶음의 행만 지움")
+        ok(any("trip_rows" in u and f"batch_id=not.in.({b[0][2][0]['id']})" in u for u in mock.deletes), f"새 묶음 말고 오래된 행만 지움 — {mock.deletes}")
+        ok("kgEst" in s and s["kgEst"] > s["kgD"] - 1e-6, f"추정 배출량(B·C·D)도 저장 — {s.get('kgEst')} / D {s.get('kgD')}")
+        br.close()
+
+        # ── 1-1) 저장된 것보다 적은 자료 (docs/decisions/095) ──
+        test_name("적은 자료로 바꾸기 전에 묻기")
+        old = dict(id="old-1", year=2025, mode="rail", created_at=TS, summary=dict(n=900, excluded=10, A=800, B=50, C=0, D=50, km=1, kg=9000,
+                   months={"2025-01": {}, "2025-02": {}, "2025-07": {}}))
+        mock = MockRouter(tables={"app_users": USERS, "trip_batches": [old]})
+        br, ctx, p, errs_s = open_page(pw, mock, init_script=INIT)
+        upload(p, FILE)
+        mock.writes.clear(); mock.deletes.clear()
+        p.click("#trip-save"); p.wait_for_selector(".cb-ok")
+        t = p.text_content(".cb-sub")
+        ok("910건 → 5건" in t and "7월" in t, f"기존·새 건수와 빠지는 달을 보여 줌 — '{t[:70]}'")
+        p.click(".cb-no"); p.wait_for_function("document.getElementById('trip-save').textContent === '저장'")
+        ok(not mock.writes and not mock.deletes, "취소하면 아무것도 쓰거나 지우지 않음")
+        p.click("#trip-save"); p.click(".cb-ok")
+        p.wait_for_function("document.getElementById('trip-save').textContent === '저장'", timeout=10000)
+        p.wait_for_timeout(300)
+        ok(len(mock.deletes) == 1 and ",old-1)" in mock.deletes[0], f"바꿔도 바로 전 묶음의 행은 남김 — {mock.deletes}")
+        errs += errs_s
+        br.close()
+
+        test_name("못 읽은 교통비 · 시트 알림")
+        f4 = json.dumps({"2025": HEAD + [trip(1, 45659, "대구", "서울", "철도운임", "87,000원"), trip(2, 45659, "대구", "서울", "철도운임", "팔만원"),
+                                          trip(3, 45659, "대구", "서울", "철도운임", "")], "안내": [["메모"]]}, ensure_ascii=False)
+        mock = MockRouter(tables={"app_users": USERS})
+        br, ctx, p, errs_f = open_page(pw, mock, init_script=INIT)
+        upload(p, f4)
+        info = p.text_content("#trip-info")
+        ok(cells(p)[1] == "1", f"'87,000원' 은 읽어서 산정 — {cells(p)}")
+        ok("읽지 못함 철도 1건" in info and "팔만원" in info and "빈칸인 철도 1건" in info and "'안내' 시트" in info, f"빠진 행과 시트를 알림 — '{info}'")
+        errs += errs_f
         br.close()
 
         # ── 2) 다른 양식 ──
@@ -238,6 +271,10 @@ def run():
         rv = review(p)
         ok(len(rv) == 2 and rv[0][0] == "한국프레스센터" and rv[0][7] == "다름" and "서울 3건" in rv[0][6], f"운임이 다른 곳을 가리키면 맨 위에 '다름' — {rv[:1]}")
         ok(len(rv) == 2 and rv[1][0] == "버텍스코리아" and rv[1][4] == "낮음" and rv[1][7] == "일치", f"확신 낮음도 확인 필요에 — {rv[1:]}")
+        with p.expect_download() as dl:
+            p.click("#trip-dl")
+        line = [x for x in pathlib.Path(dl.value.path()).read_text(encoding="utf-8-sig").split("\n") if "버텍스코리아" in x]
+        ok(line and '"A ' not in line[0], f"확신 낮음인 장소는 확정(A)으로 산정하지 않음 (095) — {line[:1]}")
         ok(mock.calls == [], "사전에 있는 장소는 AI 에 보내지 않음")
         errs += errs_w
         br.close()
@@ -282,7 +319,7 @@ def run():
         mock = MockRouter(energy=[erow(1, "2026-01", "대구본원", "전력", 100000)], tables={"trip_batches": [batch]})
         br, ctx, p, errs6 = open_page(pw, mock)
         t = p.evaluate("()=>[...document.querySelectorAll('[id$=\"k-trip-sub\"]')].filter(e=>!e.hidden).map(e=>e.textContent)")
-        ok(t and all("출장(철도) 137.5" in x and "추정 20%" in x for x in t), f"출장(철도) 톤수·추정 비율 — {t[:1]}")
+        ok(t and all("출장(철도) 137.5" in x and "추정 50%" in x for x in t), f"출장(철도) 톤수·추정 비율 — {t[:1]}")
         errs += errs6
         br.close()
 

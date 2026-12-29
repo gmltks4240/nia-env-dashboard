@@ -121,7 +121,7 @@
     //   `^(?!.*(안산|시흥|수원)).*화성시?$` 로 넓게 읽어 봤더니 그 라벨들의 열쇠(도시 모음)에 '동탄' 이
     //   끼어 L40(31,300 수원→동대구 251.7km)이 A 에서 D 로 떨어졌다. 추정 A 둘을 얻자고 확인된 A 를 잃는 셈이라 되돌렸다.
     ['동탄', /동탄/],
-    ['춘천권', /춘천|가평|청평|강촌|김유정|굴봉산|백양리|대성리|강원스마트쉼센터|강원도청|강원특별자치도/],
+    ['춘천권', /춘천|가평|청평|강촌|김유정|굴봉산|백양리|대성리|강원스마트쉼센터|강원도청|강원특별자치도(?!.*(?:강릉|평창|진부|횡성|둔내|[가-힣]{2}[시군]))/],
     ['홍성권', /홍성|홍북|보령|광천역|삽교|충남스마트쉼센터|충남도청/], ['제주', /제주|서귀포|^(?!.*서울).*글로벌센터/]
   ];
   //  **전국 철도역 사전으로 장소를 읽는다** — 2026-12-13 사용자 요청.
@@ -409,10 +409,22 @@
   //  row : { origin, via, dest, fare, days }  →  { grade, gradeLabel, legs, km, factor, kg, basis, check? }
   //  왕복 횟수: 대개 1회. 교통비가 왕복 운임(등급 A·B·C)의 정확히 n배(2~5)면 n회 후보 — 출장 일수가 n일 이상일 때만 n회로 산정하고,
   //  일수가 모자라거나 일수를 모르면 일수만큼(모르면 1회)만 산정하고 check 로 표시해 사람이 확인
+  //  교통비 칸 읽기 → { fare, note } — note 가 있으면 산정하지 못한 까닭이다.
+  //   2026-12-29: '87,000원' 처럼 글자가 섞이면 0원이 되어 '미이동' 으로 조용히 빠졌다. 읽을 수 있는 것은 읽고,
+  //   못 읽은 것·빈칸·음수는 실제 0원과 갈라 화면에 알린다 (docs/decisions/095)
+  function tripFareOf(v) {
+    const t = String(v ?? '').replace(/[\s,원₩￦]/g, '');
+    if (!t || t === '-') return { fare: 0, note: '빈칸' };
+    const n = Number(t);
+    return !Number.isFinite(n) ? { fare: 0, note: '못 읽음' } : { fare: n, note: n < 0 ? '음수' : '' };
+  }
+  const TRIP_FARE_NOTE = { '빈칸': '교통비가 빈칸', '못 읽음': '교통비를 읽지 못함', '음수': '교통비가 음수' };
   function classifyRail(row, ref, placeMap) {
     const period = tripRefFor(ref, row) === ref ? '전' : '후';   // 운임 개편(2026-09-01) 전·후
     ref = tripRefFor(ref, row);
     const f = Math.round(Number(row.fare) || 0);
+    const bad = TRIP_FARE_NOTE[row.fareNote];
+    if (bad) return { grade: '제외', gradeLabel: `제외(${bad})`, legs: 0, km: 0, factor: 0, kg: 0, basis: `${bad} — 이동 여부를 알 수 없음` };
     if (f <= 0) return { grade: '제외', gradeLabel: '제외(교통비 0원)', legs: 0, km: 0, factor: 0, kg: 0, basis: '교통비 0원 — 미이동' };
     //  **'자택'·'관사'·'집' 은 그 사람의 거주지다** — 2026-12-04 양식에 '주소(참고용)' 가 들어왔다.
     //   장소 이름으로는 풀 수 없던 칸(자택 322 · 관사 9 · 집 3)을 **주소 문자열로 바꿔** 기존 키워드 규칙에 통과시킨다.
@@ -449,12 +461,14 @@
     const line = lines.find(l => O.includes(l.city) || D.includes(l.city));
     if (line && TRIP_LINE_REF[line.id]) {
       const rf = TRIP_LINE_REF[line.id], stns = Object.keys(line.km);
-      const txt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ');
+      //  환승역 이름은 지우고 본다 — '천안아산' 안의 '아산'(0km)·'천안' 이 목적 역으로 읽혀 0 으로 나눈 거리(NaN)가 나왔다(095)
+      const txt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ').split(line.hub).join(' ');
+      const hubArea = tripCity(line.hub), atHub = t => !(line.km[t] > 0) || tripCities(t + '역').includes(hubArea);
       //  글자에 그 노선 역 이름이 적혀 있으면 그 역(여럿이면 먼 역), 없으면 승차권으로 확인된 대표역.
       //   권역 이름과 같은 역(춘천권의 '춘천')은 글자가 도시를 뜻할 때가 많아 역으로 읽지 않는다 —
       //   그렇게 읽으면 '춘천→서울 19,200' 이 춘천역(98km) 거리비례 추정 운임 9,900 과 어긋나 D 로 떨어졌다
       const cityWord = line.city.replace(/권$/, '');
-      const named = stns.filter(t => t !== line.hub && t !== cityWord && txt.includes(t)).sort((x, y) => line.km[y] - line.km[x]);
+      const named = stns.filter(t => t !== line.hub && t !== cityWord && !atHub(t) && txt.includes(t)).sort((x, y) => line.km[y] - line.km[x]);
       const far = named[0] || rf.stn, kmL = line.km[far], exact = far === rf.stn;
       const lf = exact ? rf.fare : Math.round(rf.fare * kmL / line.km[rf.stn] / 100) * 100;
       const others = [...new Set([...O, ...D])].filter(c => c !== line.city), hubCity = tripCity(line.hub);
@@ -896,7 +910,7 @@
     const rows = [];
     grid.slice(hi + 1).forEach(r => {
       if (!r || norm(r[c.m]) === '교통편' || !norm(r[c.m])) return;   // 머리글 아랫줄·빈 줄·합계 줄
-      const date = toDate(r[c.s]), fare = Number(String(r[c.f] ?? '').replace(/,/g, ''));
+      const date = toDate(r[c.s]), { fare, note: fareNote } = tripFareOf(r[c.f]);
       // 자료 행인지: 번호가 숫자이거나(첫 양식) 날짜가 읽히면(번호 칸이 없는 양식, 2026-11-23) 자료 행으로 본다
       const seq = Number(String(r[0] ?? '').replace(/,/g, ''));
       if (!(seq > 0) && !date) return;
@@ -904,7 +918,7 @@
       const span = date && end ? Math.round((Date.parse(end) - Date.parse(date)) / 86400000) + 1 : NaN;
       const days = dn >= 1 ? Math.floor(dn) : span >= 1 ? span : null;
       rows.push({ year: sheetYear || date.slice(0, 4), seq: seq > 0 ? seq : null, date, origin: String(r[c.o] ?? '').trim(), via: c.v >= 0 ? String(r[c.v] ?? '').trim() : '',
-        dest: String(r[c.d] ?? '').trim(), mode: norm(r[c.m]), fare: Number.isFinite(fare) ? fare : 0, days,
+        dest: String(r[c.d] ?? '').trim(), mode: norm(r[c.m]), fare, fareNote, fareRaw: fareNote === '못 읽음' ? String(r[c.f]).trim() : '', days,
         addr: iAddr >= 0 ? String(r[iAddr] ?? '').trim() : '', visit: c.vi >= 0 ? String(r[c.vi] ?? '').trim() : '' });
     });
     return { rows, error: rows.length ? '' : `'${name}' 시트에 출장 행이 없어요` };
@@ -913,9 +927,12 @@
   function tripSummarize(results) {
     const byYear = {}, byMonth = {};
     results.forEach(({ row, res }) => {
-      const y = byYear[row.year] ||= { n: 0, excluded: 0, A: 0, B: 0, C: 0, D: 0, km: 0, kg: 0, kgD: 0 };
+      const y = byYear[row.year] ||= { n: 0, excluded: 0, A: 0, B: 0, C: 0, D: 0, km: 0, kg: 0, kgD: 0, kgEst: 0, bad: 0 };
       if (res.grade === '제외') { y.excluded++; return; }
+      //  거리를 숫자로 내지 못한 행 하나가 그 해 합계 전체를 NaN 으로 만들지 않게 — 빼고 센다
+      if (!Number.isFinite(res.km) || !Number.isFinite(res.kg)) { y.bad++; return; }
       y.n++; y[res.grade]++; y.km += res.km; y.kg += res.kg; if (res.grade === 'D') y.kgD += res.kg;
+      if (res.grade !== 'A') y.kgEst += res.kg;   // 추정 = B·C·D (화면의 추정 건수와 같은 범위)
       const mk = row.date ? row.date.slice(0, 7) : `${row.year}-00`, m = byMonth[mk] ||= { n: 0, km: 0, kg: 0 };
       m.n++; m.km += res.km; m.kg += res.kg;
     });
