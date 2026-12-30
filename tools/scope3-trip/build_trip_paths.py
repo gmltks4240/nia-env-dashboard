@@ -53,7 +53,7 @@ def main():
     fares = {k: set(v["f"]) for k, v in table.items()}
     seen, used = collections.Counter(), 0
     for l in labels:
-        if l.get("period") == "후" or l.get("near") or l.get("noticket"):   # noticket = 승차권을 보지 않고 확정한 것
+        if l.get("period") == "후" or l.get("near") or l.get("noticket") or l.get("nopath"):   # noticket = 승차권을 보지 않고 확정한 것 · nopath = 네 구간이라 할인 운임까지 풀면 아무 금액이나 맞는다(엔진 tripTwoCity 가 따로 본다)
             continue
         if "특실" in l["basis"]:   # 특실 운임이 일반 운임 목록에 섞이면 83,500 을 '특실 53,100 + P22 할인 30,400' 으로 푼다
             continue
