@@ -97,7 +97,7 @@
     //  대외 표기는 확정/추정 2단계만 보여 준다 (작업 7, 2026-11-30).
     //   A·B·C·D 는 우리가 일하려고 만든 내부 구분이라, 대외 공시·검증에서 'B 는 뭐냐' 가 된다.
     //   확정 = A(이동 구간을 하나로 정한 행 — 할인·관례를 본 행도 있다) · 추정 = B·C·D. 내부 등급은 행별 CSV 와 검토표에만 남긴다
-    $('trip-summary').innerHTML = `<thead><tr><th>연도</th><th class="r">산정</th><th class="r">제외(0원)</th><th class="r">확정</th><th class="r">추정</th><th class="r">만 인·km</th><th class="r">배출량 tCO₂eq</th><th class="r">그중 추정</th></tr></thead><tbody>` +
+    $('trip-summary').innerHTML = `<thead><tr><th>연도</th><th class="r">산정</th><th class="r">제외</th><th class="r">확정</th><th class="r">추정</th><th class="r">만 인·km</th><th class="r">배출량 tCO₂eq</th><th class="r">그중 추정</th></tr></thead><tbody>` +
       years.map(y => { const s = trip.summary.byYear[y];
         return `<tr data-year="${y}"><td>${y}${isClosed(y) ? ' ' + icn('lock') : ''}</td><td class="r">${n0(s.n)}</td><td class="r">${n0(s.excluded)}</td><td class="r">${pc(s.A, s.n)}</td><td class="r">${pc(s.B + s.C + s.D, s.n)}</td>
           <td class="r">${(s.km / 1e4).toFixed(1)}</td><td class="r"><b>${fg(s.kg / 1000)}</b></td><td class="r">${fg(s.kgEst / 1000)}</td></tr>`; }).join('') + '</tbody>';

@@ -90,7 +90,7 @@ def run():
         H.ok(r["gradeLabel"] == "B 승차권 경로 이력으로 추정", f"승차권을 본 B 와 이름이 다르다 — {r['gradeLabel']}")
         r = c("대구", "서울", 67300, date="2026-10-05")
         H.ok("경로 이력" not in r["gradeLabel"], f"운임 개편 뒤에는 쓰지 않는다 — {r['gradeLabel']}")
-        r = c("대구", "서울", 17100, date="2025-04-21")
+        r = c("대구", "서울", 17100, date="2025-03-03")
         H.ok(r["grade"] == "D", f"금액이 맞는 경로가 승차권에 없으면 D 그대로 — {r['gradeLabel']}")
         paths_off(); r = c("대구", "서울", 67300, date="2025-12-01"); paths_on()
         H.ok(r["grade"] == "D", f"이력이 없으면 D 자리값 — {r['gradeLabel']}")
@@ -110,6 +110,12 @@ def run():
             H.ok(r["grade"] == g and r["km"] == km, f"표본 6~10번 {o}→{d} {f:,} ({dt}) → {g} {km}km — {r['gradeLabel']} {r['km']}")
         r = c("동대구", "서울", 112700, via="오송", date="2025-03-13")
         H.ok(r["grade"] == "A" and r["km"] == 655.4 and "시외버스" in r["basis"], f"표본 7번 — 경유지까지 열쇠에 든다 · 버스는 뺀다 — {r['gradeLabel']} {r['km']}")
+        for o, d, f, dt, g, km in (("대구", "서울", 70800, "2025-04-24", "A", 538.4), ("대구", "서울", 70800, "2025-01-15", "B", 538.4),
+                                   ("대구", "서울", 52800, "2025-04-30", "A", 382.7), ("대구", "대전", 189700, "2025-05-26", "A", 1269)):
+            r = c(o, d, f, date=dt)
+            H.ok(r["grade"] == g and r["km"] == km, f"표본 11~14번 {o}→{d} {f:,} ({dt}) → {g} {km}km — {r['gradeLabel']} {r['km']}")
+        r = c("대구", "서울", 17100, date="2025-04-21")
+        H.ok(r["grade"] == "제외" and r["km"] == 0 and r["kg"] == 0 and "시외버스" in r["basis"], f"철도를 안 탄 행은 산정에서 뺀다 — {r['gradeLabel']}")
         r = c("세종", "서울", 43500, date="2025-04-04")
         H.ok(r["grade"] == "A" and r["km"] == 286.7 and "승차권은 보지 않음" in r["basis"], f"표본 9번 — 사용자 확정, 승차권을 안 봤다고 적는다 — {r['gradeLabel']}")
         r = c("세종", "서울", 43500, date="2025-03-03")

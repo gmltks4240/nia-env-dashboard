@@ -461,7 +461,7 @@
   //  바로 이 도시·금액의 승차권·경로표끼리 거리가 갈렸으면(5% 넘게) 모른다고 둔다(081 사용자 결정) — 많이 나온 쪽으로 덮지 않는다.
   //   갈린 것 가운데 긴 쪽을 돌려준다(D 의 자리값)
   function tripSplit(key, f) {
-    const own = [...(window.TRIP_LABELS?.items || []).filter(l => l.key === `${key}|${f}`), ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f)]
+    const own = [...(window.TRIP_LABELS?.items || []).filter(l => l.key === `${key}|${f}` && !l.norail), ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f)]
       .filter(t => t.period !== '후').sort((a, b) => b.km - a.km);
     return own.length && own[0].km - own[own.length - 1].km > 0.05 * own[0].km ? { hi: own[0], lo: own[own.length - 1].km } : null;
   }
@@ -510,6 +510,8 @@
         && !(l.unless && new RegExp(l.unless).test(ptxt))
         && (!l.date || l.date === rdate)
         && (!l.only || new RegExp(l.only).test(ptxt)));
+      //  norail = 승차권을 보니 철도를 타지 않은 행(시외버스 등). 0km 인 A 로 두면 확정 비율만 부풀어 산정에서 뺀다
+      if (hit?.norail) return { grade: '제외', gradeLabel: '제외(철도 이용 없음)', legs: 0, km: 0, factor: 0, kg: 0, basis: hit.basis, label: hit.id };
       if (hit) return { ...out('A', 'A 업무상 확정(사용자 확인)', hit.legs, hit.km, hit.basis), label: hit.id };
     }
     //  37,000 · 36,700 — 같은 금액이 서울역·수서역·오송 왕복으로 읽힌다 (2026-12-30 사용자 결정 · docs/decisions/099)
