@@ -515,6 +515,7 @@
       const cities = [...new Set([...O, ...D])].sort(), lk = `${cities.join('|')}|${f}`;   // 방향 무관(2026-11-20)
       //  도시가 둘 이상인 라벨은 출발·목적 도시가 겹치지 않을 때만 — 서울→(경유 대구)→서울 같은 왕복 모양 행이 편도 라벨로 접혀
       //  거리가 2배 틀린 A 가 되는 것을 막는다(2026-11-21). 도시 하나짜리 라벨(서울→서울 선이동)에는 겹침 요건이 없다
+      //  date 가 있는 라벨은 그 한 행의 승차권을 본 것이라 겹쳐도 쓴다(2026-12-30 · 099)
       const apart = cities.length < 2 || !O.some(x => D.includes(x));
       //  라벨은 글자에 적힌 역을 덮어쓰지 않는다 — l.unless 에 걸리면 그 행은 라벨을 쓰지 않고 규칙으로 간다.
       //   2026-12-11: L56(서대구↔서울 84,600)이 '동대구역 → 서울역' 이라고 적힌 행 4개에도 걸렸다.
@@ -522,7 +523,7 @@
       const ptxt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ');
       //  date = 그 날짜 행에만 (승차권으로 그 한 행을 확인한 경우) · only = 글자에 이 말이 있어야 쓴다
       const rdate = String(row.date ?? '').slice(0, 10);
-      const hit = apart && labs.items.find(l => l.key === lk && !l.near && (!l.period || l.period === period)
+      const hit = labs.items.find(l => (apart || l.date) && l.key === lk && !l.near && (!l.period || l.period === period)
         && !(l.unless && new RegExp(l.unless).test(ptxt))
         && (!l.date || l.date === rdate)
         && (!l.only || new RegExp(l.only).test(ptxt)));
