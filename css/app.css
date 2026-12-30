@@ -1264,6 +1264,7 @@ input.is-invalid,select.is-invalid,textarea.is-invalid{border-color:var(--bad)!i
 
 /* ── 관리 테이블 ──────────────────────────────────────── */
 .manage-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;justify-content:space-between}
+.manage-acts{display:flex;gap:8px;flex-wrap:wrap}
 .manage-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .manage-filters select{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px;color:var(--text)}
 .ic{width:1.1em;height:1.1em;flex:none;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -2189,6 +2190,8 @@ body:not([data-signedin]) [data-login-only]{opacity:.6}
 .users-tbl .u-me{font-size:12px;font-weight:500;color:var(--accent);margin-left:6px}
 /* 사용자 표 '계정' 칸 — 비밀번호 초기화 · 탈퇴 처리 */
 .users-tbl .u-acct{white-space:nowrap}
+.users-tbl .u-last{white-space:nowrap}
+.users-tbl .u-last.none{color:var(--muted)}
 .users-tbl .u-acct .btn-sm+.btn-sm{margin-left:4px}
 .u-self-note{font-size:12px;color:var(--muted)}
 /* 접속 기록 */

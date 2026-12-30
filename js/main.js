@@ -1309,9 +1309,11 @@
   async function loadUsers(quiet = false) {
     if (!isAdmin()) return;
     try { users = await sb('GET', 'app_users', '?select=*&order=created_at.desc'); }
-    catch (e) { if (!quiet) $('users-tbody').innerHTML = `<tr><td colspan="7" class="table-empty">사용자 목록을 불러오지 못했어요: ${esc(e.message)}</td></tr>`; return; }
+    catch (e) { if (!quiet) $('users-tbody').innerHTML = `<tr><td colspan="8" class="table-empty">사용자 목록을 불러오지 못했어요: ${esc(e.message)}</td></tr>`; return; }
     renderUsers();
+    if (!accessRows.length) loadAccess(true);   // '마지막 접속' 을 채우려면 접속 기록이 필요하다
   }
+  let lastSeen = {};   // 이메일 → 마지막 로그인 시각 (접속 기록에서 뽑음 · 기록을 켜기 전 로그인은 알 수 없다)
   function renderUsers() {
     const pend = users.filter(u => !u.role && !u.approved_by);   // 승인 대기 = 아직 한 번도 권한을 받지 않은 가입
     const n = pend.length;
@@ -1321,9 +1323,10 @@
     $('users-pend').innerHTML = !n ? '' : `<div class="users-pend"><h4>${icn('clock')} 승인 대기 ${n}명</h4>` +
       pend.map(u => `<div class="up-row"><div class="up-id">${who(u)}</div><div class="up-act">` +
         ['viewer', 'editor', 'admin'].map(r => `<button type="button" data-uid="${esc(u.user_id)}" data-role="${r}">${ROLE_NAME[r]}${r === 'admin' ? '로' : '으로'} 승인</button>`).join('') + '</div></div>').join('') + '</div>';
-    $('users-tbody').innerHTML = !users.length ? '<tr><td colspan="7" class="table-empty">아직 가입한 사람이 없어요</td></tr>'
+    $('users-tbody').innerHTML = !users.length ? '<tr><td colspan="8" class="table-empty">아직 가입한 사람이 없어요</td></tr>'
       : users.map(u => `<tr class="${!u.role ? (u.approved_by ? 'u-off' : 'u-pend') : ''}"><td>${esc(u.name || '—')}${u.user_id === me?.user_id ? '<span class="u-me">나</span>' : ''}</td><td>${esc(u.dept || '—')}</td>` +
         `<td>${esc(u.email)}</td><td>${fmtDT(u.created_at)}</td>` +
+        `<td class="u-last${lastSeen[u.email] ? '' : ' none'}">${lastSeen[u.email] ? fmtDT(lastSeen[u.email]) : '기록 없음'}</td>` +
         `<td><select data-uid="${esc(u.user_id)}" aria-label="${esc(`${u.name || u.email} 권한`)}">` +
           [['', '권한 없음'], ['viewer', '모니터링'], ['editor', '입력·수정'], ['admin', '관리자']].map(([v, l]) => `<option value="${v}"${(u.role || '') === v ? ' selected' : ''}>${l}</option>`).join('') +
         `</select></td><td>${u.approved_by ? `${!u.role ? '<span class="u-role r-none">권한 거둠</span> ' : ''}${esc(whoName(u.approved_by))} · ${fmtDT(u.approved_at)}`
@@ -1417,6 +1420,9 @@
         `<br><small>접속 기록 표가 아직 없으면 supabase/access_log.sql 을 한 번 실행해 주세요</small></td></tr>`;
       return;
     }
+    lastSeen = {};
+    accessRows.forEach(r => { if (r.event === 'login' && r.email && !lastSeen[r.email]) lastSeen[r.email] = r.at; });   // 최신순이라 처음 만난 것이 마지막 로그인
+    if (users.length) renderUsers();
     const who = $('ac-who'), keep = who.value;
     who.innerHTML = '<option value="">사람 전체</option>' +
       [...new Set(accessRows.map(r => r.email).filter(Boolean))].sort()
@@ -1438,6 +1444,21 @@
   }
   ['ac-who', 'ac-event'].forEach(id => $(id).addEventListener('change', renderAccess));
   $('ac-reload').addEventListener('click', () => loadAccess());
+  // 내려받기 — 지금 걸러 보고 있는 것만 (변경 이력 내보내기와 같은 방식)
+  $('ac-export').addEventListener('click', () => {
+    const who = $('ac-who').value, ev = $('ac-event').value;
+    const rows = accessRows.filter(r => (!who || r.email === who) && (!ev || r.event === ev));
+    if (!rows.length) { showToast('내보낼 접속 기록이 없습니다', 'err'); return; }
+    const name = m => users.find(u => u.email === m)?.name || '';
+    const out = [['시각', '이름', '이메일', '한 일', '접속 주소', '브라우저'],
+      ...rows.map(r => [fmtDT(r.at), name(r.email), r.email || '', (AC_EVENT[r.event] || [r.event])[0], r.ip || '', r.agent || ''])];
+    const csv = out.map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `NIA_접속기록_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    showToast(`${rows.length}건 내보내기 완료`, 'ok', 'download');
+  });
 
   /* ── 재시도 버튼 ─────────────────────────────────────── */
   $('btn-retry').addEventListener('click', boot);

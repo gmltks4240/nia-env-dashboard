@@ -62,6 +62,16 @@ def run():
         ok(p.eval_on_selector_all("#ac-tbody tr", "r=>r.length") == 2, "'사람'으로 걸러 보기")
         br.close()
 
+        test_name("사용자 표의 '마지막 접속'")
+        mock = MockRouter(tables={"app_users": USERS, "access_log": LOG})
+        br, p, e5 = open_manage(pw, mock, "users")
+        errs += e5
+        cells = p.eval_on_selector_all("#users-tbody .u-last", "r=>r.map(c=>c.textContent.trim())")
+        ok(len(cells) == 3, f"사람마다 한 칸 — {cells}")
+        ok(cells and cells[1].startswith("26.12.29"), f"김직원의 마지막 로그인 — {cells[1] if len(cells) > 1 else None}")
+        ok(cells and cells[0] == "기록 없음" and cells[2] == "기록 없음", f"로그인 기록이 없으면 '기록 없음' — {cells}")
+        br.close()
+
         test_name("표가 아직 없을 때")
         mock = MockRouter(tables={"app_users": USERS}, missing={"access_log"})
         br, p, e2 = open_manage(pw, mock, "access")

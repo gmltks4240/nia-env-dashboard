@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=c7044530c3">
+<link rel="stylesheet" href="css/app.css?v=ca0440ffd0">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -1582,8 +1582,8 @@
     <div id="users-pend"></div>
     <div class="table-wrap">
       <table class="main-tbl users-tbl">
-        <thead><tr><th>이름</th><th>부서</th><th>이메일</th><th>가입</th><th>권한</th><th>마지막 처리</th><th>계정</th></tr></thead>
-        <tbody id="users-tbody"><tr><td colspan="7" class="table-empty">불러오는 중…</td></tr></tbody>
+        <thead><tr><th>이름</th><th>부서</th><th>이메일</th><th>가입</th><th>마지막 접속</th><th>권한</th><th>마지막 처리</th><th>계정</th></tr></thead>
+        <tbody id="users-tbody"><tr><td colspan="8" class="table-empty">불러오는 중…</td></tr></tbody>
       </table>
     </div>
     <p class="set-desc" style="margin:10px 0 0"><b>비밀번호 초기화</b>를 누르면 임시 비밀번호가 한 번만 보여요 — 본인에게 전해 주고, 받은 사람은 로그인한 뒤 바꾸면 됩니다 (그 사람이 다른 기기에서 쓰던 로그인은 모두 끊겨요) · <b>탈퇴 처리</b>는 계정을 지워요. 입력했던 자료와 변경 이력은 그대로 남고, 같은 이메일로 다시 가입할 수 있어요</p>
@@ -1604,7 +1604,10 @@
           <option value="withdraw">탈퇴</option>
         </select>
       </div>
-      <button class="btn-export" id="ac-reload" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> 새로고침</button>
+      <div class="manage-acts">
+        <button class="btn-export" id="ac-export" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> 내려받기</button>
+        <button class="btn-export" id="ac-reload" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> 새로고침</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table class="main-tbl ac-tbl">
@@ -1755,6 +1758,6 @@
 <script src="js/trip-data.js?v=6b24f5d658"></script>
 <script src="js/trip-engine.js?v=dcfbac51a4"></script>
 <script src="js/trip-ui.js?v=bc82952e63"></script>
-<script src="js/main.js?v=2b94bb44ef"></script>
+<script src="js/main.js?v=8d200dcb16"></script>
 </body>
 </html>
