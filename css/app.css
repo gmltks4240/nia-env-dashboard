@@ -346,8 +346,21 @@ button.sb-btn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 /* 중기·장기를 한 번에 하나만 (단추로 바꿈) — 둘을 나란히 놓으면 카드 하나가 화면을 다 먹었다 */
 /* 온실가스·RE100 로드맵 카드를 좌우로 (중기·장기를 단추로 바꾼 자리에 카드를 나란히 놓는다) */
 .hd-zero{color:var(--muted)}
-.rm-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.rm-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .rm-pair>.chart-wide{grid-column:auto}
+/* 두 카드 길이 맞추기 (2026-12-30) — 짧은 쪽 아래가 비어 어긋나 보였다.
+   카드를 세로 flex 로 두고 그래프 상자를 늘려, 바닥이 같은 줄에서 끝나게 한다.
+   머리의 설명(hd-note)도 양쪽 다 제 줄로 내려 제목 줄 높이를 맞춘다. */
+.rm-pair>.chart-card[open]{display:flex;flex-direction:column}   /* 접힌 카드에 flex 를 걸면 닫혀도 내용이 보인다 */
+.rm-pair>.chart-card:not([open]){align-self:start}
+.rm-pair>.chart-card>.chart-hd{flex:0 0 auto}
+.rm-pair>.chart-card .hd-note{flex:1 0 100%;order:3}
+.rm-pair>.chart-card .fold-ic{order:2}
+.rm-pair .rm-panels{flex:1 1 auto;min-height:0}
+.rm-pair .rm-panels>[data-view]:not([hidden]){display:flex;flex-direction:column;height:100%}
+.rm-pair .rm-one .chart-box{height:auto;flex:1 1 auto;min-height:240px}
+.rm-pair .rm-h4-row,.rm-pair .rm-panels>[data-view]>.rm-h4{min-height:30px;box-sizing:border-box}
+.rm-pair .rm-panels>[data-view]>.rm-h4{display:flex;align-items:center}
 @media(max-width:1120px){.rm-pair{grid-template-columns:minmax(0,1fr)}}
 .rm-panels.rm-one{grid-template-columns:minmax(0,1fr)}
 .rm-one .chart-box{height:240px}
@@ -807,8 +820,8 @@ table.main-tbl.gs-tbl tr:hover td:first-child{background:var(--surface2)}
 #rmap-wt-details{margin-top:4px}
 #tab-roadmap .rm-card{margin-bottom:20px}
 /* 온실가스 감축 로드맵: 위쪽 이정표와 아래 그래프 사이를 조금 띄움 */
-#h-rm-card .rm-track{margin-bottom:22px}
-#h-rm-card .rm-panels{padding-top:4px}
+.rm-pair .rm-track{margin-bottom:22px}
+.rm-pair .rm-panels{padding-top:4px}
 /* 실적 조회: 구역 사이를 넉넉히 띄움 */
 #h-cmp-view>.kpi-section{margin-bottom:44px}
 #h-cmp-view>.kpi-section:last-child{margin-bottom:12px}
