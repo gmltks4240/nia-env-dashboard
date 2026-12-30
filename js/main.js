@@ -125,7 +125,8 @@
     e.preventDefault();
     if (el.tagName === 'DETAILS') el.open = true;
     if (a.dataset.to === 'h-sec-tbl') $('h-cmp-details').open = true;
-    showHistSection(a.dataset.to, true);
+    el.closest('details')?.setAttribute('open', '');
+    el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
   });
   /* ── 인쇄 · PDF 저장 ───────────────────────────────────────────────
      브라우저가 배경색을 빼고 인쇄하므로 어두운 화면 그대로는 흰 종이에 옅은 글씨만 남았다.
