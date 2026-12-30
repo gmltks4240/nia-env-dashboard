@@ -53,7 +53,7 @@ def main():
     fares = {k: set(v["f"]) for k, v in table.items()}
     seen, used = collections.Counter(), 0
     for l in labels:
-        if l.get("period") == "후" or l.get("near"):
+        if l.get("period") == "후" or l.get("near") or l.get("noticket"):   # noticket = 승차권을 보지 않고 확정한 것
             continue
         legs = legs_of(l, km)
         if not legs:
