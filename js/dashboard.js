@@ -845,14 +845,15 @@
     // 회색 기준: 로드맵 기준연도 발생량 · 로드맵이 없거나 그 이전이면 전년 발생량(참고)
     const prevY = String(year - 1), prevT = wasteYearTon(prevY, sites);
     const ref = tgt != null ? { y: rm.baseYear, x: rm.baseTon, base: true } : prevT != null ? { y: prevY, x: prevT, base: false } : null;
-    const v = isCur ? est : act, st = tgt == null || v == null ? 'na' : v > tgt ? 'no' : 'ok', col = TG_COL[st];
+    // 기관 로드맵 총발생량 — 막대에 눈금만 두고 판정하지 않으므로 초록·빨강 대신 파랑 (메인 막대와 같은 색)
+    const orgT = rm ? null : waste50Of(yr);
+    const v = isCur ? est : act, st = tgt == null || v == null ? 'na' : v > tgt ? 'no' : 'ok', col = orgT != null ? 'var(--accent)' : TG_COL[st];
     $$('tc-wt').style.setProperty('--tgc', col);
     // 숫자 줄: ■ 누적 1.566t □ 연말 예측 6.264t (지난 연도는 ■ 25년 실적)
     const hasV = act != null || est != null;
     $$('wt-na').hidden = hasV; $$('wt-n-a').hidden = !hasV; $$('wt-n-p').hidden = !(hasV && est != null);
     $$('wt-n-ak').textContent = isCur ? '누적' : `${yS} 실적`;
     $$('k-wt-act').textContent = hasV ? fq(act ?? 0) : '—'; $$('k-wt-est').textContent = est != null ? fq(est) : '—';
-    const orgT = rm ? null : waste50Of(yr);   // 기관 로드맵 총발생량 — 막대에 눈금만 (판정 안 함)
     famChart($$('wt-chart'), { mode: 'stack', act: act ?? 0, est, col,
       ticks: [(tgt ?? orgT) != null && { k: 'goal', x: tgt ?? orgT, n: '목표' }, ref && { k: 'base', x: ref.x, n: yrShort(ref.y) }].filter(Boolean),
       aria: `${isCur ? '누적' : `${yS} 실적`} ${fq(act ?? 0)}t${est != null ? ` · 연말 예측 ${fq(est)}t` : ''}${(tgt ?? orgT) != null ? ` · 목표 ${fq(tgt ?? orgT)}t` : ''}${ref ? ` · ${yrShort(ref.y)} ${fq(ref.x)}t` : ''}` });
