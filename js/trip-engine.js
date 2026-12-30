@@ -461,7 +461,7 @@
   //  바로 이 도시·금액의 승차권·경로표끼리 거리가 갈렸으면(5% 넘게) 모른다고 둔다(081 사용자 결정) — 많이 나온 쪽으로 덮지 않는다.
   //   갈린 것 가운데 긴 쪽을 돌려준다(D 의 자리값)
   function tripSplit(key, f) {
-    const own = [...(window.TRIP_LABELS?.items || []).filter(l => l.key === `${key}|${f}` && !l.norail), ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f)]
+    const own = [...(window.TRIP_LABELS?.items || []).filter(l => l.key === `${key}|${f}` && !l.norail && !l.est), ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f)]
       .filter(t => t.period !== '후').sort((a, b) => b.km - a.km);
     return own.length && own[0].km - own[own.length - 1].km > 0.05 * own[0].km ? { hi: own[0], lo: own[own.length - 1].km } : null;
   }
@@ -476,6 +476,16 @@
       return sums.has(f);
     };
     return P.items.filter(t => t.key === key && fits(t.legs)).sort((a, b) => b.n - a.n || b.km - a.km)[0] || null;
+  }
+  //  대구–서울 특실 왕복 (2026-12-30 · docs/decisions/099). SRT 특실 = 일반실 × 1.45(100원 반올림) — 통합 운임표의 37,100→53,800 · 37,500→54,400 과
+  //   승차권 53,100(36,600) · 54,200(37,400) 이 모두 맞는다. 11만 원대를 운임÷km당 운임으로 나누면 750km 가 되는데 실제로는 특실 두 장이다.
+  //   편도(5만 원대)는 두 구간을 탄 금액과 겹쳐 여기서 다루지 않는다
+  const TRIP_SRT_SEEN = [36300, 36500, 36600, 36700, 36800, 36900, 37000, 37100, 37200, 37300, 37400];
+  function tripSpecialPair(f) {
+    const srt = TRIP_SRT_SEEN.map(v => Math.round(v * 1.45 / 100) * 100), w = v => v.toLocaleString('ko-KR');
+    for (const k of [60900, 60300]) if (srt.includes(f - k)) return { km: 555.9, basis: `동대구-서울 특실 ${w(k)}(KTX) + 동대구-수서 특실 ${w(f - k)}(SRT)로 추정. 286.7 + 269.2 = 555.9 — 이 행의 승차권은 아님` };
+    const a = srt.find(v => srt.includes(f - v));
+    return a ? { km: 538.4, basis: `동대구↔수서 왕복 특실 ${w(a)} + ${w(f - a)}(SRT)로 추정. 269.2×2 = 538.4 — 이 행의 승차권은 아님` } : null;
   }
   function classifyRail(row, ref, placeMap) {
     const period = tripRefFor(ref, row) === ref ? '전' : '후';   // 운임 개편(2026-09-01) 전·후
@@ -512,6 +522,7 @@
         && (!l.only || new RegExp(l.only).test(ptxt)));
       //  norail = 승차권을 보니 철도를 타지 않은 행(시외버스 등). 0km 인 A 로 두면 확정 비율만 부풀어 산정에서 뺀다
       if (hit?.norail) return { grade: '제외', gradeLabel: '제외(철도 이용 없음)', legs: 0, km: 0, factor: 0, kg: 0, basis: hit.basis, label: hit.id };
+      if (hit?.est) return { ...out('B', 'B 특실 운임으로 추정', hit.legs, hit.km, hit.basis), label: hit.id };   // est = 승차권을 보지 않은 추정
       if (hit) return { ...out('A', 'A 업무상 확정(사용자 확인)', hit.legs, hit.km, hit.basis), label: hit.id };
     }
     //  37,000 · 36,700 — 같은 금액이 서울역·수서역·오송 왕복으로 읽힌다 (2026-12-30 사용자 결정 · docs/decisions/099)
@@ -907,6 +918,8 @@
     //  **그래도 D 면 승차권에서 나온 적 있는 경로로 추정한다** (2026-12-30 사용자 설계 · docs/decisions/099) — 자리값보다 오차가 작다(11.7% → 6.8%).
     //   정확히 맞는 것은 절반 정도라 A 로는 쓰지 않는다
     const key = [...new Set([...O, ...D])].sort().join('|'), split = labs && period === '전' && key.includes('|') ? tripSplit(key, f) : null;
+    const sp = period === '전' && key === '대구|서울' ? tripSpecialPair(f) : null;
+    if (sp) return out('B', 'B 특실 운임으로 추정', 2, sp.km, sp.basis);
     //  실제로 나온 경로를 아는데 운임표 자리값을 쓸 까닭이 없다 — 41,800 은 승차권 셋이 270.9~288.9 인데 자리값은 324 였다
     if (split) return out('D', 'D 추정', split.hi.legs, split.hi.km, `같은 도시·금액의 승차권마다 경로가 달라(${split.lo}~${split.hi.km}km) 확정하지 못함 — 긴 쪽을 자리값으로 둠`);
     const h = labs && period === '전' ? tripPathSeen(key, f) : null;
