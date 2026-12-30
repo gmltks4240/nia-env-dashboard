@@ -515,6 +515,7 @@ button.o-fit:focus-visible{outline:2px solid var(--vio);outline-offset:2px}
 .cmp-tbl .cmp-pred{background:rgba(96,165,250,.08)}
 .cmp-th-sub{font-size:11px;font-weight:500;text-transform:none;letter-spacing:0}
 .cmp-sub{font-size:11px;color:var(--muted)}
+td .cmp-sub{white-space:nowrap}   /* '1,012.116 tCO₂eq' 가 숫자와 단위로 갈라지지 않게 */
 .cmp-delta{font-size:11px;font-weight:500;color:var(--muted);font-family:var(--fdata)}
 .cmp-delta.good{color:var(--green)}
 .cmp-delta.bad{color:var(--red)}
@@ -1596,6 +1597,7 @@ body.modal-open{overflow:hidden}
 .calc-sum.calc-sum-q{display:block;margin-bottom:0}
 .calc-sum .cs-v{display:flex;align-items:baseline;gap:8px;font-family:var(--fdata);font-size:40px;font-weight:600;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums}
 .calc-sum .cs-v small{font-size:.58em;font-weight:600}
+.calc-sum .cs-v small.cd{margin-left:-8px}   /* 소수 부분은 정수에 붙여서 (flex 간격 8px 상쇄) */
 .calc-sum .cs-u{font-family:var(--font);font-size:14px;font-weight:600;color:var(--muted)}
 .calc-sum .cs-amt{font-size:13px;color:var(--text2)}
 .calc-sum .ds-none{font-size:16px}
@@ -1671,6 +1673,7 @@ body.modal-open{overflow:hidden}
 .calc-tbl .ct-sub{display:block;margin-top:1px;font-family:var(--font);font-size:11px;font-weight:500;color:var(--muted)}
 .calc-tbl.olg th small{display:block;margin-top:2px;font-family:var(--fdata);font-size:12px;font-weight:500;color:var(--text2)}
 .calc-tbl tr.ct-sum td small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.calc-tbl tr.ct-sum td small.cd{display:inline}
 .ol-tbl tr[data-rmpop]{cursor:pointer}
 .ol-tbl tr[data-rmpop]:hover td,.ol-tbl tr[data-rmpop]:focus-visible td{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .ol-tbl tr[data-rmpop]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
@@ -1705,6 +1708,7 @@ body.modal-open{overflow:hidden}
 .calc-eq .eq-p{display:flex;flex-direction:column;gap:1px;min-width:0}
 .calc-eq .eq-p b{font-family:var(--fdata);font-size:16px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
 .calc-eq .eq-p b small{font-size:.7em;font-weight:600;color:var(--muted);margin-left:4px}
+.calc-eq .eq-p b small.cd{margin-left:0}
 .calc-eq .eq-p span{font-size:11px;color:var(--muted);white-space:nowrap}
 .calc-eq .eq-o{font-size:16px;font-weight:600;color:var(--muted);padding:0 1px}
 .calc-eq .eq-r b{color:var(--accent);font-size:18px}
@@ -2399,7 +2403,7 @@ body.intro-min :is(#tab-dashboard,#tab-history) :is(.chart-note,.sec-note,.k-why
 }
 /* ── 탭별 검토 2 · 실적 조회 ───────────────────────────── */
 /* 지표 추이: 그 해 배출에서 차지하는 비중 띠 (어느 것이 큰지 한눈에) */
-.sum-co2{display:flex;align-items:center;gap:6px}
+.sum-co2{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .sh-bar{flex:1 1 auto;min-width:24px;max-width:90px;height:4px;border-radius:4px;background:var(--border);overflow:hidden}
 .sh-bar i{display:block;height:100%;border-radius:4px;background:var(--accent);opacity:.8}
 .sh-t{flex:none;font-family:var(--fdata);font-weight:600;color:var(--text2)}
@@ -2423,7 +2427,7 @@ body.intro-min :is(#tab-dashboard,#tab-history) :is(.chart-note,.sec-note,.k-why
   #tab-history :is(.sum-lbl,.sum-lbl small,.schip,.sum-co2,.sh-t,.dprev,.dabs,.dpill,.yb-y,.yb-na,.yc-lbl,.yc-hint,.dv-sub,.srow-note,.hd-note){font-size:11px}
   #tab-history :is(.sum-lbl,.sum-lbl small,.schip,.dv-nm,.dv-sub,.hd-note,.tidy-note){word-break:keep-all;overflow-wrap:anywhere}
   #tab-history .sum-v{font-size:20px}
-  #tab-history .sh-bar{max-width:60px}
+  #tab-history .sh-bar{min-width:12px;max-width:60px}
   /* 연도 고르기 + 보기 전환을 한 줄에 (바로가기는 아랫줄) */
   .filter-bar .hy-pick select{font-size:13px;padding:4px 0}
   .hist-bar .hy-step{width:24px;height:24px;font-size:16px}

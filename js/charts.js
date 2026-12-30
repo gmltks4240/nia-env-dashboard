@@ -9,7 +9,7 @@
   };
 
   /* ── 막대 값 레이블 (Chart.js 플러그인, 외부 라이브러리 없이) ──────────
-     options.plugins.barLabels = { display, total: 쌓은 막대는 맨 위에 합계만, kind: 'pct'면 ▲▼% 표시 }
+     options.plugins.barLabels = { display, total: 쌓은 막대는 맨 위에 합계만, kind: 'pct'면 ▲▼% · 'ghg'면 자리가 될 때 소수 셋째 자리 }
      세로 막대는 위에, 가로 막대는 끝에 표시. 막대가 좁으면 세로로 돌려 쓰고, 그래도 좁으면 생략.
      소수 자릿수는 차트마다 하나로 통일 (가장 큰 값 기준: 100 이상 0자리 · 10 이상 1자리 · 그 밖 2자리) */
   const fmtPct = v => `${v > 0 ? '▲' : v < 0 ? '▼' : ''}${fmt(Math.abs(v), 1)}%`;
@@ -36,9 +36,13 @@
         Object.entries(top).forEach(([i, t]) => { if (!o.only || o.only.includes(+i)) items.push([t.el, t.sum]); });
       } else metas.forEach(m => m.data.forEach((el, i) => { const v = val(m, i); if (v != null && (!o.only || o.only.includes(i))) items.push([el, v, own(m, i), floating(m, i)]); }));
       const maxAbs = Math.max(0, ...items.map(([, v]) => Math.abs(v))), d = maxAbs >= 100 ? 0 : maxAbs >= 10 ? 1 : 2;
-      const f = o.kind === 'pct' ? fmtPct : v => fmt(v, d);
+      const n0 = v => fmt(v, d);
       ctx.save();
       ctx.font = `600 ${size}px 'IBM Plex Sans','IBM Plex Sans KR',sans-serif`;
+      // 온실가스는 셋째 자리까지 — 칸이 좁아 한 막대라도 안 들어가면 그 그래프는 모두 짧게 (자릿수를 섞지 않고, 정밀값은 툴팁에)
+      const room = chart.chartArea.width / (chart.data.labels.length || 1) - 4;
+      const long = o.kind === 'ghg' && items.every(([, v]) => ctx.measureText(fg(v)).width <= room);
+      const f = o.kind === 'pct' ? fmtPct : long ? fg : n0;
       ctx.fillStyle = cssVar('--chart-label');
       // 글자 둘레에 배경색 테두리: 선·격자가 지나가도 숫자가 또렷하게
       ctx.strokeStyle = cssVar('--surface'); ctx.lineWidth = 3; ctx.lineJoin = 'round';
@@ -53,7 +57,7 @@
           ctx.save();
           if (ds.markColor) ctx.fillStyle = ds.markColor;
           ctx.textAlign = right ? 'right' : 'center'; ctx.textBaseline = below ? 'top' : 'bottom';
-          put(ds.markLabels?.[i] ?? (ds.markFmt || (x => fmt(x, 1)))(v), el.x + (right ? 4 : 0), below ? el.y + 7 : el.y - 7);
+          put(ds.markLabels?.[i] ?? (ds.markFmt || fg)(v), el.x + (right ? 4 : 0), below ? el.y + 7 : el.y - 7);
           ctx.restore();
         });
         const ref = ds.refLabel, el = m.data.find(e => e && !e.skip);
@@ -145,10 +149,10 @@
         data: { labels: MONTHS, datasets: [] },
         options: {
           responsive: true, interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { ...legend, position: 'bottom' }, barLabels: { display: true, total: true },
+          plugins: { legend: { ...legend, position: 'bottom' }, barLabels: { display: true, total: true, kind: 'ghg' },
                      tooltip: { filter: c => c.raw != null, callbacks: { label: c => {
                        const a = c.dataset.$amt?.[c.dataIndex];
-                       return `${c.dataset.label}: ${fq(c.raw)} tCO₂eq` + (a != null ? ` (${amtTxt(c.dataset.$type, a)})` : '');
+                       return `${c.dataset.label}: ${fg(c.raw)} tCO₂eq` + (a != null ? ` (${amtTxt(c.dataset.$type, a)})` : '');
                      } } } },
           scales: { x: { stacked: true, ticks: { color: tick }, grid: { color: grid } },
                     y: { stacked: true, ticks: { color: tick }, grid: { color: grid }, beginAtZero: true, grace: '10%' } }
@@ -161,7 +165,7 @@
         options: {
           responsive: true, interaction: { mode: 'index', intersect: false },
           plugins: { legend, barLabels: { display: true },
-                     tooltip: { filter: c => c.raw != null, callbacks: { label: c => `${c.dataset.label}: ${fq(c.raw)} kWh (회피 ${fq(calcGHG('전력', c.raw || 0))} tCO₂eq)` } } },
+                     tooltip: { filter: c => c.raw != null, callbacks: { label: c => `${c.dataset.label}: ${fq(c.raw)} kWh (회피 ${fg(calcGHG('전력', c.raw || 0))} tCO₂eq)` } } },
           scales: { x: { ticks: { color: tick }, grid: { color: grid } },
                     y: { ticks: { color: tick }, grid: { color: grid }, beginAtZero: true, grace: '12%', title: { display: true, text: 'kWh', color: tick, font: { size: 11 } } } }
         }
@@ -173,7 +177,7 @@
         options: {
           responsive: true, interaction: { mode: 'index', intersect: false },
           plugins: { legend, barLabels: { display: true, total: true },
-                     tooltip: { filter: c => c.raw != null, callbacks: { label: c => `${c.dataset.label}: ${fq(c.raw)} kg (${fq(wasteGhg((c.raw || 0) / 1000, curSite)) || '—'} tCO₂eq)` } } },
+                     tooltip: { filter: c => c.raw != null, callbacks: { label: c => `${c.dataset.label}: ${fq(c.raw)} kg (${fg(wasteGhg((c.raw || 0) / 1000, curSite)) || '—'} tCO₂eq)` } } },
           scales: { x: { stacked: true, ticks: { color: tick }, grid: { color: grid } },
                     y: { stacked: true, ticks: { color: tick }, grid: { color: grid }, beginAtZero: true, grace: '12%', title: { display: true, text: 'kg', color: tick, font: { size: 11 } } } }
         }
@@ -214,18 +218,18 @@
            ticks: { color: tick, font: { size: 11 }, padding: 8 },
            grid: { color: grid, drawTicks: false }, beginAtZero: true, grace,
            title: { display: !!yTitle, text: yTitle, color: tick, font: { size: 11 } } } });
-    const tip = unit => ({ callbacks: { label: c => c.raw == null ? null : `${c.dataset.label}: ${fq(c.raw)} ${unit}` } });
+    const tip = unit => ({ callbacks: { label: c => c.raw == null ? null : `${c.dataset.label}: ${fu(c.raw, unit)} ${unit}` } });
     // 올해 연말 예측·전망 막대에 올리면 '누르면 계산 근거' 한 줄
     const popFoot = items => items.some(i => i.raw != null && (i.dataset.$ol || i.dataset.$pop)) ? '누르면 어떻게 계산했는지 봐요' : '';
     const pathTip = { callbacks: { footer: popFoot, label: c => {
       if (c.raw == null || c.dataset.$noTip?.[c.dataIndex]) return null;   // $noTip: 선을 잇기만 하는 점 (예: 미확정 법적 목표선의 30년)
       const b = baseOf(2000 + parseInt(c.label));
-      return `${c.dataset.label}: ${fq(c.raw)} tCO₂eq` + (c.dataset.refLabel || !b ? '' : ` (기준 대비 ${c.raw <= b ? '▼' : '▲'}${fmt(Math.abs(b - c.raw) / b * 100, 1)}%)`);
+      return `${c.dataset.label}: ${fg(c.raw)} tCO₂eq` + (c.dataset.refLabel || !b ? '' : ` (기준 대비 ${c.raw <= b ? '▼' : '▲'}${fmt(Math.abs(b - c.raw) / b * 100, 1)}%)`);
     } } };
     const bar = (id, labels, opt = {}) => new Chart($(id), {
       type: 'bar', data: { labels, datasets: [] },
       options: { responsive: true, animation: false, interaction: { mode: 'index', intersect: false },
-                 plugins: { legend, tooltip: opt.tooltip || tip(opt.unit || 'tCO₂eq'), barLabels: { display: true, total: !!opt.stacked } },
+                 plugins: { legend, tooltip: opt.tooltip || tip(opt.unit || 'tCO₂eq'), barLabels: { display: true, total: !!opt.stacked, kind: opt.unit || opt.tooltip === pctTip ? 'num' : 'ghg' } },
                  scales: scales(!!opt.stacked, opt.yTitle, opt.grace || '12%', opt.xTicks, opt.xGrid) } });
     // 감축 로드맵(2030 중기 · 2050 장기): 실적·목표 툴팁에 그 해 기준배출량 대비 감축률
     // 2050 장기 눈금은 5년 단위만 (첫 해는 다음 5년 눈금과 3년 이상 떨어질 때만), 세로 격자 없음
@@ -263,14 +267,14 @@
                    plugins: { legend: { ...legend, labels: { ...legend.labels, usePointStyle: true, pointStyleWidth: 14 } },   // 범례도 네모 점
                               tooltip: { usePointStyle: true, filter: c => c.raw != null, callbacks: { label: c => {
                      const t = c.dataset.$type, g = t ? co2Txt(t, c.raw) : '';
-                     return `${c.dataset.label}: ${t ? amtTxt(t, c.raw) : `${fq(c.raw)} ${c.dataset.$unit || ''}`}${g ? ` · ${g}` : ''}`;
+                     return `${c.dataset.label}: ${t ? amtTxt(t, c.raw) : `${fu(c.raw, c.dataset.$unit)} ${c.dataset.$unit || ''}`}${g ? ` · ${g}` : ''}`;
                    } } } },
                    scales: scales(false, ' ') } }),
       scope: bar('h-chart-scope', [], { stacked: true, tooltip: { callbacks: { label: c => {   // 에너지원별이면 사용량도 · 맨 아래 = 그 해 합계
         if (c.raw == null) return null;
         const a = c.dataset.$amt?.[c.dataIndex];
-        return `${c.dataset.label}: ${fq(c.raw)} tCO₂eq` + (a != null ? ` (${amtTxt(c.dataset.$type, a)})` : '');
-      }, footer: items => { const xs = items.filter(i => i.raw != null); return xs.length > 1 ? `합계 ${fq(sumBy(xs, i => i.raw))} tCO₂eq` : ''; } } } }),
+        return `${c.dataset.label}: ${fg(c.raw)} tCO₂eq` + (a != null ? ` (${amtTxt(c.dataset.$type, a)})` : '');
+      }, footer: items => { const xs = items.filter(i => i.raw != null); return xs.length > 1 ? `합계 ${fg(sumBy(xs, i => i.raw))} tCO₂eq` : ''; } } } }),
       wrm:   bar('h-chart-wrm', [], { unit: 'ton' }),
     };
   }
@@ -310,7 +314,7 @@
   // 사용량 → 온실가스 환산 (tCO₂eq): 배출원 = 배출량 · 재생에너지 자가발전·승강기 회생제동 = 회피 배출량(참고, 전력 배출계수) · 구매 = 환산 안 함
   const isAvoid = t => t === RE_SELF || t === SAVE_REGEN;
   const co2Of = (t, v) => v == null ? null : isEmit(t) ? calcGHG(t, v) : isAvoid(t) ? calcGHG('전력', v) : null;
-  const co2Txt = (t, v) => { const g = co2Of(t, v); return g == null ? '' : `${isAvoid(t) ? '회피 ' : ''}${fq(g)} tCO₂eq`; };
+  const co2Txt = (t, v) => { const g = co2Of(t, v); return g == null ? '' : `${isAvoid(t) ? '회피 ' : ''}${fg(g)} tCO₂eq`; };
   // 차량연료 그래프 툴팁: '경유: 100 L · 0.266 tCO₂eq' (계열의 $type = 에너지원)
   const energyTipLabel = c => {
     const t = c.dataset.$type, g = co2Txt(t, c.raw);
@@ -365,7 +369,7 @@
     const goal = ds.find(d => /^(자체 (배출)?목표|정부 이행 목표)$/.test(d.label));
     const preds = ds.filter(d => d.$ol || d.label === '올해 연말 예측');
     const chart = Chart.getChart(cv), labels = chart?.data.labels || [];
-    const pct = cv.id.includes('-re'), unit = pct ? '%' : '톤', gapUnit = pct ? '%p' : '톤';
+    const pct = cv.id.includes('-re'), unit = pct ? '%' : '톤', gapUnit = pct ? '%p' : '톤', num = v => pct ? fmt(v,1) : fg(v);
     const pairs = labels.map((label,i) => ({label,t:goal?.data[i],v:preds.map(d=>d.data[i]).find(v=>v!=null)}))
       .filter(r=>r.t!=null && r.v!=null && Number.isFinite(+r.t) && Number.isFinite(+r.v));
     const picks = pairs.filter(r=>/^(20)?(30|50)(년)?$/.test(String(r.label)));
@@ -374,7 +378,7 @@
     box.innerHTML = shown.length ? shown.map(r=>{
       const gap = pct ? r.t-r.v : r.v-r.t;
       return '<div><span>'+esc(String(r.label))+' · '+esc(goal.label)+'</span><strong class="'+(gap>0?'bad':'good')+'">'+
-        fmt(Math.abs(gap),1)+gapUnit+' '+(gap>0?(pct?'부족':'추가 감축 필요'):'여유')+'</strong><small>전망 '+fmt(r.v,1)+unit+' · 목표 '+fmt(r.t,1)+unit+'</small></div>';
+        num(Math.abs(gap))+gapUnit+' '+(gap>0?(pct?'부족':'추가 감축 필요'):'여유')+'</strong><small>전망 '+num(r.v)+unit+' · 목표 '+num(r.t)+unit+'</small></div>';
     }).join('')+'<p>음영 = 확정 목표 대비 부족한 구간 · 막대와 선을 눌러 기존 계산 근거를 확인하세요.</p>'
       : '<p>막대는 실적·예측·전망, 선은 목표 또는 기준을 나타냅니다. 확정되지 않은 목표는 참고값입니다.</p>';
   }
@@ -455,21 +459,21 @@
     const st = !has || tg == null ? 'na' : v <= tg ? 'ok' : own != null && law != null && v <= law ? 'mid' : 'no';
     const col = TG_COL[st];
     const gap = has && tg != null ? Math.abs(v - tg) : 0, est1 = isCur ? ' 전망' : '';
-    const say = st === 'ok' ? `✓ ${tgN}보다 ${fq(gap)}t ${isCur ? '적을 전망' : '적게 배출'}`
-      : st === 'mid' ? `✗ 자체 목표 ${fq(v - own)}t 초과${est1} · 법적 목표 ✓`
-      : st === 'no' ? `✗ ${law != null ? '법적 목표도' : tgN} ${fq(v - (law ?? tg))}t 초과${est1}` : '';
+    const say = st === 'ok' ? `✓ ${tgN}보다 ${fg(gap)}t ${isCur ? '적을 전망' : '적게 배출'}`
+      : st === 'mid' ? `✗ 자체 목표 ${fg(v - own)}t 초과${est1} · 법적 목표 ✓`
+      : st === 'no' ? `✗ ${law != null ? '법적 목표도' : tgN} ${fg(v - (law ?? tg))}t 초과${est1}` : '';
     const vd = $$('tg-verdict');
     vd.className = 're-verdict' + (st === 'ok' ? ' good' : st === 'na' ? '' : ' bad'); vd.textContent = say;
     const pct = x => +(Math.max(0, x) / (Math.max(base || 0, v || 0, act || 0, own || 0, law || 0) * 1.04 || 1) * 100).toFixed(2);
     $$('tg-nums').innerHTML = !(act > 0) ? `<span class="cmp-na">${sitesTxt(TARGET_SITES.ghg)} 배출 자료가 아직 없어요</span>` :
-      `<span><i class="tg-k a" style="--tgc:${col}"></i>${isCur ? '누적' : `${yS} 실적`} <b>${fq(act)}</b>t</span>` +
-      (isCur && est > 0 ? `<span><i class="tg-k p" style="--tgc:${col}"></i>연말 예측 <b>${fq(est)}</b>t</span>` : '') +
+      `<span><i class="tg-k a" style="--tgc:${col}"></i>${isCur ? '누적' : `${yS} 실적`} <b>${fg(act)}</b>t</span>` +
+      (isCur && est > 0 ? `<span><i class="tg-k p" style="--tgc:${col}"></i>연말 예측 <b>${fg(est)}</b>t</span>` : '') +
       (base > 0 && has ? `<span class="tg-cut">기준배출량 대비 ${v <= base ? '▼' : '▲'}${fmt(Math.abs(base - v) / base * 100, 1)}%${est1}</span>` : '');
     const ticks = [['own', own, '자체'], ['law', law, '법적'], ['base', base, '기준']].filter(([, x]) => x > 0);
     const ch = $$('tg-chart'), pe = isCur && est > act;
     ch.style.setProperty('--tgc', col);
-    ch.setAttribute('aria-label', !(act > 0) ? '' : `${isCur ? `누적 ${fq(act)}t · 연말 예측 ${fq(est)}t` : `${yS} 실적 ${fq(act)}t`} · ` +
-      ticks.map(([, x, n]) => `${n} ${fq(x)}t`).join(' · '));
+    ch.setAttribute('aria-label', !(act > 0) ? '' : `${isCur ? `누적 ${fg(act)}t · 연말 예측 ${fg(est)}t` : `${yS} 실적 ${fg(act)}t`} · ` +
+      ticks.map(([, x, n]) => `${n} ${fg(x)}t`).join(' · '));
     ch.innerHTML = !(act > 0) ? '' : '<div class="tg-track"></div>' +
       `<div class="tg-fill a${pe ? '' : ' solo'}" style="width:${pct(act)}%"></div>` +
       (pe ? `<div class="tg-fill p" style="left:${pct(act)}%;width:${(pct(est) - pct(act)).toFixed(2)}%"></div>` : '') +
@@ -478,8 +482,8 @@
     const NM = { own: '자체 목표', law: '법적 목표', base: '기준배출량' };
     $$('tg-keys').innerHTML = ticks.map(([k, x]) => { const cut = k !== 'base' && base > 0 ? fmt((base - x) / base * 100, 1) : null;
       return `<button type="button" class="tg-key" data-calc="k-tgt-${k}" title="${cut ? `기준배출량 대비 ${cut}% 감축 · ` : ''}누르면 ${NM[k]} 계산 근거">` +
-        `<i class="${k}"></i>${NM[k]} <b>${fq(x)}t</b>${cut ? `<small>▼${cut}%</small>` : ''}</button>`; }).join('');
-    return st === 'na' ? null : st === 'ok' ? { st: 'ok', txt: `✓ 여유 ${fq(gap)}t` } : { st: 'no', txt: `✗ ${tgN === '자체 목표' ? '자체 ' : ''}${fq(gap)}t 초과` };
+        `<i class="${k}"></i>${NM[k]} <b>${fg(x)}t</b>${cut ? `<small>▼${cut}%</small>` : ''}</button>`; }).join('');
+    return st === 'na' ? null : st === 'ok' ? { st: 'ok', txt: `✓ 여유 ${fg(gap)}t` } : { st: 'no', txt: `✗ ${tgN === '자체 목표' ? '자체 ' : ''}${fg(gap)}t 초과` };
   }
 
   // 거점 설명의 '적용 목표' 칩 → 판정 칩 (예: 온실가스 감축 ✓ 여유 97t) · 누르면 그 목표 카드로
@@ -541,7 +545,7 @@
     const tot = sumBy(parts, x => x.g), pc = x => fmt(x.g / tot * 100, 0);
     $$('use-peek').innerHTML = !(tot > 0) ? '' :
       `<span class="pk-bar" role="img" aria-label="${esc(`온실가스 배출 구성: ${parts.map(x => `${x.t} ${pc(x)}%`).join(', ')}`)}">` +
-      parts.map(x => `<i style="flex:${x.g} 0 0;background:${typeCol(x.t)}" title="${esc(`${x.t} ${fq(x.g)} tCO₂eq (${fmt(x.g / tot * 100, 1)}%)`)}"></i>`).join('') + '</span>' +
+      parts.map(x => `<i style="flex:${x.g} 0 0;background:${typeCol(x.t)}" title="${esc(`${x.t} ${fg(x.g)} tCO₂eq (${fmt(x.g / tot * 100, 1)}%)`)}"></i>`).join('') + '</span>' +
       `<span class="pk-t">${parts.slice(0, 3).map(x => `${x.t} ${pc(x)}%`).join(' · ')}</span>`;
   }
   const yearSpan = o => { const k = Object.keys(o); return `${k[0].slice(2)}~${k[k.length - 1].slice(2)}년`; };

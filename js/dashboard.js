@@ -69,23 +69,23 @@
       $$(`k-tgt-${key}`).textContent = '—'; $$(`k-tgt-${key}-rate`).textContent = '';
       setBar(P, `${key}-act`, 0, '—'); setBar(P, `${key}-pred`, 0, '—'); sub.textContent = emptyMsg; return null;
     }
-    $$(`k-tgt-${key}`).textContent = fq(tgt.target);
+    $$(`k-tgt-${key}`).textContent = fg(tgt.target);
     $$(`k-tgt-${key}-rate`).textContent = `(${fmt(tgt.rate, 1)}% 감축)`;
     if (!(act > 0)) {
       setBar(P, `${key}-act`, 0, '—'); setBar(P, `${key}-pred`, 0, '—'); sub.textContent = `${HEAD_SITE} 데이터 없음`; return null;
     }
     const a = act / tgt.target * 100;
-    setBar(P, `${key}-act`, a, `${fmt(a, 1)}%(${fq(act)}t)`, a > 100 ? 'var(--red)' : 'var(--green)');
+    setBar(P, `${key}-act`, a, `${fmt(a, 1)}%(${fg(act)}t)`, a > 100 ? 'var(--red)' : 'var(--green)');
     if (!isCur) {
       sub.className = 'kpi-sub kpi-yoy ' + (a > 100 ? 'bad' : 'good');
-      sub.textContent = a > 100 ? `✗ 목표보다 ${fq(act - tgt.target)}t 초과` : `✓ 달성 · 목표보다 ${fq(tgt.target - act)}t 적게 배출`;
-      return a > 100 ? { over: true, msg: `목표를 ${fq(act - tgt.target)} tCO₂eq 넘었어요 (목표 ${fq(tgt.target)} · 실적 ${fq(act)})` } : { over: false };
+      sub.textContent = a > 100 ? `✗ 목표보다 ${fg(act - tgt.target)}t 초과` : `✓ 달성 · 목표보다 ${fg(tgt.target - act)}t 적게 배출`;
+      return a > 100 ? { over: true, msg: `목표를 ${fg(act - tgt.target)} tCO₂eq 넘었어요 (목표 ${fg(tgt.target)} · 실적 ${fg(act)})` } : { over: false };
     }
     sub.textContent = '';
     const p = est / tgt.target * 100;
-    setBar(P, `${key}-pred`, p, `${fmt(p, 1)}%(${fq(est)}t)`, p > 100 ? 'var(--red)' : PRED_COLOR);
+    setBar(P, `${key}-pred`, p, `${fmt(p, 1)}%(${fg(est)}t)`, p > 100 ? 'var(--red)' : PRED_COLOR);
     $$(`pct-${key}-pred`).style.color = p > 100 ? 'var(--red)' : PRED_COLOR;
-    return p > 100 ? { over: true, msg: `이대로면 목표를 ${fq(est - tgt.target)} tCO₂eq 넘을 전망이에요 (목표 ${fq(tgt.target)} · 연말 예측 ${fq(est)})` } : { over: false };
+    return p > 100 ? { over: true, msg: `이대로면 목표를 ${fg(est - tgt.target)} tCO₂eq 넘을 전망이에요 (목표 ${fg(tgt.target)} · 연말 예측 ${fg(est)})` } : { over: false };
   }
 
   /* ── 올해 현황 ───────────────────────────────────────── */
@@ -142,8 +142,8 @@
       if (kind === 'chk') el.dataset.need = 'edit';
       const mb = card.querySelector('.kpi-mb'); mb ? card.insertBefore(el, mb) : card.append(el);
     }
-    const m = /^(\S+)\s+([\s\S]*)$/u.exec(text);
-    if (m) { const ic = document.createElement('span'); ic.className = 'wi'; ic.textContent = m[1]; el.replaceChildren(ic, ` ${m[2]}`); }
+    const m = /^(<svg\b[^>]*>[\s\S]*?<\/svg>|\S+)\s+([\s\S]*)$/u.exec(text);   // 앞의 아이콘(icn 의 svg 또는 글자 하나) | 이유
+    if (m) { const ic = document.createElement('span'); ic.className = 'wi'; if (m[1].startsWith('<svg')) ic.innerHTML = m[1]; else ic.textContent = m[1]; el.replaceChildren(ic, ` ${m[2]}`); }
     else el.textContent = text;
     el.title = text;
     card.classList.add('has-why');
@@ -192,7 +192,7 @@
       const el = $$(id);
       el.className = 'kpi-sub kpi-yoy' + (o == null ? '' : o.v > 0.05 ? ' bad' : o.v < -0.05 ? ' good' : '');
       el.textContent = o == null ? (isCur ? '전년 동기 자료 없음' : '비교할 전년 자료 없음')
-        : `${isCur ? '전년 동기 대비' : '전년 대비'} ${arrow(o.v)}${fmt(Math.abs(o.v), 1)}%` + (o.p != null ? ` · ${pS} ${fq(o.p)}` : '');
+        : `${isCur ? '전년 동기 대비' : '전년 대비'} ${arrow(o.v)}${fmt(Math.abs(o.v), 1)}%` + (o.p != null ? ` · ${pS} ${fg(o.p)}` : '');
     };
 
     /* ── 카드 표시 ─────────────────────────────────────────────
@@ -244,7 +244,7 @@
       const yo = o.yoy !== undefined ? o.yoy : yoy(test, f);
       if (yo && yo.v >= AL.yoy) tags.push({ txt: `${isCur ? '전년 동기' : '전년'} 대비 ${fmt(yo.v, 1)}% 늘었어요`, why: `${isCur ? '올해 입력된 같은 칸(거점·항목·월)끼리' : '연간 합계끼리'} 견줬어요 · 기준 +${AL.yoy}%` });
       const nm = o.skipNorm ? null : normOf(test, f);
-      if (nm && nm.v >= AL.norm) tags.push({ txt: `평년 대비 ${fmt(nm.v, 1)}% 높아요`, why: `${nm.yrs.map(yrShort).join('·')}년 같은 ${nm.ms}개월 평균 ${fq(nm.norm)} → 올해 ${fq(nm.cur)} · 기준 +${AL.norm}%` });
+      if (nm && nm.v >= AL.norm) tags.push({ txt: `평년 대비 ${fmt(nm.v, 1)}% 높아요`, why: `${nm.yrs.map(yrShort).join('·')}년 같은 ${nm.ms}개월 평균 ${fg(nm.norm)} → 올해 ${fg(nm.cur)} · 기준 +${AL.norm}%` });
       const sp = o.skipSpike ? [] : spikeOf(test);
       if (sp.length) {
         const a = sp[0];
@@ -262,7 +262,7 @@
         if (cls === 'kpi-check') b.dataset.need = 'edit';   // 고칠 수 있는 사람에게만
         lb.append(b);
       }
-      b.textContent = txt;
+      if (txt.startsWith('<svg')) b.innerHTML = txt; else b.textContent = txt;   // icn() 이 만든 아이콘은 그림으로
       b.title = tags.map(t => t.txt).join('\n');
     };
     const setAlert = (id, al) => {
@@ -297,7 +297,7 @@
           wGhgNA = wy.length > 0 && !wy.some(r => r.ghg != null),   // 이 거점은 폐기물 계수 미산정(서울 등) — 0이 아니라 '미산정'
           hasE = ey.some(r => isEmit(r.type));   // 에너지 입력이 없으면 0 대신 '—'
     // 정수 부분은 크게, 소수 부분은 작게 (값은 그대로)
-    const bigNum = v => { const [i, d] = fq(v).split('.'); return d ? `${i}<small class="dec">.${d}</small>` : i; };
+    const bigNum = v => { const [i, d] = fg(v).split('.'); return d ? `${i}<small class="dec">.${d}</small>` : i; };
     $$('k-total').innerHTML = hasE ? bigNum(s1 + s2) : '—';
     $$('k-s1').innerHTML    = hasE ? bigNum(s1) : '—';
     $$('k-s2').innerHTML    = hasE ? bigNum(s2) : '—';
@@ -305,7 +305,7 @@
     $$('k-waste-sub').textContent = wy.length ? `폐기물 ${fq(wTon)} ton · 소각 기준` : '-';
     // 출장(철도)은 거점 구분 없이 전사 기준 — 카드 숫자(폐기물)에 더하지 않고 따로 보여 줌
     const tripEl = $$('k-trip-sub'), tb = tripBatches.find(b => String(b.year) === String(year) && b.mode === 'rail' && b.summary);
-    if (tripEl) { tripEl.hidden = !tb; tripEl.textContent = tb ? `출장(철도) ${fq(tb.summary.kg / 1000)} tCO₂eq · 전사 · 추정 ${tb.summary.n ? Math.round((tb.summary.B + tb.summary.C + tb.summary.D) / tb.summary.n * 100) : 0}%` : ''; }
+    if (tripEl) { tripEl.hidden = !tb; tripEl.textContent = tb ? `출장(철도) ${fg(tb.summary.kg / 1000)} tCO₂eq · 전사 · 추정 ${tb.summary.n ? Math.round((tb.summary.B + tb.summary.C + tb.summary.D) / tb.summary.n * 100) : 0}%` : ''; }
     if (hasE) {
       setYoy('k-total-yoy', yoy(r => isEmit(r.type)));
       setYoy('k-s1-yoy', yoy(isScope('Scope 1')));
@@ -314,8 +314,8 @@
     // 총 온실가스 연말 예측 (= 입력된 실적 + 아직 입력 안 된 거점·달의 기상연동 예측) · 전년 연간과 견줌 — 보고서에 쓸 숫자를 카드에서 바로
     const estTot = isCur && hasE && fc ? s1 + s2 + sumArr(fc.predGhgS1) + sumArr(fc.predGhgS2) : null;
     const prevTot = sumBy(prevRecs.filter(r => isEmit(r.type)), r => r.ghg);
-    $$('k-total-est').innerHTML = estTot == null ? '' : `연말 예측 <b>${fq(estTot)}</b>t` +
-      (prevTot > 0 ? ` · ${pS} ${fq(prevTot)}t <span class="${estTot <= prevTot ? 'good' : 'bad'}">${arrow(estTot - prevTot)}${fmt(Math.abs(estTot - prevTot) / prevTot * 100, 1)}%</span>` : '');
+    $$('k-total-est').innerHTML = estTot == null ? '' : `연말 예측 <b>${fg(estTot)}</b>t` +
+      (prevTot > 0 ? ` · ${pS} ${fg(prevTot)}t <span class="${estTot <= prevTot ? 'good' : 'bad'}">${arrow(estTot - prevTot)}${fmt(Math.abs(estTot - prevTot) / prevTot * 100, 1)}%</span>` : '');
     $$('k-total-est').title = estTot == null ? '' : '연말 예측 = 입력된 실적 + 아직 입력 안 된 거점·달의 기상연동 예측 · 전년은 연간 실적';
     // Scope 3(폐기물)은 지난 연도만 전년 대비 — 봉투는 매달 사지 않아 올해 누적끼리 비교하면 들쭉날쭉
     const wPrev = wasteRecs.filter(r => r.date?.startsWith(prevYr) && inView(r)), wPrevGhg = sumBy(wPrev, r => r.ghg || 0);
@@ -384,11 +384,11 @@
     const wVol = sumBy(wy, r => (+r.bagSize || 0) * (+r.qty || 0));
     $$('k-waste-vol').textContent = wVol > 0 ? fq(wVol) : '—';
     // 폐기물 카드: 큰 숫자 = tCO₂eq · 아래 = 용량(L)과 무게(= 용량 L × 0.174 kg/L · 입력표와 같은 환산)
-    $$('k-waste-vol-co2').textContent = !wy.length ? '—' : wGhgNA ? '미산정' : fq(wGhg);
+    $$('k-waste-vol-co2').textContent = !wy.length ? '—' : wGhgNA ? '미산정' : fg(wGhg);
     $$('k-waste-vol-amt').hidden = !wy.length;
     $$('k-waste-kg').textContent = wy.length ? `${fq(sumBy(wy, wKg))}\u00A0kg\u00A0(${fq(wTon)}\u00A0ton)` : '';
     // 사용량 카드: 큰 숫자 = 온실가스 환산값(tCO₂eq) · 아래 작은 줄 = 원래 단위의 사용량
-    const co2Rs = rs => rs.length ? fq(sumBy(rs, r => r.ghg)) : '—';
+    const co2Rs = rs => rs.length ? fg(sumBy(rs, r => r.ghg)) : '—';
     [['k-gas', '도시가스'], ['k-gasoline', '휘발유'], ['k-diesel', '경유'], ['k-elec', '전력'], ['k-heat', '지역난방']]
       .forEach(([id, t]) => {
         const na = itemNA(si, t), rs = ey.filter(r => r.type === t);
@@ -412,7 +412,7 @@
     // 재생에너지는 늘어나는 게 좋아 경고 대상이 아님 — 계산 근거만
     calc('k-re-kwh', { title: '재생에너지 자가발전', sub: '태양광 등 · RE100 이행률에 반영', value: reSelf > 0 ? reSelf : null, unit: 'kWh',
       rows: [], sites: siteRows(r => r.type === RE_SELF, r => r.amount), months: monthRows(r => r.type === RE_SELF, r => r.amount),
-      alert: null, note: `발전한 만큼 한전 전기를 덜 사 회피 배출량 ${fq(co2Of(RE_SELF, reSelf) || 0)} tCO₂eq (참고값 · 배출량에서 빼지는 않아요)` });
+      alert: null, note: `발전한 만큼 한전 전기를 덜 사 회피 배출량 ${fg(co2Of(RE_SELF, reSelf) || 0)} tCO₂eq (참고값 · 배출량에서 빼지는 않아요)` });
     calc('k-re-buy', { title: '재생에너지 구매', sub: '녹색프리미엄·REC·PPA', value: reBuy > 0 ? reBuy : null, unit: 'kWh',
       rows: [], sites: siteRows(r => r.type === RE_BUY, r => r.amount), months: monthRows(r => r.type === RE_BUY, r => r.amount),
       alert: null, note: 'RE100 이행률에만 반영하고 온실가스 배출량에는 반영하지 않아요' });
@@ -520,10 +520,10 @@
       const ownT0 = rm ? rm.target : null, lawT0 = lr !== undefined && b ? b * (1 - lr / 100) : null;
       const gv = renderGhgTarget(P, { act: totalDgb, est: annualEst, own: ownT0, law: lawT0, base: b || null, isCur, yS });
       if (gv) vdict.ghg = gv;
-      $$('k-tgt-base').textContent = b ? fq(b) : '—';
+      $$('k-tgt-base').textContent = b ? fg(b) : '—';
       $$('k-tgt-base-yr').textContent = `${yS} 적용값 (해마다 조정)`;
       $$('k-tgt-base-sub').textContent = isCur || !(totalDgb > 0) || !b ? `${HEAD_SITE} 기준`
-        : `${yS} 실적 ${fq(totalDgb)}t · 기준 대비 ${totalDgb <= b ? '▼' : '▲'}${fmt(Math.abs(b - totalDgb) / b * 100, 1)}%`;
+        : `${yS} 실적 ${fg(totalDgb)}t · 기준 대비 ${totalDgb <= b ? '▼' : '▲'}${fmt(Math.abs(b - totalDgb) / b * 100, 1)}%`;
       // 목표를 넘었으면 빨강 — 목표 카드에 · 거점이 대구본원(목표 적용 거점)이면 총 온실가스 카드에도
       setOver('k-tgt-own', vOwn?.over, `자체 배출목표 초과 · ${vOwn?.msg || ''}`);
       setOver('tg-verdict', gv?.st === 'no', `온실가스 배출목표 ${isCur ? '초과 전망' : '초과'}`, { noBadge: true });
@@ -580,10 +580,10 @@
       const months = new Set(regenRecs.map(r => r.date.slice(5, 7))).size, ry = yoy(r => r.type === SAVE_REGEN, r => r.amount);
       calc('k-regen', { title: '승강기 회생제동 발전량', sub: `${si ? '' : ORG_SITE + ' · '}내려가는 승강기가 만든 전기`, value: regen, unit: 'kWh',
         rows: [], sites: siteRows(r => r.type === SAVE_REGEN, r => r.amount), months: monthRows(r => r.type === SAVE_REGEN, r => r.amount),
-        alert: null, note: `그만큼 한전 전기를 덜 써서 회피 배출량 ${fq(calcGHG('전력', regen))} tCO₂eq (참고값 · 배출량에서 빼지는 않아요)` });
+        alert: null, note: `그만큼 한전 전기를 덜 써서 회피 배출량 ${fg(calcGHG('전력', regen))} tCO₂eq (참고값 · 배출량에서 빼지는 않아요)` });
       $$('k-regen').textContent = fq(regen);
       $$('k-regen-sub').textContent = `${si ? '' : HEAD_SITE + ' · '}${months}개월 ${isCur ? '누적' : '합계'}` + (ry == null ? '' : ` · ${isCur ? '전년 동기' : '전년'} 대비 ${arrow(ry.v)}${fmt(Math.abs(ry.v), 1)}%`) +
-        ` · 회피 ${fq(calcGHG('전력', regen))} tCO₂eq` + (elecKwh > 0 ? ` · 전력의 ${fmt(regen / elecKwh * 100, 2)}%` : '');
+        ` · 회피 ${fg(calcGHG('전력', regen))} tCO₂eq` + (elecKwh > 0 ? ` · 전력의 ${fmt(regen / elecKwh * 100, 2)}%` : '');
     } else {
       calc('k-regen', { title: '승강기 회생제동 발전량', sub: '내려가는 승강기가 만든 전기', value: null, unit: 'kWh', rows: [], sites: [], months: [], alert: null, note: '' });
       $$('k-regen').textContent = '-';
@@ -624,9 +624,9 @@
     const pct = s => tot > 0 && g[s] != null ? g[s] / tot * 100 : null;
     // ① 온실가스 비중 막대 (거점 색 · 칸 사이 2px)
     $(P + 'sb-share').innerHTML = !(tot > 0) ? '' :
-      `<div class="sb-share-hd"><span>온실가스 (Scope 1+2) 거점별 비중</span><span class="sb-tot">${SITES.length}개 거점 합계 <b>${fq(tot)}</b> tCO₂eq</span></div>` +
+      `<div class="sb-share-hd"><span>온실가스 (Scope 1+2) 거점별 비중</span><span class="sb-tot">${SITES.length}개 거점 합계 <b>${fg(tot)}</b> tCO₂eq</span></div>` +
       `<div class="sb-bar" role="img" aria-label="${esc(SITES.map(s => `${s} ${pct(s) == null ? '자료 없음' : `${fmt(pct(s), 1)}%`}`).join(', '))}">` +
-      SITES.filter(s => g[s] > 0).map(s => `<i style="flex:${g[s]} 0 0;background:${SITE_COL[s]}" title="${esc(`${s} ${fq(g[s])} tCO₂eq (${fmt(pct(s), 1)}%)`)}"></i>`).join('') + '</div>' +
+      SITES.filter(s => g[s] > 0).map(s => `<i style="flex:${g[s]} 0 0;background:${SITE_COL[s]}" title="${esc(`${s} ${fg(g[s])} tCO₂eq (${fmt(pct(s), 1)}%)`)}"></i>`).join('') + '</div>' +
       `<div class="sb-leg">${SITES.map(s => `<span><i class="sb-dot" style="background:${SITE_COL[s]}"></i>${s} <b>${pct(s) == null ? '—' : `${fmt(pct(s), 1)}%`}</b></span>`).join('')}</div>`;
     // ② 거점 × 에너지원 표
     const btn = (s, ts, main, sub, title) => `<button type="button" class="sb-btn" data-site="${esc(s)}"${ts ? ` data-ts="${esc(ts.join(','))}"` : ''} title="${esc(title)}">` +
@@ -639,9 +639,9 @@
         `<span class="nm-l">${s}</span><span class="nm-s">${SITE_SHORT[s]}</span></span>${sub ? `<small>${sub}</small>` : ''}</button></th>`;
     }).join('') + `<th class="sb-sumh"><span class="nm-l">${SITES.length}개 거점 합계</span><span class="nm-s">합계</span></th></tr></thead>`;
     const ghgRow = '<tr class="sb-ghg"><td class="sb-nm">온실가스<small>Scope 1+2 · tCO₂eq</small></td>' +
-      SITES.map(s => `<td>${btn(s, null, g[s] == null ? '—' : fq(g[s]), yoyPill(g[s] == null ? null : yoy(r => r.site === s && isEmit(r.type))),
-        `${s} ${yS} 온실가스 ${g[s] == null ? '자료 없음' : `${fq(g[s])} tCO₂eq`} · 누르면 월별 자료`)}</td>`).join('') +
-      sumc(tot == null ? '—' : fq(tot), yoyPill(tot == null ? null : yoy(r => isEmit(r.type)))) + '</tr>';
+      SITES.map(s => `<td>${btn(s, null, g[s] == null ? '—' : fg(g[s]), yoyPill(g[s] == null ? null : yoy(r => r.site === s && isEmit(r.type))),
+        `${s} ${yS} 온실가스 ${g[s] == null ? '자료 없음' : `${fg(g[s])} tCO₂eq`} · 누르면 월별 자료`)}</td>`).join('') +
+      sumc(tot == null ? '—' : fg(tot), yoyPill(tot == null ? null : yoy(r => isEmit(r.type)))) + '</tr>';
     const rows = SB_ROWS.filter(r => SITES.some(s => !r.ts.every(t => itemNA(s, t)))).map(r => {
       const name = r.label, unit = r.unit.split(' ·')[0];
       const cells = SITES.map(s => {
@@ -649,11 +649,11 @@
         const rs = pick(s, x => r.ts.includes(x.type));
         if (!rs.length) return `<td>${btn(s, r.ts, '—', '', `${s} ${name} 자료 없음 · 누르면 월별 자료`)}</td>`;
         const a = sumBy(rs, x => x.amount) / r.div, gg = sumBy(rs, x => x.ghg);
-        return `<td>${btn(s, r.ts, fq(a), fq(gg), `${s} ${name} ${fq(a)} ${unit} · ${fq(gg)} tCO₂eq · 누르면 월별 자료`)}</td>`;
+        return `<td>${btn(s, r.ts, fq(a), fg(gg), `${s} ${name} ${fq(a)} ${unit} · ${fg(gg)} tCO₂eq · 누르면 월별 자료`)}</td>`;
       }).join('');
       const all = pick(null, x => r.ts.includes(x.type));
       return `<tr><td class="sb-nm"><span class="sb-ic" aria-hidden="true">${icn(r.ic)} </span>${name}<small>${r.unit}</small></td>${cells}` +
-        (all.length ? sumc(fq(sumBy(all, x => x.amount) / r.div), fq(sumBy(all, x => x.ghg))) : sumc('—', '')) + '</tr>';
+        (all.length ? sumc(fq(sumBy(all, x => x.amount) / r.div), fg(sumBy(all, x => x.ghg))) : sumc('—', '')) + '</tr>';
     }).join('');
     $(P + 'sb-tbl').innerHTML = `${head}<tbody>${ghgRow}${rows}</tbody>`;
     $(P + 'sb-note').textContent = `${isCur ? '올해 누적' : `${yS} 연간`} · 칸을 누르면 그 거점의 월별 자료`;
@@ -1161,7 +1161,7 @@
       .map(t => ({ t, cells: m12(i => cellOf(t, i)) })).filter(r => r.cells.some(c => c.a != null || c.p != null));
     const tbl = $(P + 'ce-tbl');
     if (!rows.length) { tbl.innerHTML = '<tbody><tr><td class="table-empty">데이터가 없습니다</td></tr></tbody>'; $(P + 'ce-legend').hidden = true; return; }
-    const g3 = v => fq(v);
+    const g3 = v => fg(v);
     const btn = (m, t, cls, main, sub, extra = '', title = '') =>
       `<button type="button" class="mt-btn${cls}" data-m="${m}"${t ? ` data-t="${esc(t)}"` : ''}${title ? ` title="${esc(title)}"` : ''}>` +
       `<span class="mt-a">${main}</span>${sub ? `<span class="mt-g">${sub}</span>` : ''}${extra}</button>`;

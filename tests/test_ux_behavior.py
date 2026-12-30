@@ -108,6 +108,15 @@ def run():
         after_online = p.eval_on_selector("#net-banner", "b=>b.hidden")
         ok(after_online is True, "온라인 복귀 후 배너 숨김")
 
+        # ── 온실가스 자릿수 (docs/decisions/154) ──
+        test_name("온실가스 셋째 자리")
+        d = p.evaluate("""()=>({fg:[fg(1012.1), fg(0), fg(null)], kwh:fu(1234567.891,'kWh'), ton:fu(3.5,'ton'), co2:fu(824.94,'tCO₂eq'),
+            txt:co2Txt('전력', 1000000), card:document.getElementById('k-total').textContent})""")
+        ok(d["fg"] == ["1,012.100", "0.000", "—"], f"크기와 상관없이 3자리 — got {d['fg']}")
+        ok(d["co2"] == "824.940" and re.search(r"\.\d{3} tCO₂eq$", d["txt"]), f"tCO₂eq 는 3자리 — got {d['co2']} · {d['txt']}")
+        ok(d["kwh"] == "1,234,568" and d["ton"] == "3.5", f"사용량·폐기물 ton 은 그대로 — got {d['kwh']} · {d['ton']}")
+        ok(re.fullmatch(r"[\d,]+\.\d{3}", d["card"]), f"총 온실가스 카드 — got {d['card']}")
+
         test_name("JS 에러")
         ok(len(errs) == 0, f"JS 에러 없음 — errors: {errs[:3]}")
 

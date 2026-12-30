@@ -115,7 +115,7 @@
   // 목표가 있는 지표 한 줄 — goalSet의 판정 결과(i)를 그대로 씀
   const qFromGoal = (i, num, area, name) => ({
     area, n: name || i.g.k, st: i.st,
-    v: i.j.v != null ? num(i.j.v, i.g.unit) : null, t: i.j.t != null ? num(i.j.t, i.g.unit) : null,
+    v: i.j.v != null ? num(i.j.v, i.g.unit, i.g.cu) : null, t: i.j.t != null ? num(i.j.t, i.g.unit, i.g.cu) : null,
     nv: i.j.v, nt: i.j.t, up: !i.g.lower,   // 목표 대비 막대용 숫자 (lower = 적을수록 좋음)
     say: i.st === 'na' ? i.why : `${EV_WORD[i.st]}${i.gapTxt ? ` · ${i.gapTxt}` : ''}`, tab: 'roadmap',
   });
@@ -193,7 +193,7 @@
       const i = OL.ys.indexOf(yE), own = ROADMAP[yE]?.target ?? null;
       if (i >= 0 && own != null) {
         const v = OL.v[i], ok = v <= own;
-        bits.push(`온실가스 자체 목표 <b class="${ok ? 'good' : 'bad'}">${ok ? `✓ 달성 전망 · 여유 ${fmt(own - v, 0)}t` : `✗ ${fmt(v - own, 0)}t 초과 전망`}</b>`);
+        bits.push(`온실가스 자체 목표 <b class="${ok ? 'good' : 'bad'}">${ok ? `✓ 달성 전망 · 여유 ${fg(own - v)}t` : `✗ ${fg(v - own)}t 초과 전망`}</b>`);
       }
     }
     if (ROL) {
@@ -275,7 +275,7 @@
       period: `${yS} ${g.est ? '연말 예측' : '실적'}`, unit: '점', value: g.pt,
       score: { got: g.pt, full: EVAL.ghgPt, tone: g.pt >= EVAL.ghgPt ? 'ok' : 'no',
                say: g.pt >= EVAL.ghgPt ? '권장감축률을 넘겨 만점' : `권장감축률까지 ${fmt(g.rate - g.cut, 1)}%p 더 줄여야`,
-               sub: `기준배출량 <b>${fq(g.base)}t</b> 대비 ${yS} 배출량 <b>${fq(g.v)}t</b> — ` +
+               sub: `기준배출량 <b>${fg(g.base)}t</b> 대비 ${yS} 배출량 <b>${fg(g.v)}t</b> — ` +
                     `<b>${fmt(g.cut, 1)}%</b> 줄여 ${yS} 권장감축률 <b>${fmt(g.rate, 1)}%</b>의 <b>${fmt(g.cut / g.rate * 100, 0)}%</b> 수준이에요` },
       formula: { parts: [{ k: `${yS} 감축률`, v: `${fmt(g.cut, 1)}%` }, { k: '권장감축률', v: `${fmt(g.rate, 1)}%`, op: '÷' },
                          { k: '배점', v: EVAL.ghgPt, u: '점', op: '×' }],
@@ -360,7 +360,7 @@
       const j = judge(g, curYr), gap = j.v != null && j.t != null ? Math.abs(j.v - j.t) : null;
       const st = j.st === 'ok' || j.st === 'no' ? j.st : 'na';
       const need = g.need && st === 'no' ? g.need(String(curYr)) : 0;   // RE100: 몇 kWh 더 필요한지
-      const gapTxt = gap == null ? '' : `${num(gap, g.unit).replace('%', '%p')} ${g.lower ? (st === 'ok' ? '여유' : '더 줄여야') : (st === 'ok' ? '여유' : '더 올려야')}` +
+      const gapTxt = gap == null ? '' : `${num(gap, g.unit, g.cu).replace('%', '%p')} ${g.lower ? (st === 'ok' ? '여유' : '더 줄여야') : (st === 'ok' ? '여유' : '더 올려야')}` +
         (need > 0 ? ` (${needTxt(need)})` : '');
       return { g, j, st, gap, gapTxt,
         why: j.st === 'none' ? noneMsg(g, curYr, curYr) : j.st === 'nodata' || j.st === 'fut' ? '예측할 자료가 아직 없어요' : gapTxt };
