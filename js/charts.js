@@ -276,6 +276,7 @@
         return `${c.dataset.label}: ${fg(c.raw)} tCO₂eq` + (a != null ? ` (${amtTxt(c.dataset.$type, a)})` : '');
       }, footer: items => { const xs = items.filter(i => i.raw != null); return xs.length > 1 ? `합계 ${fg(sumBy(xs, i => i.raw))} tCO₂eq` : ''; } } } }),
       wrm:   bar('h-chart-wrm', [], { unit: 'ton' }),
+      wrm50: bar('h-chart-wrm50', [], { unit: 'ton', stacked: true }),
     };
   }
 
@@ -335,7 +336,7 @@
     return rs.length ? sumBy(rs, f) : null;
   });
   // 전망·로드맵에서만: 확정 목표와 예측의 차이를 표시. 기존 데이터/클릭 동작은 그대로.
-  const readChartIds = new Set(['o-chart-ghg','o-chart-re','h-chart-path','h-chart-path50','h-chart-re-path','h-chart-re-path50','h-chart-wrm']);
+  const readChartIds = new Set(['o-chart-ghg','o-chart-re','h-chart-path','h-chart-path50','h-chart-re-path','h-chart-re-path50']);
   const readGoalGapPlugin = {
     id: 'readGoalGap',
     beforeDatasetsDraw(chart) {

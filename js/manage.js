@@ -347,7 +347,7 @@
     ys.forEach(y => { const m = gbM[y];
       if (m.b != null && !(m.b > 0 && m.b < 1e7)) bad.push(`${y}년 기준배출량`);
       if (m.rate != null && !(m.rate >= 0 && m.rate <= 100)) bad.push(`${y}년 법적 목표`);
-      if (m.own != null && !(m.own > 0 && m.own < 1e7)) bad.push(`${y}년 자체 목표`); });
+      if (m.own != null && !(m.own >= 0 && m.own < 1e7)) bad.push(`${y}년 자체 목표`); });
     const bu = [...new Set(bad)];
     if (bu.length) { showToast(`${bu.slice(0, 3).join(', ')}${bu.length > 3 ? ` 외 ${bu.length - 3}칸` : ''}: 배출량은 0보다 큰 숫자, 감축률은 0~100(%) 사이로 입력하세요 (감축목표량은 기준배출량 이하)`, 'err'); return; }
     const nextB = Object.fromEntries(ys.filter(y => gbM[y].b > 0).map(y => [y, gbM[y].b]));
@@ -776,7 +776,7 @@
         return baseChanges(a, b).filter(c => c.a != null && c.b != null).map(c => `${c.y}년 ${p(c.a)} → ${p(c.b)}`).join(' · ') || '미확정 값 변경 없음';
       }
       if (key === 'ghg_own') {   // 연도별 자체 목표배출량 (없는 해 = 기본 로드맵 값) — 기본값과 합친 값끼리 비교
-        const def = Object.fromEntries(Object.entries(ROADMAP_DEFAULT).map(([y, x]) => [y, x.target])), eff = v => ({ ...def, ...(cleanBase(v) || {}) });
+        const def = Object.fromEntries(Object.entries(ROADMAP_DEFAULT).map(([y, x]) => [y, x.target])), eff = v => ({ ...def, ...(cleanBase(v, true) || {}) });
         const ch = baseChanges(r.action === 'INSERT' ? def : eff(o.value), r.action === 'DELETE' ? def : eff(n.value));
         return ch.map(c => `${c.y}년 ${c.a == null ? '없음' : fg(c.a)} → ${c.b == null ? '없음' : fg(c.b)}`).join(' · ') || '변경 없음';
       }

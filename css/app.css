@@ -739,6 +739,8 @@ button.st:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .rmap-scope em{font-style:normal;color:var(--muted)}
 .rmap-scope small{color:var(--muted);font-size:11px;margin-left:4px}
 .rmap-scope .rsc-item+.rsc-item{padding-left:14px;border-left:1px solid var(--border)}
+#h-wrm-foot{display:block;margin:10px 0 0;font-size:12px;color:var(--text2)}
+#h-wrm50-tbl :is(th,td){white-space:nowrap}
 #h-rm-tbl tr.wrm-sub td{font-size:11px;color:var(--text2)}
 #h-rm-tbl tr.wrm-sub td:first-child{padding-left:18px}
 .gs-card .gs-v{font-family:var(--fdata);font-size:20px;font-weight:600;color:var(--text);margin:4px 0 2px}
