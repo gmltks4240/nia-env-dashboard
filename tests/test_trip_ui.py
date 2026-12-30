@@ -35,7 +35,7 @@ SHEET_2025 = HEAD + [
     #   부역+할인 후보가 끊기며 D 가 됐다. 표본은 그대로 두고 **기대값을 50% → 25% 로** 내렸다.
     #   43,300(동대구 설명)으로 바꿔 50% 를 지키는 쪽도 해 봤는데, 그러면 '세종' 이 확인 필요 목록에
     #   올라와 다른 검사 여섯 개가 깨진다 — 표본을 바꾸는 쪽이 더 많이 건드린다
-    trip(2, 45659, "대구", "세종", "철도운임", 41700),          # 085 로 D 인 금액. 2026-12-29: 40,000 이 L98 로 확정돼 같은 모양의 41,700 으로 바꿨다
+    trip(2, 45659, "대구", "세종", "철도운임", 41700),          # 2026-12-30: 승차권 경로 이력(099)으로 B. 2026-12-29: 40,000 이 L98 로 확정돼 같은 모양의 41,700 으로 바꿨다
     trip(3, 45660, "대구", "서울", "철도운임", 0),              # 제외
     trip(4, 45660, "비상임감사집무실", "서울", "철도운임", 43100),   # 장소 미분류 → C
     trip(5, 45690, "대구", "서울", "철도운임", 70010),          # D
@@ -159,7 +159,7 @@ def run():
         ok(s.get("n") == 4 and s.get("excluded") == 1 and "2025-01" in s.get("months", {}) and "2025-02" in s.get("months", {}), f"묶음 요약에 월별 합계 — {list(s.get('months', {}))}")
         rows = r[0][2] if r else []
         ok(len(rows) == 5 and all(x["batch_id"] == b[0][2][0]["id"] for x in rows), f"철도 행 5건(제외 포함) — {len(rows)}")
-        ok({x["grade"] for x in rows} == {"A", "D", "제외"}, f"행마다 판정 등급 — {sorted({x['grade'] for x in rows})}")
+        ok({x["grade"] for x in rows} == {"A", "B", "D", "제외"}, f"행마다 판정 등급 — {sorted({x['grade'] for x in rows})}")
         ok(not any(k in rows[0] for k in ("email", "dept")) and rows[0]["factor"] == 0.0219, "행에 계수·근거가 남음")
         pt = [x for x in mock.writes if x[0] == "PATCH" and x[1] == "trip_batches"]
         ok(len(pt) == 2 and pt[0][2] == {"status": "active"} and pt[1][2] == {"status": "replaced"}, f"새 묶음 활성 → 이전 묶음 교체 — {[x[2] for x in pt]}")

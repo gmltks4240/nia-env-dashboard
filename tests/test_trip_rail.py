@@ -62,6 +62,10 @@ def run():
         labs_off = lambda: page.evaluate("() => { window.__labsKeep = window.TRIP_LABELS; window.TRIP_LABELS = { items: [] }; }")
         labs_on = lambda: page.evaluate("() => { window.TRIP_LABELS = window.__labsKeep; }")
 
+        #  경로 이력 추정(099)을 잠시 끄고 그 앞의 규칙만 검증한다 — 반드시 paths_on 으로 되돌린다
+        paths_off = lambda: page.evaluate("() => { window.__pathsKeep = window.TRIP_PATHS; window.TRIP_PATHS = null; }")
+        paths_on = lambda: page.evaluate("() => { window.TRIP_PATHS = window.__pathsKeep; }")
+
         H.test_name("교통비 칸 읽기 · 못 읽은 것은 0원과 가른다 (095)")
         got = page.evaluate("""() => ['87,000원', '₩87,000', 87000, '', '-', '팔만원', -5000, 0].map(v => { const r = tripFareOf(v); return [r.fare, r.note]; })""")
         H.ok(got == [[87000, ""], [87000, ""], [87000, ""], [0, "빈칸"], [0, "빈칸"], [0, "못 읽음"], [-5000, "음수"], [0, ""]], f"글자 섞인 금액을 읽고 못 읽은 까닭을 남김 — {got}")
@@ -79,6 +83,19 @@ def run():
             return __sum([x(100, 2, 'A'), x(NaN, NaN, 'D'), x(50, 1, 'B'), x(10, 0.5, 'D')]).byYear['2025']; }""")
         H.ok(s["kg"] == 3.5 and s["bad"] == 1 and s["n"] == 3, f"계산 안 된 행 하나가 합계를 NaN 으로 만들지 않음 — {s}")
         H.ok(s["kgEst"] == 1.5 and s["kgD"] == 0.5, f"추정 배출량은 B·C·D 를 모두 더함 — {s['kgEst']}")
+
+        H.test_name("승차권 경로 이력으로 추정 (099)")
+        r = c("대구", "서울", 67300, date="2025-12-01")
+        H.ok(r["grade"] == "B" and r["km"] == 555.9 and "이 행의 승차권은 아님" in r["basis"], f"운임표로 안 풀리면 승차권에서 나온 경로로 B — {r['gradeLabel']} {r['km']}")
+        H.ok(r["gradeLabel"] == "B 승차권 경로 이력으로 추정", f"승차권을 본 B 와 이름이 다르다 — {r['gradeLabel']}")
+        r = c("대구", "서울", 67300, date="2026-10-05")
+        H.ok("경로 이력" not in r["gradeLabel"], f"운임 개편 뒤에는 쓰지 않는다 — {r['gradeLabel']}")
+        r = c("대구", "서울", 51900, date="2025-02-17")
+        H.ok(r["grade"] == "D", f"금액이 맞는 경로가 승차권에 없으면 D 그대로 — {r['gradeLabel']}")
+        paths_off(); r = c("대구", "서울", 67300, date="2025-12-01"); paths_on()
+        H.ok(r["grade"] == "D", f"이력이 없으면 D 자리값 — {r['gradeLabel']}")
+        got = page.evaluate("""() => TRIP_PATHS.items.filter(t => !t.legs.every(k => TRIP_PATHS.fares[k]?.length) || !(t.km > 0) || !(t.n > 0)).length""")
+        H.ok(got == 0, f"경로표의 모든 구간에 운임이 있다 — 빠진 것 {got}")
 
         H.test_name("2025년 승차권 10장 더 (099)")
         for o, d, f, dt, g, km in (("대구", "부산", 30700, "2025-03-03", "A", 261.4), ("서울", "세종", 35000, "2025-03-03", "A", 121.5),
@@ -482,7 +499,7 @@ def run():
         H.ok(r["km"] == 411.4 and "입석" not in r["basis"],
              f"61,800 = SRT 서대구↔수서 30,900 × 2 → 입석 왕복으로 설명되지 않는다 · 2026-11-20 사용자 확인: 양쪽 모두 할인 좌석인 왕복은 없다 — {r['basis']}")
         #  2026-12-29: 40,000 은 승차권으로 확정돼(L98 · 089) 같은 모양의 41,700 으로 이 규칙을 검사한다
-        r = c("대구", "세종", 41700)
+        paths_off(); r = c("대구", "세종", 41700); paths_on()
         H.ok(r["grade"] == "D" and r["km"] == 324, f"41,700 도 서대구+입석뿐이라 D · 동대구 기준 324 (085) — {r['gradeLabel']} {r['km']}")
         r = c("대구", "서울", 29200)
         H.ok(r["grade"] == "D", "입석은 그 구간 대표 운임에서만 파생 — 수원 경유 완행(34,500)의 입석 29,200 은 만들지 않음")
@@ -548,7 +565,7 @@ def run():
         H.ok(r["grade"] == "D", f"29,100 은 영등포 입석으로만 설명돼 D (086) — {r['gradeLabel']}")
         r = c("대구", "세종", 48400)
         H.ok(r["grade"] == "A" and r["gradeLabel"] == "A 업무상 확정(좌석·할인 종류)", f"대구–세종 자유석도 같은 근거로 A — 사용자 확인이 있는 구간만 열어 두지 않는다 — {r['gradeLabel']}")
-        r = c("대구", "세종", 41700)   # 2026-12-29: 40,000 은 L98 로 확정돼 바꿨다
+        paths_off(); r = c("대구", "세종", 41700); paths_on()   # 2026-12-29: 40,000 은 L98 로 확정돼 바꿨다
         #  2026-12-01: 서대구 거리가 공식이 되어(decisions/058) A 조건 ④ 를 통과한다. 058 은 여기서
         #   SRT 서대구 후보까지 걸러내 D 로 만들었으나 그 근거가 틀려 되돌렸다(decisions/059) — 지금은 A 다
         #  2026-12-15(085): 서대구 거리가 공식인 것은 그대로지만, 그 후보를 **할인으로 만들어** 쓰지 않는다
@@ -696,7 +713,7 @@ def run():
         r = c("대구", "서울 과기정통부", 49600, days=1, date="2024-07-11")
         H.ok(r["grade"] == "A" and r["km"] == 324, f"49,600 은 세종에 있는 부처면 오송 왕복 324 — {r['gradeLabel']} {r['km']}")
         r = c("대구", "서울", 49600, days=1, date="2024-07-11")
-        H.ok(r["grade"] == "D", f"49,600 이라도 그냥 서울이면 근거가 없어 D — {r['gradeLabel']}")
+        H.ok(r["grade"] == "B" and "경로 이력" in r["gradeLabel"], f"49,600 이라도 그냥 서울이면 A 가 아니라 경로 이력 추정 — {r['gradeLabel']}")
         r = c("대구", "서울", 58400, days=1, date="2024-07-11")
         H.ok(r["grade"] == "B", f"58,400 이라도 그냥 서울이면 근거가 모자라 B — {r['gradeLabel']}")
 
@@ -890,8 +907,10 @@ def run():
         H.ok(cities("널가", pm2) == [] and cities("대구", {"대구": None}) == ["대구"],
              "사전 값이 null 이면 항목이 없는 것으로 보아 키워드 규칙으로 — 안 걸리는 이름은 [], 걸리는 이름은 그 도시")
         # 50,000 원(2026-12-29 에 49,600 · 49,200 이 라벨로 확정돼 바꿨다): 대구→서울 운임표(43,800)와 맞지 않는 금액 — 출발지가 확정이면 구간 거리를 적용하고, 미확정이면 운임만으로 구간을 추정한다
+        paths_off()
         rh = c("가하나", "서울", 50000, "", {"가하나": {"points": ["대구"], "confidence": "high"}})
         rl = c("가하나", "서울", 50000, "", {"가하나": {"points": ["대구"], "confidence": "low"}})
+        paths_on()
         H.ok(rh["km"] == 286.7 and "동대구-서울" in rh["basis"], f"high 면 출발지가 대구로 확정 — {rh['km']}km {rh['basis']}")
         H.ok(rl["km"] != rh["km"] and "동대구-서울" not in rl["basis"], f"같은 금액·장소명이라도 low 면 출발지 미확정 — 산정이 달라짐 — {rl['km']}km {rl['basis']}")
 
@@ -984,7 +1003,7 @@ def run():
         H.test_name("입석·자유석 왕복은 후보가 아니다 (2026-11-20)")
         on("")
         #  62,700 = SRT 동대구–수서 입석 31,400 + 서대구–수서 입석 31,300 → 변경 전에는 '두 편 모두 입석 왕복' 으로 B 였다
-        r = c("대구", "서울", 62700)
+        paths_off(); r = c("대구", "서울", 62700); paths_on()
         H.ok(r["legs"] == 1 and "입석" not in r["basis"], f"62,700 — 두 편 모두 할인 좌석인 왕복은 후보에서 빠진다 — {r['gradeLabel']} {r['basis']}")
         #  2026-12-15: 예시를 40,900(서대구) 에서 43,300(동대구) 으로 바꿨다 — 085 로 부역+할인 후보가
         #   사라져 40,900 은 D 가 됐다. 검사하려는 것('한쪽만 할인 좌석인 왕복은 남는다')은 그대로다
