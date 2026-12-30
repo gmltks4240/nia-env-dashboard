@@ -251,7 +251,7 @@ flowchart LR
 
 | 어디에 | 왜 거기인가 | 지금 |
 |---|---|---|
-| 해외 오픈소스 목록 3곳 | 한 번 올라가면 1년 내내 조금씩 들어옵니다 | [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) · [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) 등재 · 1곳 결과 대기 |
+| 해외 오픈소스 목록 2곳 | 한 번 올라가면 1년 내내 조금씩 들어옵니다 | [awesome-sustainable-finance](https://github.com/open-risk/awesome-sustainable-finance) · [awesome-decarbonization](https://github.com/co3org/awesome-decarbonization) 등재 |
 | 기술 블로그 (velog) | '공공부문 온실가스 목표관리제 엑셀' 로 검색해 들어올 길 | [발행한 글](https://velog.io/@usyun0654/nia-env-dashboard-opensource) |
 
 **저장소 정비가 끝나기 전에는 외부에 올리지 않기로** 먼저 정했습니다. 데모는 도는데 저장소 About 이 비어 있고
