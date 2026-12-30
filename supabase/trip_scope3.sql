@@ -98,5 +98,24 @@ begin
   end loop;
 end $$;
 
+-- 고정 할인 명단 (2026-12-30 · docs/decisions/099) — 가명과 할인율만. 이유는 적지 않는다. 담당자만 읽고 쓴다
+create table if not exists public.trip_discounts (
+  pid        text primary key,
+  rate       integer not null check (rate = 50),
+  updated_by text,
+  updated_at timestamptz not null default now()
+);
+alter table public.trip_discounts enable row level security;
+revoke all on public.trip_discounts from anon, authenticated;
+grant select, insert, update, delete on public.trip_discounts to authenticated;
+drop policy if exists trip_discounts_read on public.trip_discounts;
+drop policy if exists trip_discounts_insert on public.trip_discounts;
+drop policy if exists trip_discounts_update on public.trip_discounts;
+drop policy if exists trip_discounts_delete on public.trip_discounts;
+create policy trip_discounts_read on public.trip_discounts for select to authenticated using ((select public.app_role()) in ('admin', 'editor'));
+create policy trip_discounts_insert on public.trip_discounts for insert to authenticated with check ((select public.app_role()) in ('admin', 'editor'));
+create policy trip_discounts_update on public.trip_discounts for update to authenticated using ((select public.app_role()) in ('admin', 'editor')) with check ((select public.app_role()) in ('admin', 'editor'));
+create policy trip_discounts_delete on public.trip_discounts for delete to authenticated using ((select public.app_role()) in ('admin', 'editor'));
+
 -- 화면이 새 표를 바로 알아보도록
 notify pgrst, 'reload schema';

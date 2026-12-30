@@ -292,6 +292,16 @@ def run():
         ok(cells(p)[3] == "100.0%", f"1,200번째 줄의 분류(세종)가 적용됨 — 49,600 대구→세종 은 A — A {cells(p)[3]}")
         errs += errs_p
         br.close()
+        #  고정 할인 명단 — 가명으로 맞춰 적용하되 저장하는 행에는 가명이 남지 않는다(099)
+        hp = [HEAD[0] + [""], HEAD[1] + ["사번(가명)"], HEAD[2] + [""]]
+        fd = json.dumps({"2025": hp + [trip(1, 45720, "대구", "서울", "철도운임", 43400) + ["11.25"], trip(2, 45720, "대구", "서울", "철도운임", 43400) + ["22.5"]]}, ensure_ascii=False)
+        mock = MockRouter(tables={"app_users": USERS, "trip_places": [], "trip_discounts": [dict(pid="11.25", rate=50)]})
+        br, ctx, p, errs_p = open_page(pw, mock, init_script=INIT)
+        upload(p, fd)
+        got = p.evaluate("() => JSON.stringify(trip.results.map(x => [x.res.km, 'pid' in x.row]))")
+        ok(json.loads(got) == [[573.4, False], [286.7, False]], f"명단에 있는 사람만 왕복 · 가명은 지움 — {got}")
+        errs += errs_p
+        br.close()
         mock = MockRouter(tables={"trip_places": big})
         br, ctx, p, errs_p = open_page(pw, mock, init_script=INIT.split("localStorage.setItem")[0] + "window.XLSX" + INIT.split("window.XLSX")[1])
         upload(p, FILE)

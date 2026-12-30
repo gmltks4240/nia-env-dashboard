@@ -37,7 +37,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 
 # 한 행을 산정하고, 등급·거리·배출량과 장소 판정을 함께 돌려준다
 EVAL_JS = """([rows, pm]) => rows.map(r => {
-    const x = classifyRail({ origin: r.origin, via: r.via, dest: r.dest, fare: r.fare, days: r.days, date: r.date, addr: r.addr, visit: r.visit }, window.__ref, pm);
+    const x = classifyRail({ origin: r.origin, via: r.via, dest: r.dest, fare: r.fare, days: r.days, date: r.date, addr: r.addr, visit: r.visit, disc: r.disc || 0 }, window.__ref, pm);
     const oc = tripCities(r.origin, pm), dc = tripCities(r.dest, pm), vc = tripCities(r.via, pm);
     return { g: x.grade, label: x.gradeLabel, basis: x.basis || '', legs: x.legs, km: x.km, kg: x.kg,
              x14: !!x.x14, seenKey: x.seenKey || '',
@@ -482,6 +482,7 @@ def cmd_sample(a, rows, eng):
 # ───────────────────────── 실행 ─────────────────────────
 def main():
     ap = argparse.ArgumentParser(description="출장(철도) Scope 3 분석 — eval · verify · sample")
+    ap.add_argument("--discounts", help="고정 할인 명단 JSON {가명: 50} (비공개, 없으면 적용 안 함)")
     ap.add_argument("--places", help="장소 사전 JSON {장소: {points, confidence}} (비공개, 없으면 규칙만)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -515,8 +516,11 @@ def main():
 
     a = ap.parse_args()
     import json
+    disc = json.loads(pathlib.Path(a.discounts).read_text(encoding="utf-8")) if a.discounts else {}
     place_map = json.loads(pathlib.Path(a.places).read_text(encoding="utf-8")) if a.places else {}
     rows = load_rail(a.xls)
+    for r in rows:
+        r["disc"] = disc.get(str(r.get("pid") or "").strip(), 0)
     with sync_playwright() as pw:
         eng = Engine(pw, place_map)
         try:
