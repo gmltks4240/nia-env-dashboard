@@ -287,8 +287,8 @@ code**, so:
   bodies explain *why*, and say what was tried and abandoned
 - **Hard-to-reverse decisions land in [`docs/decisions/`](docs/decisions/)** — the
   situation, the options considered, the reason, and what we accept by choosing it
-- **Meetings in [`docs/activity/meetings/`](docs/activity/meetings/)**, and a weekly development journal
-  accumulates automatically in [`docs/activity/`](docs/activity/)
+- **Meetings in [`docs/activity/meetings/`](docs/activity/meetings/)**, and a development journal
+  generated weekly during the semester in [`docs/activity/`](docs/activity/)
 - **Thirteen test suites run on every PR** — design tokens, keyboard accessibility,
   calculation correctness, CSV export, cache busting, and more
 
