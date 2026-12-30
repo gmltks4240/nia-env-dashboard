@@ -36,6 +36,12 @@
       return { map, meta, missing: false };
     } catch (e) { console.warn('[출장] 장소 사전을 읽지 못했어요:', e.message); return { map: {}, meta: {}, missing: isMissingTable(e) }; }
   }
+  //  고정 할인 명단(가명 → 할인율) — 담당자만 읽는다. 못 읽으면 명단 없이 산정한다(099)
+  async function tripLoadDiscounts() {
+    if (!session || !canEdit()) return new Map();
+    try { return new Map((await sb('GET', 'trip_discounts', '?select=pid,rate') || []).map(r => [String(r.pid), Number(r.rate)])); }
+    catch (e) { console.warn('[출장] 고정 할인 명단을 읽지 못했어요:', e.message); return new Map(); }
+  }
   //  업로드할 때 AI(Claude API)를 불러 새 장소를 자동 분류하는 경로가 있었으나 2026-11-26 지웠다.
   //  유료 API 라서 쓰지 않기로 했고, 분류는 대화에서 한 번 해 사전(trip_places)에 넣는 방식으로 간다.
   //  경위·되살리는 법: docs/decisions/050-AI-자동분류-제거.md
@@ -84,7 +90,8 @@
       const others = {}; rows.forEach(r => { if (r.mode !== TRIP_RAIL) others[r.mode || '(빈칸)'] = (others[r.mode || '(빈칸)'] || 0) + 1; });
       let hash = '';
       try { hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch { /* file:// 등 — 지문 없이 진행 */ }
-      const pl = await tripLoadPlaces();
+      const [pl, disc] = await Promise.all([tripLoadPlaces(), tripLoadDiscounts()]);
+      rail.forEach(r => { r.disc = disc.get(r.pid) || 0; delete r.pid; });   // 맞춰 본 뒤 가명은 지운다
       trip = { name: file.name, hash, rows, rail, others, noYear, errs, placeMap: pl.map, placeMeta: pl.meta, dbMissing: pl.missing };
       tripCompute();
       tripRender();

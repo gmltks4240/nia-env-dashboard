@@ -493,6 +493,22 @@
     const a = srt.find(v => srt.includes(f - v));
     return a ? { km: 538.4, basis: `동대구↔수서 왕복 특실 ${w(a)} + ${w(f - a)}(SRT)로 추정. 269.2×2 = 538.4 — 이 행의 승차권은 아님` } : null;
   }
+  //  고정 할인 명단(row.disc = 50) — 사용자가 확인한 출장자만 (2026-12-30 · docs/decisions/099). 명단은 DB(trip_discounts)에 있고 저장소에는 없다.
+  //   대구–서울만, 개편 전만 본다. 정가 편도와 금액이 똑같거나 거리가 둘로 갈리면 정하지 않고 null
+  const TRIP_KTX_SEEN = [43100, 43300, 43500, 43800];
+  function tripHalfFare(f) {
+    if (TRIP_KTX_SEEN.includes(f)) return null;
+    const h = v => Math.floor(v / 200) * 100, w = v => v.toLocaleString('ko-KR'), seen = new Map();
+    TRIP_KTX_SEEN.forEach(v => seen.set('동대구–서울|' + h(v), { n: '동대구–서울', t: 'KTX', f: h(v), km: 286.7 }));
+    seen.set('동대구–행신|22400', { n: '동대구–행신', t: 'KTX', f: 22400, km: 301.6 });
+    TRIP_SRT_SEEN.forEach(v => seen.set('동대구–수서|' + h(v), { n: '동대구–수서', t: 'SRT', f: h(v), km: 269.2 }));
+    const L = [...seen.values()];
+    let sol = L.filter(a => a.f === f).map(a => [a]);
+    if (!sol.length) L.forEach((a, i) => L.slice(i).forEach(b => { if (a.f + b.f === f) sol.push([a, b]); }));
+    const kms = new Set(sol.map(s => tripR1(s.reduce((t, a) => t + a.km, 0))));
+    if (kms.size !== 1) return null;
+    return { legs: sol[0].length, km: [...kms][0], basis: sol[0].map(a => `${a.n} ${w(a.f)}(${a.t} · 50% 할인)`).join(' + ') + ` = ${[...kms][0]}km — 고정 할인 명단 적용. 이 행의 승차권은 아님` };
+  }
   function classifyRail(row, ref, placeMap) {
     const period = tripRefFor(ref, row) === ref ? '전' : '후';   // 운임 개편(2026-09-01) 전·후
     ref = tripRefFor(ref, row);
@@ -527,6 +543,10 @@
         && !(l.unless && new RegExp(l.unless).test(ptxt))
         && (!l.date || l.date === rdate)
         && (!l.only || new RegExp(l.only).test(ptxt)));
+      //  고정 할인 명단은 날짜 라벨(그 행의 승차권) 다음, 금액 라벨보다 먼저 — 금액 라벨은 정가로 탄 다른 출장에서 본 것이다
+      const near2 = t => t.length > 0 && t.every(x => x === '대구' || x === '서울');
+      const half = row.disc === 50 && period === '전' && !hit?.date && near2(O) && near2(D) ? tripHalfFare(f) : null;
+      if (half) return out('A', 'A 업무상 확정(고정 할인)', half.legs, half.km, half.basis);
       //  norail = 승차권을 보니 철도를 타지 않은 행(시외버스 등). 0km 인 A 로 두면 확정 비율만 부풀어 산정에서 뺀다
       if (hit?.norail) return { grade: '제외', gradeLabel: '제외(철도 이용 없음)', legs: 0, km: 0, factor: 0, kg: 0, basis: hit.basis, label: hit.id };
       if (hit?.est) return { ...out('B', 'B 특실 운임으로 추정', hit.legs, hit.km, hit.basis), label: hit.id };   // est = 승차권을 보지 않은 추정
@@ -1012,6 +1032,8 @@
     const iEnd = [h, h2].map(x => x.findIndex(v => /종료일/.test(v))).find(i => i >= 0) ?? -1;
     //  '주소(참고용)' — 2026-12-04 양식에 들어온 **출장자 거주지**(읍면동까지). 있으면 읽고 없으면 -1.
     //   '자택'·'관사'·'집' 처럼 적힌 칸을 이 주소로 바꿔 장소를 푼다(docs/decisions/068). 개인정보라 화면·근거에는 남기지 않는다
+    //  '사번(가명)' — 고정 할인 명단과 맞춰 보는 데만 쓴다. 화면·근거·저장 행에 넣지 않는다(068)
+    const iPid = h.findIndex(v => /^사번/.test(v));
     const iAddr = [h, h2].map(x => x.findIndex(v => /^주소/.test(v))).find(i => i >= 0) ?? -1;
     const c = { o: col('출발지'), v: col('경유지'), d: col('목적지'), m: col('교통편'), f: col('교통비'), s: iS >= 0 ? iS : 1, vi: col('방문처') };
     const toDate = v => {
@@ -1033,7 +1055,7 @@
       const days = dn >= 1 ? Math.floor(dn) : span >= 1 ? span : null;
       rows.push({ year: sheetYear || date.slice(0, 4), seq: seq > 0 ? seq : null, date, origin: String(r[c.o] ?? '').trim(), via: c.v >= 0 ? String(r[c.v] ?? '').trim() : '',
         dest: String(r[c.d] ?? '').trim(), mode: norm(r[c.m]), fare, fareNote, fareRaw: fareNote === '못 읽음' ? String(r[c.f]).trim() : '', days,
-        addr: iAddr >= 0 ? String(r[iAddr] ?? '').trim() : '', visit: c.vi >= 0 ? String(r[c.vi] ?? '').trim() : '' });
+        addr: iAddr >= 0 ? String(r[iAddr] ?? '').trim() : '', pid: iPid >= 0 ? String(r[iPid] ?? '').trim() : '', visit: c.vi >= 0 ? String(r[c.vi] ?? '').trim() : '' });
     });
     return { rows, error: rows.length ? '' : `'${name}' 시트에 출장 행이 없어요` };
   }
