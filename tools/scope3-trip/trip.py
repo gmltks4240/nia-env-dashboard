@@ -26,6 +26,7 @@ import csv
 import datetime
 import pathlib
 import random
+import re
 import sys
 from collections import Counter, defaultdict
 
@@ -62,6 +63,18 @@ KNOWN_WRONG = {43000, 43300, 34700}
 
 
 # ───────────────────────── 공통 ─────────────────────────
+def fare_of(v):
+    """교통비 칸 → 숫자. js/trip-engine.js 의 tripFareOf 와 같은 규칙('87,000원' 도 읽는다)."""
+    t = re.sub(r"[\s,원₩￦]", "", str(v))
+    if t in ("", "-"):
+        return 0.0
+    try:
+        return float(t)
+    except ValueError:
+        print(f"교통비를 읽지 못해 0 으로 둡니다: {t[:20]!r}", file=sys.stderr)
+        return 0.0
+
+
 def load_rail(xls):
     """관내출장 엑셀의 철도 행만 읽는다. 두 양식(번호 칸 있음/없음) 모두 읽는다."""
     out = []
@@ -106,7 +119,7 @@ def load_rail(xls):
             out.append({
                 "sheet": sh.name, "row": r + 1, "year": year or date[:4],
                 "origin": g("출발지"), "via": g("경유지"), "dest": g("목적지"),
-                "fare": float(v[c["교통비"]] or 0), "visit": g("방문처"), "dept": g("부서명"),
+                "fare": fare_of(v[c["교통비"]]), "visit": g("방문처"), "dept": g("부서명"),
                 "pos": g("직위"), "att": g("파일첨부"), "purpose": g("출장목적"), "date": date,
                 "days": days,
                 #  2026-12-04 양식: 사번(가명)·주소(참고용) 가 들어왔다. 주소는 '자택' 류를 푸는 데 쓰고(엔진),

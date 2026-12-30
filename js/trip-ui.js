@@ -27,8 +27,9 @@
         const rows = await sb('GET', 'trip_places', `?select=raw,points,confidence,reason,source&order=raw.asc&limit=1000&offset=${off}`);
         (rows || []).forEach(r => {
           if (!Array.isArray(r.points)) return;
-          map[r.raw] = r.points;
-          meta[r.raw] = { source: r.source === 'human' ? 'human' : 'ai', confidence: ['high', 'low', 'unknown'].includes(r.confidence) ? r.confidence : 'high', reason: r.reason || '' };
+          //  확신까지 넘긴다 — 지점 배열만 넘기면 엔진이 '확정' 으로 읽어 '확신 낮음' 도 A 가 됐다(095)
+          map[r.raw] = { points: r.points, confidence: r.confidence };
+          meta[r.raw] = { points: r.points, source: r.source === 'human' ? 'human' : 'ai', confidence: ['high', 'low', 'unknown'].includes(r.confidence) ? r.confidence : 'high', reason: r.reason || '' };
         });
         if (!rows || rows.length < 1000) break;
       }
@@ -46,7 +47,7 @@
     // 장소 분류 검토표: 교통비가 있는 철도 행에 나온 장소마다 분류·출처·운임 대조 (분류는 사람 확정 → AI → 키워드 규칙 순)
     const paid = trip.rail.filter(r => r.fare > 0), ev = tripPlaceEvidence(paid, tripRef, trip.placeMap);
     trip.review = [...tripPlacesOf(paid)].map(([raw, n]) => {
-      const m = trip.placeMeta[raw], points = tripCities(raw, trip.placeMap), e = ev.get(raw) || null, mark = tripEvidenceMark(points, e);
+      const m = trip.placeMeta[raw], points = m ? m.points : tripCities(raw, trip.placeMap), e = ev.get(raw) || null, mark = tripEvidenceMark(points, e);
       const source = m ? (m.source === 'human' ? '사람' : 'AI') : points.length ? '규칙' : '없음';
       const unsure = !!m && m.source === 'ai' && m.confidence === 'unknown';
       // 볼 순서: 0 운임과 다름 · 1 미분류 · 2 AI 도 모름 · 3 AI 확신 낮음·다름(건수 적음) · 4 나머지
@@ -84,7 +85,7 @@
       let hash = '';
       try { hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch { /* file:// 등 — 지문 없이 진행 */ }
       const pl = await tripLoadPlaces();
-      trip = { name: file.name, hash, rows, rail, others, noYear, placeMap: pl.map, placeMeta: pl.meta, dbMissing: pl.missing };
+      trip = { name: file.name, hash, rows, rail, others, noYear, errs, placeMap: pl.map, placeMeta: pl.meta, dbMissing: pl.missing };
       tripCompute();
       tripRender();
     } catch (e) { console.error(e); trip = null; $('trip-out').hidden = true; tripInfo(esc(e.message || '파일을 읽지 못했어요'), true); }
@@ -95,11 +96,11 @@
     const years = Object.keys(trip.summary.byYear).sort();
     //  대외 표기는 확정/추정 2단계만 보여 준다 (작업 7, 2026-11-30).
     //   A·B·C·D 는 우리가 일하려고 만든 내부 구분이라, 대외 공시·검증에서 'B 는 뭐냐' 가 된다.
-    //   확정 = A(가정을 하나도 하지 않은 행) · 추정 = B·C·D. 내부 등급은 행별 CSV 와 검토표에만 남긴다
+    //   확정 = A(이동 구간을 하나로 정한 행 — 할인·관례를 본 행도 있다) · 추정 = B·C·D. 내부 등급은 행별 CSV 와 검토표에만 남긴다
     $('trip-summary').innerHTML = `<thead><tr><th>연도</th><th class="r">산정</th><th class="r">제외(0원)</th><th class="r">확정</th><th class="r">추정</th><th class="r">만 인·km</th><th class="r">배출량 tCO₂eq</th><th class="r">그중 추정</th></tr></thead><tbody>` +
       years.map(y => { const s = trip.summary.byYear[y];
         return `<tr data-year="${y}"><td>${y}${isClosed(y) ? ' ' + icn('lock') : ''}</td><td class="r">${n0(s.n)}</td><td class="r">${n0(s.excluded)}</td><td class="r">${pc(s.A, s.n)}</td><td class="r">${pc(s.B + s.C + s.D, s.n)}</td>
-          <td class="r">${(s.km / 1e4).toFixed(1)}</td><td class="r"><b>${(s.kg / 1000).toFixed(1)}</b></td><td class="r">${(s.kgD / 1000).toFixed(1)}</td></tr>`; }).join('') + '</tbody>';
+          <td class="r">${(s.km / 1e4).toFixed(1)}</td><td class="r"><b>${(s.kg / 1000).toFixed(1)}</b></td><td class="r">${(s.kgEst / 1000).toFixed(1)}</td></tr>`; }).join('') + '</tbody>';
     tripRenderReview();
     const dm = new Map();
     trip.results.forEach(({ row, res }) => { if (res.grade !== 'D') return; const k = row.fare, o = dm.get(k) || { n: 0, basis: res.basis, ex: `${row.origin}→${row.dest}` }; o.n++; dm.set(k, o); });
@@ -110,6 +111,12 @@
     const oth = Object.entries(trip.others).sort((a, b) => b[1] - a[1]).map(([m, n]) => `${esc(m)} ${n0(n)}`).join(' · ');
     tripInfo(`${esc(trip.name)} · 철도 ${n0(trip.rail.length)}건 산정` + (oth ? ` · 미산정: ${oth}` : '') +
       (trip.noYear ? `<br>${icn('alert')} 출장시작일을 읽지 못한 철도 ${n0(trip.noYear)}건은 뺐어요` : '') +
+      Object.entries(TRIP_FARE_NOTE).map(([k, t]) => {
+        const l = trip.rail.filter(r => r.fareNote === k), ex = [...new Set(l.map(r => r.fareRaw).filter(Boolean))].slice(0, 3);
+        return l.length ? `<br>${icn('alert')} ${t}${k === '못 읽음' ? ' 철도' : '인 철도'} ${n0(l.length)}건은 뺐어요${ex.length ? ` (예: ${ex.map(esc).join(', ')})` : ''}` : '';
+      }).join('') +
+      (years.some(y => trip.summary.byYear[y].bad) ? `<br>${icn('alert')} 거리를 계산하지 못한 철도 ${n0(years.reduce((t, y) => t + trip.summary.byYear[y].bad, 0))}건은 뺐어요` : '') +
+      (trip.errs.length ? `<br>${icn('alert')} 읽지 못한 시트가 있어요: ${trip.errs.map(esc).join(' · ')}` : '') +
       (trip.dbMissing ? `<br>${icn('alert')} 장소 사전 표가 없어요 · 저장하려면 supabase/trip_scope3.sql을 한 번 실행하세요` : ''));
     $('trip-out').hidden = false;
   }
@@ -149,7 +156,7 @@
   async function tripSetPlace(raw, point) {
     if (!trip || !point || !canEdit()) return;
     trip.placeMap[raw] = point === '기타' ? [] : [point];
-    trip.placeMeta[raw] = { source: 'human', confidence: 'high', reason: '사람 확정' };
+    trip.placeMeta[raw] = { points: trip.placeMap[raw], source: 'human', confidence: 'high', reason: '사람 확정' };
     tripCompute(); tripRender();
     try {
       await sb('POST', 'trip_places', '?on_conflict=raw', [{ raw, points: trip.placeMap[raw], confidence: 'high', reason: '사람 확정', source: 'human', updated_by: me?.email || null }], 'resolution=merge-duplicates,return=minimal');
@@ -163,12 +170,26 @@
     if (locked.length) { showToast(`${locked.join('·')}년은 마감된 연도라 저장할 수 없어요`, 'err'); return; }
     const btn = $('trip-save'); tripSaving = true; btn.disabled = true; btn.textContent = '저장 중…';
     try {
+      //  저장은 연도 전체를 갈아 끼운다 — 일부만 든 파일이면 기존 기록을 잃으므로 줄어들 때 먼저 묻는다(095).
+      //   화면이 들고 있는 값은 오래됐거나 못 읽었을 수 있어 여기서 새로 읽는다. 못 읽으면 저장도 하지 않는다
+      const saved = (await sb('GET', 'trip_batches', '?select=id,year,mode,summary,created_at&status=eq.active&mode=eq.rail&order=created_at.desc')) || [];
+      const prev = Object.fromEntries(years.map(y => [y, saved.find(b => String(b.year) === y && b.mode === 'rail')]));
+      const n0 = v => Math.round(v).toLocaleString('ko-KR'), size = s => (s.n || 0) + (s.excluded || 0);
+      const warn = years.flatMap(y => {
+        const o = prev[y]?.summary, s = trip.summary.byYear[y];
+        if (!o) return [];
+        const gone = Object.keys(o.months || {}).filter(k => !trip.summary.byMonth[k]).sort();
+        return size(s) >= size(o) && !gone.length ? [] : [`${y}년: ${n0(size(o))}건 → ${n0(size(s))}건 · ${((o.kg || 0) / 1000).toFixed(1)}t → ${(s.kg / 1000).toFixed(1)}t`
+          + (gone.length ? `\n   빠지는 달: ${gone.map(k => `${Number(k.slice(5))}월`).join(', ')}` : '')];
+      });
+      if (warn.length && !await confirmBox('저장된 것보다 적은 자료예요. 바꿀까요?', '바꾸기',
+        `${warn.join('\n')}\n\n저장하면 그 연도 전체가 이 파일로 바뀌어요. 한 해 자료가 다 든 파일인지 확인해 주세요.`)) { showToast('저장하지 않았어요 · 기존 기록은 그대로예요'); return; }
       for (const y of years) {
         const id = crypto.randomUUID(), s = trip.summary.byYear[y];
         const months = Object.fromEntries(Object.entries(trip.summary.byMonth).filter(([k]) => k.startsWith(y)).map(([k, v]) => [k, { n: v.n, km: tripR1(v.km), kg: Math.round(v.kg * 1000) / 1000 }]));
         const mine = trip.results.filter(x => x.row.year === y);
         await sb('POST', 'trip_batches', '', [{ id, year: Number(y), mode: 'rail', file_name: trip.name, file_sha256: trip.hash || null, ref_version: tripRef.version,
-          uploaded_by: me?.email || null, status: 'saving', summary: { ...s, km: tripR1(s.km), kg: Math.round(s.kg * 1000) / 1000, kgD: Math.round(s.kgD * 1000) / 1000, months, others: trip.others } }], 'return=minimal');
+          uploaded_by: me?.email || null, status: 'saving', summary: { ...s, km: tripR1(s.km), kg: Math.round(s.kg * 1000) / 1000, kgD: Math.round(s.kgD * 1000) / 1000, kgEst: Math.round(s.kgEst * 1000) / 1000, months, others: trip.others } }], 'return=minimal');
         for (let i = 0; i < mine.length; i += 500) {
           btn.textContent = `${y}년 저장 중… ${Math.min(i + 500, mine.length).toLocaleString('ko-KR')}/${mine.length.toLocaleString('ko-KR')}`;
           await sb('POST', 'trip_rows', '', mine.slice(i, i + 500).map(({ row: r, res: x }) => ({ batch_id: id, year: Number(y), seq: r.seq, trip_date: r.date || null, mode: 'rail',
@@ -176,8 +197,10 @@
         }
         // 새 묶음이 다 들어간 뒤에 같은 연도의 이전 묶음을 내림 (도중에 실패하면 이전 결과가 그대로 남음)
         await sb('PATCH', 'trip_batches', `?id=eq.${id}`, { status: 'active' }, 'return=minimal');
-        await sb('DELETE', 'trip_rows', `?year=eq.${y}&mode=eq.rail&batch_id=neq.${id}`, null, 'return=minimal');
         await sb('PATCH', 'trip_batches', `?year=eq.${y}&mode=eq.rail&status=eq.active&id=neq.${id}`, { status: 'replaced' }, 'return=minimal');
+        //  바로 전 묶음의 행은 남긴다 — 잘못 바꿨을 때 되살릴 수 있게. 그보다 오래된 것만 지운다(095)
+        const keep = [id, prev[y]?.id].filter(Boolean).join(',');
+        await sb('DELETE', 'trip_rows', `?year=eq.${y}&mode=eq.rail&batch_id=not.in.(${keep})`, null, 'return=minimal');
       }
       showToast(`출장(철도) ${years.join('·')}년 산정 결과를 저장했어요`);
       await loadTripBatches(); renderAll({ force: true });

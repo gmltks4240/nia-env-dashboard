@@ -106,7 +106,7 @@ the target after the year it belonged to has ended.
 |---|---|
 | **Home** | Live calculation of the management-evaluation score (60 pts GHG + 40 pts energy), with the full formula expandable |
 | **This year** | Current-year usage and emissions by category and site, against the same period last year |
-| **History** | Query past performance filtered by year, site and category |
+| **History** | Query past performance filtered by year, site and category, including **electricity and GHG per m² of floor area** to compare sites or before/after an extension |
 | **Targets & roadmap** | Progress against the 2050 decarbonization roadmap — GHG, RE100 and waste tracked separately |
 | **Outlook** | Projects the remaining months to estimate the year-end landing point, and flags the shortfall if the target is at risk |
 | **Entry** | Monthly figures, with bulk paste/upload for a whole month at once |
@@ -118,10 +118,27 @@ keyboard accessibility.
 
 ### How the projection works
 
-Months not yet entered are filled from **the average of the same month over the last
-two years, adjusted for the year-over-year trend.** Heating and cooling degree days
-for the actual year are shown alongside, so a cold winter is distinguishable from
-genuine waste.
+Months not yet entered are filled **differently per energy source**, and both methods
+take temperature into account, so a cold winter is distinguishable from genuine waste.
+
+- **Electricity** — computed directly from the weather:
+  *monthly use = daily base load × days + heating weight × heating degree days + cooling weight × cooling degree days.*
+  The weights are fitted on daily temperatures since 2015, with a separate base load for each year.
+  This year's base load is taken from the months already entered, with the weather share removed
+- **Gas, district heating, vehicle fuel, renewables** — the average of the same month over the last
+  two years, adjusted for trend and weather, then **scaled by how far this year's entered months
+  ran above or below the model** (capped at 0.7–1.3×). Gas has seasonal patterns beyond temperature
+  (it peaks in summer, apparently for cooling), so the temperature model did worse there
+
+**How accurate** — each year from 2019 to 2025 was hidden and re-predicted, then compared with the
+actual year-end total (main campus, Scope 1+2, mean error):
+
+| Months entered | Mar | Jun | Sep |
+|---|---|---|---|
+| Previous method | 4.2% | 3.2% | 1.4% |
+| **Current** | **1.7%** | **1.4%** | **0.6%** |
+
+Approaches that were tried and dropped, and why, are in [`docs/decisions/201-전력-예측을-기온-가중치-모델로.md`](docs/decisions/201-전력-예측을-기온-가중치-모델로.md) (Korean).
 
 On every chart, **actuals are a solid line and projections are dashed.** Where fact
 ends and estimate begins is never ambiguous.
