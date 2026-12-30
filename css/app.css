@@ -2870,11 +2870,18 @@ html.is-demo #demo-note { display: none !important; }
    누를 수 없는 것(탭 줄 · 단추 · 바로가기)은 빼고, 한 번에 한 구역만 보이던 곳을 모두 펴고,
    카드가 쪽 경계에서 반으로 잘리지 않게 한다.
    js/main.js 가 beforeprint 에 이 클래스를 붙이고 그래프를 다시 그린다(캔버스는 CSS 로 색이 안 바뀐다). */
-body.printing{
+/* 토큰은 html 에도 건다 — 그래프 색을 읽는 cssVar() 가 :root 에서만 찾는다(캔버스는 CSS 로 안 바뀐다) */
+html.printing, body.printing{
   --bg:#fff; --surface:#fff; --surface2:#f3f4f6; --sel-bg:#e8eef8;
   --text:#111827; --text2:#374151; --muted:#4b5563;
   --border:#d1d5db; --border2:#9ca3af;
   --chart-ghost:#4b5563; --chart-label:#111827; --chart-label-strong:#000; --chart-grid:rgba(0,0,0,.14);
+  /* 그래프 선·막대 색 — 화면 값은 어두운 바탕용이라 흰 종이에서 흐리다(연한 초록 1.5:1, 노랑 1.7:1).
+     색상은 그대로 두고 밝기만 낮춰 모두 흰 종이 대비 3:1 을 넘긴다. */
+  --chart-elec:#1D4ED8; --chart-gas:#C2410C; --chart-gasoline:#A16207; --chart-diesel:#57534E; --chart-re:#059669;
+  --chart-s2:#1D4ED8; --chart-pred:#1D4ED8; --chart-actual:#1D4ED8; --chart-s3:#7C3AED;
+  --chart-own:#0F766E; --chart-law:#A16207; --chart-law-line:#3B82F6; --chart-re-goal:#047857; --chart-re-gen:#115E59;
+  --chart-yr-from:#102A52; --chart-yr-to:#5E90CC; --chart-fallback:#475569;
   --shadow:none; --shadow-md:none; --shadow-pop:none;
   background:#fff; color:#111827;
 }
@@ -2888,4 +2895,8 @@ body.printing .rm-panels>[data-view]{display:block!important}
 body.printing .rm-panels.rm-one{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 body.printing :is(.kpi-section,.chart-card,.home-sec,.card,.kpi-card,.hist-details,.fold-sec){break-inside:avoid}
 body.printing :is(.tab-panel,.rm-pair){break-inside:auto}
+/* 메인 탭은 어두운 테마를 따로 갖고 있어(body:has(#tab-home.active)) 종이에서도 까맣게 찍혔다.
+   선택자 무게가 body.printing 보다 커서 덮이지 않았다 — 같은 무게로 뒤에서 되돌린다. */
+body.printing:has(#tab-home.active){--h-ink:#fff;--h-panel:#fff;--h-panel-2:#f3f4f6;--h-line:#d1d5db;
+  --h-paper:#111827;--h-muted:#4b5563;--h-accent:#1D4ED8;--h-ok:#047857;--h-over:#B91C1C;background:#fff}
 @media print{ @page{ margin:12mm } }

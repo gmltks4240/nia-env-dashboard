@@ -139,13 +139,13 @@
     if (on) {
       printFolds = [...document.querySelectorAll('details:not([open])')];
       printFolds.forEach(d => { d.open = true; });
-      document.body.classList.add('printing');
+      document.body.classList.add('printing'); document.documentElement.classList.add('printing');
     } else {
       printFolds.forEach(d => { d.open = false; });
       printFolds = null;
-      document.body.classList.remove('printing');
+      document.body.classList.remove('printing'); document.documentElement.classList.remove('printing');
     }
-    try { buildCharts(); renderAll({ force: true }); }
+    try { refreshPalette(); buildCharts(); renderAll({ force: true }); }   // 종이용 색으로 다시 읽어 그린다
     catch (e) { console.error('[인쇄 준비 실패]', e); }
   }
   window.addEventListener('beforeprint', () => setPrintMode(true));
