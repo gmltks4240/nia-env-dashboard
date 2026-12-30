@@ -108,6 +108,18 @@ def run():
         after_online = p.eval_on_selector("#net-banner", "b=>b.hidden")
         ok(after_online is True, "온라인 복귀 후 배너 숨김")
 
+        # ── 휴대폰 폭에서 메인이 옆으로 밀리지 않는다 ──
+        test_name("휴대폰 메인 폭")
+        vp = p.viewport_size
+        p.set_viewport_size({"width": 390, "height": 844})
+        p.evaluate("()=>{document.querySelector('button[data-tab=home]').click();document.getElementById('home-qual-note').textContent='지표 6개 · 4개는 목표 미설정'}")
+        p.wait_for_timeout(300)
+        w = p.evaluate("()=>[document.documentElement.scrollWidth, innerWidth]")
+        ok(w[0] <= w[1], f"페이지 폭이 화면 안 — got {w}")
+        p.set_viewport_size(vp)
+        p.evaluate("()=>document.querySelector('button[data-tab=dashboard]').click()")
+        p.wait_for_timeout(300)
+
         # ── 온실가스 자릿수 (docs/decisions/154) ──
         test_name("온실가스 셋째 자리")
         d = p.evaluate("""()=>({fg:[fg(1012.1), fg(0), fg(null)], kwh:fu(1234567.891,'kWh'), ton:fu(3.5,'ton'), co2:fu(824.94,'tCO₂eq'),

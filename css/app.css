@@ -954,9 +954,15 @@ table.main-tbl.gs-tbl tr:hover td:first-child{background:var(--surface2)}
 .fl-form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .fl-in{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px;color:var(--text);font-family:var(--font)}
 .fl-note-in{flex:1;min-width:220px}
-#og-tbody .og-total{width:110px}
-#og-tbody .og-date{width:130px}
-#og-tbody .og-note{width:100%;min-width:140px}
+/* 연도·상태·단추가 '26 / 년', '마 / 감' 처럼 한 글자씩 갈라지지 않게 — */
+#og-tbody td:first-child,#close-tbl :is(th,td:not(:nth-child(2)),button){white-space:nowrap}
+@media(max-width:640px){#close-tbl :is(th,td){padding:8px 4px}#close-tbl button{padding:6px}}   /* 마감 단추까지 한 화면에 */
+#og-tbl th:is(:first-child,:last-child){white-space:nowrap}
+#og-tbl th:last-child .toe-u{display:block}
+#og-tbl :is(th,td){padding-left:6px;padding-right:6px}
+#og-tbody .og-total{width:84px}
+#og-tbody .og-date{width:118px}
+#og-tbody .og-note{width:100%;min-width:88px}
 #og-tbody input{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--text);font-family:var(--font)}
 .chart-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 /* 월별 패턴: 비교할 연도 고르기 (켜진 연도 = 그 선의 색) */
@@ -1418,6 +1424,8 @@ body.modal-open{overflow:hidden}
 .ev-lbl b{flex:none;font-size:13px;font-weight:600;color:var(--text);letter-spacing:.4px}
 .ev-lbl i{flex:1 1 auto;height:1px;background:var(--border)}
 .ev-lbl span{flex:none;font-size:11px;color:var(--muted)}
+.ev-lbl .ev-sub{white-space:nowrap}
+@media(max-width:640px){.ev-lbl{flex-wrap:wrap;gap:4px 10px}.ev-lbl i{min-width:12px}}   /* 휴대폰에서 '지표 6개 · 4개는 목표 미설정' 이 화면을 밀어내던 것 */
 /* 점수판 — [합계] = [구성요소] + [구성요소] (계량·비계량이 같은 틀) */
 .evq{display:flex;align-items:stretch;gap:12px}
 .evq-op{display:flex;align-items:center;font-family:var(--fdata);font-size:20px;font-weight:600;color:var(--border2)}
