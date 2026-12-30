@@ -218,7 +218,7 @@ flowchart LR
 - **되돌리기 어려운 결정은 [`docs/decisions/`](docs/decisions/)** 에 남깁니다 —
   그때 상황 · 고려한 선택지 · 고른 이유 · 감수하는 것
 - **회의는 [`docs/activity/meetings/`](docs/activity/meetings/)**, **주간 개발 일지는
-  [`docs/activity/`](docs/activity/)** 에 매주 월요일 자동으로 쌓입니다
+  [`docs/activity/`](docs/activity/)** 에 학기 동안 매주 쌓았습니다
 - **테스트 13종이 PR마다 자동으로 돕니다** — 디자인 토큰, 키보드 접근성, 계산 검증 등
 
 함께 만드는 방법은 [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) 에 있습니다.
