@@ -2151,7 +2151,9 @@ body:has(#tab-home.active) .btn-login{border-color:var(--h-line);color:var(--h-p
   .user-chip{padding:4px 8px;gap:4px}
   .user-chip .uc-name{display:none}   /* 이름·이메일은 칩을 누르면 */
 }
-@media(max-width:480px){.header-inner .nia-logo{height:24px}.brand h1{font-size:14px}.brand-sub{display:none}}
+@media(max-width:480px){.header-inner .nia-logo{height:22px}.brand h1{font-size:14px}.brand-sub{display:none}
+  /* 좁은 화면에서 '환경경영 모…' 로 잘렸다 — 한 줄에 못 넣으면 두 줄로 내린다 */
+  .brand h1{white-space:normal;overflow:visible;line-height:1.25;word-break:keep-all}}
 .header-mascot{right:400px}
 @media(max-width:1120px){.header-mascot{display:none}}
 /* 권한별로 숨김: data-need="edit" = 입력·수정·관리자만 · data-need="admin" = 관리자만 */

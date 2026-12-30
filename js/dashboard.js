@@ -841,13 +841,15 @@
     // 양: 올해 = 누적 + 연말 예측(남은 달은 직전 2개년 같은 달 평균) · 지난 연도 = 그 해 실적
     const p = isCur ? wasteProjection(year, sites) : null;
     const act = isCur ? (p ? p.ytd : null) : wasteYearTon(yr, sites), est = isCur && p ? p.proj : null;
-    const tgt = rm && rm.baseTon != null && +yr > +rm.baseYear ? rm.target(yr) : null;
+    // 목표: 데이터 관리에서 정한 감축률 → 없으면 기관 로드맵 총발생량(orgT)
+    const orgT = rm ? null : waste50Of(yr), org = orgT != null;
+    const tgt = org ? orgT : rm && rm.baseTon != null && +yr > +rm.baseYear ? rm.target(yr) : null;
     // 회색 기준: 로드맵 기준연도 발생량 · 로드맵이 없거나 그 이전이면 전년 발생량(참고)
     const prevY = String(year - 1), prevT = wasteYearTon(prevY, sites);
-    const ref = tgt != null ? { y: rm.baseYear, x: rm.baseTon, base: true } : prevT != null ? { y: prevY, x: prevT, base: false } : null;
-    // 기관 로드맵 총발생량 — 막대에 눈금만 두고 판정하지 않으므로 초록·빨강 대신 파랑 (메인 막대와 같은 색)
-    const orgT = rm ? null : waste50Of(yr);
-    const v = isCur ? est : act, st = tgt == null || v == null ? 'na' : v > tgt ? 'no' : 'ok', col = orgT != null ? 'var(--accent)' : TG_COL[st];
+    const ref = !org && tgt != null ? { y: rm.baseYear, x: rm.baseTon, base: true } : prevT != null ? { y: prevY, x: prevT, base: false } : null;
+    //  기관 목표는 기관 전체 몫이라, 한 거점만 보고 있어도 대상 거점 합산으로 판정
+    const v = !org ? (isCur ? est : act) : isCur ? wasteProjection(year, TARGET_SITES.waste)?.proj ?? null : wasteYearTon(yr, TARGET_SITES.waste);
+    const st = tgt == null || v == null ? 'na' : v > tgt ? 'no' : 'ok', col = TG_COL[st];
     $$('tc-wt').style.setProperty('--tgc', col);
     // 숫자 줄: ■ 누적 1.566t □ 연말 예측 6.264t (지난 연도는 ■ 25년 실적)
     const hasV = act != null || est != null;
@@ -855,20 +857,19 @@
     $$('wt-n-ak').textContent = isCur ? '누적' : `${yS} 실적`;
     $$('k-wt-act').textContent = hasV ? fq(act ?? 0) : '—'; $$('k-wt-est').textContent = est != null ? fq(est) : '—';
     famChart($$('wt-chart'), { mode: 'stack', act: act ?? 0, est, col,
-      ticks: [(tgt ?? orgT) != null && { k: 'goal', x: tgt ?? orgT, n: '목표' }, ref && { k: 'base', x: ref.x, n: yrShort(ref.y) }].filter(Boolean),
-      aria: `${isCur ? '누적' : `${yS} 실적`} ${fq(act ?? 0)}t${est != null ? ` · 연말 예측 ${fq(est)}t` : ''}${(tgt ?? orgT) != null ? ` · 목표 ${fq(tgt ?? orgT)}t` : ''}${ref ? ` · ${yrShort(ref.y)} ${fq(ref.x)}t` : ''}` });
+      ticks: [tgt != null && { k: 'goal', x: tgt, n: '목표' }, ref && { k: 'base', x: ref.x, n: yrShort(ref.y) }].filter(Boolean),
+      aria: `${isCur ? '누적' : `${yS} 실적`} ${fq(act ?? 0)}t${est != null ? ` · 연말 예측 ${fq(est)}t` : ''}${tgt != null ? ` · 목표 ${fq(tgt)}t` : ''}${ref ? ` · ${yrShort(ref.y)} ${fq(ref.x)}t` : ''}` });
     // 열쇠: ■ 26년 목표 5.951t ▼5.0% · ■ 25년 6.264t (기준연도 또는 전년)
-    $$('k-wt-year').textContent = '목표';
+    $$('k-wt-year').textContent = org ? '기관 전체 목표' : '목표';
     $$('k-wt-target').textContent = tgt != null ? fq(tgt) : '—';
-    $$('k-wt-rate').textContent = tgt != null ? `▼${fmt(rm.rates[yr], 1)}%` : '';
+    $$('k-wt-rate').textContent = !org && tgt != null ? `▼${fmt(rm.rates[yr], 1)}%` : '';
     $$('wt-k-goal').hidden = tgt == null;
-    $$('wt-k-goal').title = tgt != null ? `${yS} 목표 · ${yrShort(rm.baseYear)} 발생량 ${fq(rm.baseTon)}t 대비 ${fmt(rm.rates[yr], 1)}% 감축` : '';
+    $$('wt-k-goal').title = org ? `${yS} 기관 로드맵 총발생량 목표` : tgt != null ? `${yS} 목표 · ${yrShort(rm.baseYear)} 발생량 ${fq(rm.baseTon)}t 대비 ${fmt(rm.rates[yr], 1)}% 감축` : '';
     $$('wt-k-base').hidden = !ref;
     if (ref) { $$('wt-base-k').textContent = yrShort(ref.y); $$('wt-base-v').textContent = fq(ref.x);
                $$('wt-k-base').title = ref.base ? `기준연도(${yrShort(ref.y)}) 발생량` : `${yrShort(ref.y)} 발생량 (참고 — 감축 목표가 없어 전년과 견줌)`; }
     // 목표가 없는 경우의 안내 (아래 한 줄)
-    if (orgT != null) { $$('wt-k-goal').hidden = false; $$('k-wt-year').textContent = '기관 전체 목표'; $$('k-wt-target').textContent = fq(orgT); }
-    const noTgt = orgT != null ? W50_WHY : !rm && W50.length ? `${yS} 목표 없음 · 기관 로드맵은 25년부터` : !rm ? '감축 로드맵 미설정' + forAdmin(' · 데이터 관리 → 연도 마감·로드맵에서 정하세요')
+    const noTgt = org ? '' : !rm && W50.length ? `${yS} 목표 없음 · 기관 로드맵은 25년부터` : !rm ? '감축 로드맵 미설정' + forAdmin(' · 데이터 관리 → 연도 마감·로드맵에서 정하세요')
       : !isCur && yr === rm.baseYear ? `${yS}${josa(yS, '은', '는')} 기준연도${rm.baseTon != null ? ` · ${fq(rm.baseTon)}t` : ''}`
       : +yr < +rm.baseYear ? `기준연도(${yrShort(rm.baseYear)}) 이전이라 목표 없음`
       : rm.baseTon == null ? `기준연도(${rm.baseYear}년) ${siteName} 폐기물 데이터 없음`
@@ -876,19 +877,22 @@
     sub.className = 'kpi-sub tg-msg'; sub.textContent = noTgt; sub.title = '';
     vd.className = 're-verdict'; vd.textContent = ''; vd.title = '';
     if (noTgt) {
-      if (orgT != null) wCalc({ value: orgT, note: `${CONFIG.wasteRoadmapNote} · ${W50_WHY}`, src: [{ k: '기관 전체 총발생량 목표', v: `${fq(orgT)}t`, kind: 'fix', from: '2050 폐기물 감축·자원순환 로드맵' }, { k: `${yS} 발생량`, ...S_IN_W }] });
-      else wCalc({ value: null, empty: noTgt, note: '기준연도 발생량에 연도별 감축률을 적용해 목표를 정해요 · 데이터 관리 → 연도 마감·로드맵',
+      wCalc({ value: null, empty: noTgt, note: '기준연도 발생량에 연도별 감축률을 적용해 목표를 정해요 · 데이터 관리 → 연도 마감·로드맵',
               src: [S_SET('폐기물 감축 로드맵 (기준연도·연도별 감축률)', rm ? `${yrShort(rm.baseYear)} 기준` : '미설정'), { k: `${yS} 발생량`, ...S_IN_W }] });
       return null;
     }
-    if (v == null) { wCalc({ value: tgt, formula: wEq(rm, yr, tgt), facts: [{ k: '감축률', v: `${fmt(rm.rates[yr], 1)}%` }], src: srcWaste(rm, yr, isCur), note: WT_NOTE }); return null; }
+    if (org) sub.textContent = '거점 합산으로 견줌 · 실적은 봉투만';
+    if (v == null) { if (org) wCalc({ value: tgt, src: srcWaste50(yr), note: W50_NOTE }); else wCalc({ value: tgt, formula: wEq(rm, yr, tgt), facts: [{ k: '감축률', v: `${fmt(rm.rates[yr], 1)}%` }], src: srcWaste(rm, yr, isCur), note: WT_NOTE }); return null; }
     // 판정 (제목 옆에 짧게 · 마우스를 올리면 전체 문장)
     const gap = Math.abs(v - tgt), over = st === 'no';
     vd.className = 're-verdict ' + (over ? 'bad' : 'good');
     vd.innerHTML = (over ? `✗ ${fq(gap)}t 초과` : `✓ ${fq(gap)}t 여유`) + (isCur ? '<span class="vs"> 전망</span>' : '');
     vd.title = isCur ? (over ? `이대로면 목표보다 ${fq(gap)}t 많아요 (연말 예측)` : `목표보다 ${fq(gap)}t 적게 발생할 전망 (연말 예측)`)
                      : (over ? `목표보다 ${fq(gap)}t 많이 발생` : `목표 달성 · ${fq(gap)}t 적게 발생`);
-    if (isCur) {
+    if (org) wCalc({ value: tgt, src: srcWaste50(yr), note: W50_NOTE, site: sitesLabel(TARGET_SITES.waste), fc: isCur ? fcWasteOf(year, TARGET_SITES.waste) : null,
+      vs: { k: `${yS} ${isCur ? '연말 예측' : '실적'}`, v, t: tgt, tk: '목표', unit: 'ton', gu: 't', lower: true, est: isCur, d: 3 },
+      over: over ? `폐기물 감축 목표 초과${isCur ? ' 전망' : ''} · 목표 ${fq(tgt)}t · ${isCur ? '연말 예측' : '실적'} ${fq(v)}t` : '' });
+    else if (isCur) {
       sub.title = '연말 예측 = 입력된 달 + 남은 달은 직전 2개년 같은 달 평균';
       wCalc({ value: tgt, formula: wEq(rm, yr, tgt),
         vs: { k: `${yS} 연말 예측`, v: est, t: tgt, tk: '목표', unit: 'ton', gu: 't', lower: true, est: true, d: 3 },
