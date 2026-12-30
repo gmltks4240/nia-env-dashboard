@@ -334,6 +334,10 @@ button.sb-btn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .rm-arrow{align-self:center;color:var(--muted);font-size:13px}
 .rm-panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 /* 중기·장기를 한 번에 하나만 (단추로 바꿈) — 둘을 나란히 놓으면 카드 하나가 화면을 다 먹었다 */
+/* 온실가스·RE100 로드맵 카드를 좌우로 (중기·장기를 단추로 바꾼 자리에 카드를 나란히 놓는다) */
+.rm-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.rm-pair>.chart-wide{grid-column:auto}
+@media(max-width:1120px){.rm-pair{grid-template-columns:minmax(0,1fr)}}
 .rm-panels.rm-one{grid-template-columns:minmax(0,1fr)}
 .rm-one .chart-box{height:240px}
 .rm-view{margin-bottom:10px}
