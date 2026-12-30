@@ -501,7 +501,7 @@
             { k: '정부 이행 목표', v: reGoalOf(y) != null ? `${reGoalOf(y)}%` : null, kind: 'fix',
               from: `공공기관 RE100 이행 목표 (${yrShort(RE_FIRST)} ${RE_GOAL[RE_FIRST]}% → 30년 60% → 50년 100%)` }] };
     if (g.k === '폐기물 감축 목표') { const rm = v2 ? wasteRoadmap(WS) : null;
-      return { fc: isCur ? fcWasteOf(y, WS) : null, src: rm ? srcWaste(rm, y, isCur) : [] }; }
+      return { fc: isCur ? fcWasteOf(y, WS) : null, src: rm ? srcWaste(rm, y, isCur) : srcWaste50(y) }; }
     return {};
   }
   function goalSet(ghgPred, rePred, wtPred) {
@@ -525,16 +525,15 @@
         v: y => +y === curYr ? rePred : (+y < curYr ? reOfYear(y, RS) : null), by: reBy,
         need: y => +y <= curYr ? reNeed(y, RS) : null },   // 모자라면 재생에너지 몇 kWh 더 필요한지
       ...(v2 ? [{ k: '폐기물 감축 목표', gn: '감축 목표', sites: WS, sub: `${sitesLabel(WS)} · 폐기물 감축 로드맵`, unit: 't', lower: true, cu: 'ton',
-        note: WT_NOTE,
+        note: rm ? WT_NOTE : W50_NOTE,
         eq: (y, t) => rm && t != null && rm.baseTon != null ? wEq(rm, y, t) : null,
-        ref: y => rm ? null : waste50Of(y),   // 보여만 주는 목표 (판정 안 함)
         noneAll: rm ? '' : W50.length ? '기관 로드맵은 25년부터' : '감축 로드맵 미설정 · 데이터 관리에서 정해요',
-        t: y => rm && y !== rm.baseYear ? rm.target(y) ?? null : null,
+        t: y => !rm ? waste50Of(y) : y !== rm.baseYear ? rm.target(y) ?? null : null,   // 따로 정한 감축률이 없으면 기관 로드맵 총발생량
         v: y => +y === curYr ? wtPred : (+y < curYr ? wasteYearTon(y, WS) : null), by: wtBy }] : []),
     ];
     const num = (v, u, cu) => u === '%' ? `${fmt(v, 1)}%` : `${cu === 'ton' ? fq(v) : fg(v)}t`;
     const judge = (g, y) => { const v = g.v(String(y)), t = g.t(String(y));
-      if (t == null) { const r = g.ref?.(String(y)) ?? null; return r != null ? { st: 'ref', t: null, r, v } : { st: 'none', t }; } if (v == null) return { st: +y >= curYr ? 'fut' : 'nodata', t };
+      if (t == null) return { st: 'none', t }; if (v == null) return { st: +y >= curYr ? 'fut' : 'nodata', t };
       return { st: (g.lower ? v <= t : v >= t) ? 'ok' : 'no', v, t, est: +y === curYr }; };
     // 목표가 있는 해 찾기 (빈 구간 설명용: '자체 목표는 24년부터')
     const tgtYs = g => { const out = []; for (let y = 2010; y <= 2050; y++) if (g.t(String(y)) != null) out.push(y); return out; };
@@ -554,7 +553,7 @@
       const j = judge(g, selY), v = g.v(String(selY));
       if (j.st === 'ok' || j.st === 'no') { nAll++; if (j.st === 'ok') nOk++; }
       const gap = j.v != null && j.t != null ? Math.abs(j.v - j.t) : null;
-      const res = j.st === 'ref' ? W50_WHY : j.st === 'none' ? noneMsg(g, selY, selY) : j.st === 'nodata' || j.st === 'fut' ? (isCur ? '예측할 자료 없음' : `${yS} 실적 없음`)
+      const res = j.st === 'none' ? noneMsg(g, selY, selY) : j.st === 'nodata' || j.st === 'fut' ? (isCur ? '예측할 자료 없음' : `${yS} 실적 없음`)
         : j.st === 'ok' ? `✓ ${isCur ? '달성 전망' : '달성'} · 목표보다 ${g.lower ? '' : '+'}${num(gap, g.unit, g.cu).replace('%', '%p')} ${g.lower ? '적음' : '높음'}`
         : `✗ ${isCur ? '미달 전망' : '미달'} · 목표까지 ${num(gap, g.unit, g.cu).replace('%', '%p')} ${g.lower ? '더 줄여야' : '더 올려야'}` +
           (g.need && j.st === 'no' ? ((n => n > 0 ? ` (${needTxt(n)})` : '')(g.need(String(selY)))) : '');
@@ -565,7 +564,7 @@
       const gSite = sitesLabel(g.sites);
       const pop = goalPop(g, String(selY), isCur), gU = g.cu || (g.unit === '%' ? '%' : 'tCO₂eq');
       GC[cid] = { title: g.k, sub: g.sub.replace(`${gSite} · `, ''), period: `${yS} 목표`, site: gSite, unit: gU,
-        value: j.t ?? j.r, valueK: `${yS} ${g.gn}${j.r != null ? ' (기관 로드맵 총발생량)' : ''}`, empty: noneMsg(g, selY, selY), rows: [], sites: [], months: [],
+        value: j.t, valueK: `${yS} ${g.gn}`, empty: noneMsg(g, selY, selY), rows: [], sites: [], months: [],
         vs: j.v == null || j.t == null ? null : { k: isCur ? `${yS} 연말 예측` : `${yS} 실적`, v: j.v, t: j.t, tk: g.gn,
           unit: gU, gu: 't', lower: g.lower, est: isCur, d: gU === '%' ? 1 : 3 },
         formula: g.eq ? g.eq(String(selY), j.t) : null,
@@ -574,9 +573,9 @@
                 ...(g.by ? [{ k: isCurSel ? '거점별 (지금까지)' : '거점별', v: g.by(selY) }] : [])],
         fc: pop.fc, src: pop.src,
         over: j.st === 'no' ? `${g.k} ${res.replace('✗ ', '')}` : '',
-        note: j.r != null ? `${CONFIG.wasteRoadmapNote} · ${W50_WHY}` : g.note || '' };
+        note: g.note || '' };
       return `<div class="gs-card ${j.st === 'ok' ? 'ok' : j.st === 'no' ? 'no' : 'na'}" role="button" tabindex="0" data-calc="${cid}" data-calc-p="g-" title="누르면 계산 근거를 봐요"><div class="gs-k">${g.k}${scope}</div>` +
-        `<div class="gs-r">${res}</div><div class="read-vpair"><div><span>${yS} 목표</span><b>${(j.t ?? j.r) != null ? num(j.t ?? j.r, g.unit, g.cu) : '—'}</b></div><div><span>${isCur ? '연말 예측' : '실적'}${g.sites.length > 1 ? ' (합산)' : ''}</span><b>${v != null ? num(v, g.unit, g.cu) : '—'}</b></div></div>${by}<span class="read-more">계산 근거 보기 ›</span></div>`;
+        `<div class="gs-r">${res}</div><div class="read-vpair"><div><span>${yS} 목표</span><b>${j.t != null ? num(j.t, g.unit, g.cu) : '—'}</b></div><div><span>${isCur ? '연말 예측' : '실적'}${g.sites.length > 1 ? ' (합산)' : ''}</span><b>${v != null ? num(v, g.unit, g.cu) : '—'}</b></div></div>${by}<span class="read-more">계산 근거 보기 ›</span></div>`;
     });
     $('gs-site').textContent = `${yS}${isCur ? ' (연말 전망)' : ''}`;
     $('gs-note').textContent = `온실가스 = ${sitesTxt(TARGET_SITES.ghg)} · RE100 = ${sitesLabel(RS)} · 폐기물 = ${sitesLabel(WS)}`;
@@ -586,9 +585,9 @@
     const first = Math.min(2024, ...pastYears().map(Number)), cols = [];
     for (let y = first; y <= Math.max(2030, curYr); y++) if (GOALS.some(g => g.t(String(y)) != null)) cols.push(String(y));
     const cell = (g, y) => {
-      const j = judge(g, y), tip = j.r != null ? `${yrShort(y)} 목표 ${num(j.r, g.unit, g.cu)} · ${W50_WHY}` : j.t == null ? '목표 없음' : `${yrShort(y)} ${j.est ? '연말 예측' : '실적'} ${j.v != null ? num(j.v, g.unit, g.cu) : '없음'} · 목표 ${num(j.t, g.unit, g.cu)}`;
+      const j = judge(g, y), tip = j.t == null ? '목표 없음' : `${yrShort(y)} ${j.est ? '연말 예측' : '실적'} ${j.v != null ? num(j.v, g.unit, g.cu) : '없음'} · 목표 ${num(j.t, g.unit, g.cu)}`;
       const inner = j.st === 'ok' || j.st === 'no' ? `<span class="gs-pill ${j.st}${j.est ? ' est' : ''}">${j.st === 'ok' ? '✓' : '✗'}</span>`
-        : j.st === 'fut' || j.st === 'ref' ? `<span class="gs-fut">${num(j.t ?? j.r, g.unit, g.cu)}</span>` : '<span class="cmp-na">—</span>';
+        : j.st === 'fut' ? `<span class="gs-fut">${num(j.t, g.unit, g.cu)}</span>` : '<span class="cmp-na">—</span>';
       return `<td class="${y === selY ? 'gs-sel' : ''}" title="${esc(tip)}">${inner}</td>`;
     };
     // 한 줄: 목표 없음(none)·실적 없음(nodata)이 이어지는 해는 한 칸으로 묶어 점선 + 설명 (고른 연도 열은 떼어 열 강조 유지 · 설명은 가장 긴 조각에)
@@ -993,7 +992,7 @@
       T.re && { label: 'RE100 이행률', sub: si ? '(자가발전 + 구매) ÷ 총 전력' : sitesTxt(TARGET_SITES.re), unit: '%', pct: true, up: true, calc: 'k-re-pct', vk: 're',
                 v: y => re100Of(S.re[y]), goal: y => reGoalOf(y), goalName: '정부 목표',
                 noGoal: `정부 목표는 ${yrShort(RE_FIRST)}(${RE_GOAL[RE_FIRST]}%)부터` },
-      { label: '폐기물 발생량', sub: `Scope 3 · 종량제 봉투 기준`, unit: 'ton', calc: 'k-waste-ton', vk: 'wt', v: y => S[y].wTon, goal: rm ? y => (y === rm.baseYear ? null : rm.target(y)) : null, goalName: '감축 목표', unitShort: 't',
+      { label: '폐기물 발생량', sub: `Scope 3 · 종량제 봉투 기준`, unit: 'ton', calc: 'k-waste-ton', vk: 'wt', v: y => S[y].wTon, goal: rm ? y => (y === rm.baseYear ? null : rm.target(y)) : T.wt && !si ? waste50Of : null, goalName: rm ? '감축 목표' : '기관 목표', unitShort: 't',
         noGoal: rm && fy === rm.baseYear ? '감축 기준연도' : '' },
     ].filter(Boolean);
     const SHOW = CARDS.filter(c => ys.some(y => c.v(y) != null)), NONE = CARDS.filter(c => !SHOW.includes(c));
@@ -1008,8 +1007,8 @@
     const noGoal = (k, why) => { vd[k] = { st: 'na', txt: why }; };
     if (T.ghg) { const g = tgtOf(fy, 'own'); g == null ? noGoal('ghg', '자체 목표 없음') : mark('ghg', ghgOwn(fy), g, true); }
     if (T.re) { const g = reGoalOf(fy); g == null ? noGoal('re', `목표는 ${yrShort(RE_FIRST)}부터`) : mark('re', re100Of(S.re[fy]), g, false); }
-    if (T.wt) { const g = rm && fy !== rm.baseYear ? rm.target(fy) : null;
-                g == null ? noGoal('wt', rm && fy === rm.baseYear ? '기준연도' : '목표 없음') : mark('wt', S[fy].wTon, g, true); }
+    if (T.wt) { const g = !rm ? waste50Of(fy) : fy !== rm.baseYear ? rm.target(fy) : null;   // 기관 로드맵 목표는 늘 대상 거점 합산으로 견줌
+                g == null ? noGoal('wt', rm && fy === rm.baseYear ? '기준연도' : '목표 없음') : mark('wt', rm ? S[fy].wTon : wasteYearTon(fy, TARGET_SITES.waste), g, true); }
     siteVerdicts('y-', vd, false, fy);
     const naNote = $('h-sum-na');
     naNote.innerHTML = NONE.length ? `<b>자료 없음</b> ${esc(NONE.map(c => String(c.label).replace(/^[^\p{L}\p{N}]+/u, '')).join(' · '))}` : '';
@@ -1980,13 +1979,14 @@
   }
 
   // 기관 폐기물 감축·자원순환 로드맵 (js/config.js wasteRoadmap): 연도별 총발생량 = 순배출량 + 재활용량
-  //  종량제 봉투 실적과 재는 범위가 달라 판정하지 않고 나란히만 보여 줌 (docs/decisions/205)
+  //  입력된 폐기물(지금은 종량제 봉투)의 대상 거점 합산을 총발생량 목표와 견줌 (docs/decisions/205)
   const W50 = Object.entries(CONFIG.wasteRoadmap || {}).map(([y, [tot, rec]]) => ({ y, tot, rec, net: +(tot - (rec || 0)).toFixed(3) }));
   const waste50Of = y => W50.find(r => r.y === String(y))?.tot ?? null;   // 그 해 총발생량 목표 (없는 해는 null)
-  const W50_WHY = '봉투 실적과 기준이 달라 판정하지 않아요';
+  const W50_NOTE = `목표 = 기관 로드맵 총발생량 · 실적은 지금 종량제 봉투만 들어 있어요 · ${CONFIG.wasteRoadmapNote}`;
+  const srcWaste50 = y => [{ k: '기관 전체 총발생량 목표', v: waste50Of(y) != null ? `${fq(waste50Of(y))}t` : null, kind: 'fix', from: '2050 폐기물 감축·자원순환 로드맵' }, { k: `${yrShort(y)} 발생량`, ...S_IN_W }];
   function drawWaste50(chart) {
     $('h-wrm50-panel').hidden = !W50.length;
-    $('h-wrm-foot').textContent = W50.length ? `※ ${CONFIG.wasteRoadmapNote} · 봉투 실적은 재는 범위가 달라 이 로드맵과 견주지 않아요 · 30년부터는 5년 간격` : '';
+    $('h-wrm-foot').textContent = W50.length ? `※ ${CONFIG.wasteRoadmapNote} · 실적은 지금 종량제 봉투만 들어 있어요 · 30년부터는 5년 간격` : '';
     if (chart) chart.data.labels = W50.map(r => yrShort(r.y));
     const [net, rec] = [cssVar('--chart-elec'), cssVar('--chart-re')], bar = { type: 'bar', stack: 'w', borderRadius: 2, maxBarThickness: 40 };
     setChart(chart, 'h-chart-wrm50', 'h-cwr50-empty', [
