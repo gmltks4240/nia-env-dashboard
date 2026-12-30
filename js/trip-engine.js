@@ -851,7 +851,20 @@
     }
     return out('D', 'D 추정', f < 65000 ? 1 : 2, tripR1(Math.min(f / TRIP_RATE, TRIP_KM_CAP)), '운임÷km당 운임(151.7원/km)');
     };
+    //  같은 도시·금액의 승차권 경로(B). 승차권끼리 거리가 5% 안에서 다르면 모른다고 하지 않고 긴 쪽을 쓴다 — B 는 추정이라 허용한다(A 의 오차 0 은 그대로 · 099)
+    const nearHit = () => {
+      if (!labs) return null;
+      const cs = [...new Set([...O, ...D])].sort(), k = `${cs.join('|')}|${f}`, inP = t => !t.period || t.period === period;
+      const near = cs.length > 1 && !O.some(x => D.includes(x)) ? labs.items.filter(l => l.key === k && inP(l) && !l.noext) : [];
+      if (!near.length || !near.every(l => (l.date || l.near) && !l.only && !l.unless)) return null;
+      const kms = [...near, ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f && inP(t))].map(t => t.km);
+      const hi = Math.max(...kms), l = near.find(t => t.km === hi);
+      if (!l || hi - Math.min(...kms) > 0.05 * hi) return null;
+      return { ...out('B', 'B 같은 도시·금액의 승차권 확인 경로', l.legs, l.km, `${l.basis} · 이 행의 승차권은 아님(같은 도시·금액)`), near: l.id };
+    };
     const r0 = base(f);
+    //  승차권에서 본 경로가 운임표만 보고 맞춘 조합(B·C)보다 앞선다 — 77,300 은 '광명+서대구' 로 맞춰 두었는데 승차권은 서울+영등포였다
+    if (r0.grade !== 'A') { const h = nearHit(); if (h) return h; }
     if (r0.grade === 'C' || r0.grade === 'D') { const v = tripVia(f, O, D); if (v && period === '전') return out('B', 'B 오송 환승 운임 합', v.legs, v.km, v.basis); }
     if (r0.grade !== 'D') return r0;
     for (let k = 2; k <= 5; k++) {
@@ -873,13 +886,6 @@
     //  **날짜를 묶어 둔 승차권 라벨과 도시·금액이 같으면 B** (2026-12-29 사용자 결정 · docs/decisions/096).
     //   near = 다른 행의 승차권에서 본 운임을 이 도시·금액에 옮겨 적은 것 — A 로는 쓰지 않고 여기서 B 로만 쓴다(docs/decisions/099)
     //   한 장만 본 금액이라 A 는 아니다. 라벨·경로표의 거리가 하나로 모일 때만 쓰고(081), 합이 안 맞던 승차권(noext)은 뺀다
-    if (labs) {
-      const cs = [...new Set([...O, ...D])].sort(), k = `${cs.join('|')}|${f}`, inP = t => !t.period || t.period === period;
-      const near = cs.length > 1 && !O.some(x => D.includes(x)) ? labs.items.filter(l => l.key === k && inP(l)) : [];
-      const kms = new Set([...near, ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f && inP(t))].map(t => t.km));
-      if (near.length && kms.size === 1 && near.every(l => (l.date || l.near) && !l.noext && !l.only && !l.unless))
-        return { ...out('B', 'B 같은 도시·금액의 승차권 확인 경로', near[0].legs, near[0].km, `${near[0].basis} · 이 행의 승차권은 아님(같은 도시·금액)`), near: near[0].id };
-    }
     return r0;
   }
   /* 운임 대조 — 분류(사람·AI·규칙)가 맞는지 교통비로 검산. 장소를 정하는 데는 쓰지 않음(등급 B가 자기 자신을 확인하게 되므로) */
