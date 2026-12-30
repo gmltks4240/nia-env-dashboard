@@ -333,6 +333,14 @@ button.sb-btn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .rm-ms .rm-law.warn{font-style:normal;color:var(--amber)}
 .rm-arrow{align-self:center;color:var(--muted);font-size:13px}
 .rm-panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+/* 중기·장기를 한 번에 하나만 (단추로 바꿈) — 둘을 나란히 놓으면 카드 하나가 화면을 다 먹었다 */
+/* 온실가스·RE100 로드맵 카드를 좌우로 (중기·장기를 단추로 바꾼 자리에 카드를 나란히 놓는다) */
+.rm-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.rm-pair>.chart-wide{grid-column:auto}
+@media(max-width:1120px){.rm-pair{grid-template-columns:minmax(0,1fr)}}
+.rm-panels.rm-one{grid-template-columns:minmax(0,1fr)}
+.rm-one .chart-box{height:240px}
+.rm-view{margin-bottom:10px}
 .rm-h4{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:6px}
 .rm-h4-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin-bottom:6px}
 .rm-h4-row .rm-h4{margin-bottom:0}
@@ -2196,6 +2204,7 @@ body.intro-min .welcome-banner .wb-text p,body.intro-min .tab-banner span{displa
 body.intro-min .site-info .si-desc{display:none}
 body.intro-min .tab-desc{display:none}
 body.intro-min .site-info .si-items{display:none}
+body.intro-min .read-chart-summary p{display:none}   /* 그래프 요약의 설명 문장 (숫자 줄은 늘 보임) */
 body.intro-min .sec-unit .mb-legend{display:none}
 body.intro-min :is(#tab-dashboard,#tab-history) :is(.chart-note,.sec-note,.k-why){display:none}
 @media(max-width:640px){   /* 좁은 화면: [접기]는 오른쪽 위 구석에 — 설명 글이 좁아지지 않게 */

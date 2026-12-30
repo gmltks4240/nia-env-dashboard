@@ -1140,6 +1140,18 @@
       (ghgRange[k] ? '<button type="button" data-reset="1" title="처음 기간으로">전체</button>' : '');
     box.dataset.k = k;
   }
+  /* 로드맵 그래프: 2030 중기 ↔ 2050 장기를 단추로 바꿔 본다 (한 번에 하나만)
+     둘을 나란히 두면 카드 하나가 화면을 거의 다 먹어 아래 내용이 안 보였다. 접었다 펴는 방법도 봤지만
+     '지금 무엇을 보고 있나' 가 드러나지 않아 단추(한쪽만 눌린 상태)로 했다. */
+  document.querySelectorAll('.rm-view').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-view]'); if (!b) return;
+    const panels = seg.parentElement.querySelector('.rm-panels'); if (!panels) return;
+    seg.querySelectorAll('button[data-view]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    [...panels.children].forEach(p => {
+      p.hidden = p.dataset.view !== b.dataset.view;
+      if (!p.hidden) p.querySelectorAll('canvas').forEach(c => window.Chart?.getChart(c)?.resize());   // 숨은 동안 크기가 0 이던 그래프를 다시 맞춤
+    });
+  }));
   ['h-rng-mid', 'h-rng-long'].forEach(id => {
     $(id).addEventListener('change', e => {
       const box = $(id), [f, t] = [...box.querySelectorAll('select')].map(x => x.value), end = e.target.dataset.end;
