@@ -316,18 +316,18 @@
   let calcFrom = null;
   //  '' 올해 현황 · 'y-' 실적 조회 그 해 자세히 (올해 현황 화면 복제라 id 앞에 y-) · 'c-' 연도별 비교 · 'g-' 목표·로드맵
   const calcP = card => card.dataset.calcP ?? (card.closest('#y-yv') ? 'y-' : '');
-  const cNum = v => { const [i, d] = fq(v).split('.'); return d ? `${i}<small>.${d}</small>` : i; };
+  const cNum = (v, u) => { const [i, d] = fu(v, u).split('.'); return d ? `${i}<small class="cd">.${d}</small>` : i; };
   const cPct = (v, tot) => tot > 0 ? fmt(v / tot * 100, 1) : null;
   // 거점별 가로 막대
-  const calcBars = items => {
+  const calcBars = (items, u) => {
     const max = Math.max(1e-9, ...items.map(i => Math.abs(i.v)));
     return '<div class="calc-bars">' + items.map(i =>
       `<span class="cb-k">${i.col ? `<i style="background:${i.col}"></i>` : ''}${esc(i.k)}</span>` +
       `<span class="cb-b"><i style="width:${(Math.abs(i.v) / max * 100).toFixed(1)}%${i.col ? `;background:${i.col}` : ''}"></i></span>` +
-      `<span class="cb-v">${cNum(i.v)}</span>`).join('') + '</div>';
+      `<span class="cb-v">${cNum(i.v, u)}</span>`).join('') + '</div>';
   };
-  // 월별 막대 위 숫자 — 칸이 좁아 짧게 (100 이상 정수 · 10 이상 소수 한 자리 · 그 밖 두 자리 · 0은 0)
-  const mLbl = v => { const a = Math.abs(v); return !a ? '0' : a >= 100 ? fmt(v, 0) : a >= 10 ? fmt(v, 1) : fmt(v, 2); };
+  // 월별 막대 위 숫자 — 온실가스는 셋째 자리까지 · 그 밖은 자릿수가 길어(kWh 등) 짧게 (100 이상 정수 · 10 이상 소수 한 자리 · 그 밖 두 자리 · 0은 0)
+  const mLbl = (v, u) => { const a = Math.abs(v); return !a ? '0' : isGhgU(u) ? fg(v) : a >= 100 ? fmt(v, 0) : a >= 10 ? fmt(v, 1) : fmt(v, 2); };
   // 월별 세로 막대 (자료가 있는 달만 칠하고, 1~12월 자리는 늘 보여 줌 → 어느 달이 비었는지 한눈에) · 막대 위에 값
   const calcMonths = (months, unit) => {
     const by = Object.fromEntries(months.map(m => [m.m, m.v]));
@@ -337,16 +337,16 @@
     for (let m = 1; m <= Math.max(12, last); m++) {
       const v = by[m], h = v == null ? 0 : Math.max(3, Math.abs(v) / max * 100);
       cols.push(`<span class="cm-col${v == null ? ' cm-0' : ''}${v != null && Math.abs(v) === max ? ' cm-max' : ''}"` +
-        ` title="${esc(`${m}월 ${v == null ? '자료 없음' : `${fq(v)} ${unit}`}`)}">` +
-        `<span class="cm-slot">${v == null ? '' : `<b class="cm-v">${mLbl(v)}</b>`}<i class="cm-b" style="height:${v == null ? '2px' : h.toFixed(1) + '%'}"></i></span><span class="cm-m">${m}</span></span>`);
+        ` title="${esc(`${m}월 ${v == null ? '자료 없음' : `${fu(v, unit)} ${unit}`}`)}">` +
+        `<span class="cm-slot">${v == null ? '' : `<b class="cm-v">${mLbl(v, unit)}</b>`}<i class="cm-b" style="height:${v == null ? '2px' : h.toFixed(1) + '%'}"></i></span><span class="cm-m">${m}</span></span>`);
     }
     const mx = months.find(m => Math.abs(m.v) === max);
     return `<div class="cm-chart">${cols.join('')}</div>` +
-      `<div class="cm-note">${mx ? `가장 많은 달 <b style="color:var(--green)">${mx.m}월 ${fq(mx.v)}</b> ${esc(unit)}` : '—'}</div>`;
+      `<div class="cm-note">${mx ? `가장 많은 달 <b style="color:var(--green)">${mx.m}월 ${fu(mx.v, unit)}</b> ${esc(unit)}` : '—'}</div>`;
   };
   // 계산식 한 줄: (A + B) ÷ C × 100 = 값
-  const calcEq = f => {
-    const part = o => `<span class="eq-p${o.r ? ' eq-r' : ''}"><b>${o.v == null ? '—' : typeof o.v === 'number' ? cNum(o.v) : esc(o.v)}` +
+  const calcEq = (f, unit) => {
+    const part = o => `<span class="eq-p${o.r ? ' eq-r' : ''}"><b>${o.v == null ? '—' : typeof o.v === 'number' ? cNum(o.v, o.u === 't' && unit !== 'ton' ? 'tCO₂eq' : o.u) : esc(o.v)}` +
       `${o.u ? `<small>${esc(o.u)}</small>` : ''}</b><span>${esc(o.k)}</span></span>`;
     // parts의 한 칸이 { group: [...] }이면 괄호로 묶어서 그림 — (자가 + 구매) ÷ 총 전력 처럼
     const seq = ps => ps.map((o, i) => (i ? `<span class="eq-o">${esc(o.op || '+')}</span>` : '') +
@@ -363,7 +363,7 @@
   // 목표와 견주기 — vs = { k: '26년 연말 예측', v, t, tk: '법적 목표', unit, gu: 't', lower, est, d }
   function vsStrip(vs) {
     if (!vs || vs.v == null || vs.t == null) return '';
-    const ok = vs.lower ? vs.v <= vs.t : vs.v >= vs.t, d = vs.d ?? 1, pct = vs.unit === '%';
+    const ok = vs.lower ? vs.v <= vs.t : vs.v >= vs.t, d = vs.d ?? (isGhgU(vs.unit) ? DQ : 1), pct = vs.unit === '%';
     const f = x => pct ? `${fmt(x, d)}%` : fmt(x, d), gap = `${fmt(Math.abs(vs.v - vs.t), d)}${pct ? '%p' : vs.gu || ''}`;
     const ft = x => pct && Number.isInteger(x) ? `${x}%` : f(x);   // 정부 목표처럼 정수 %는 그대로
     const max = Math.max(vs.v, vs.t) * 1.1 || 1;
@@ -404,7 +404,7 @@
     const max = Math.max(1e-9, ...f.months.map(m => (m.act || 0) + (m.pred || 0)));
     const cols = f.months.map(m => { const a = m.act || 0, p = m.pred || 0;
       return `<span class="fm${p > 0 ? ' pred' : ''}" title="${esc(`${m.m}월 · 실적 ${a ? fv(a) : '—'}${p ? ` · 예측 ${fv(p)}` : ''} ${u}`)}"><span class="fm-slot">` +
-        (a + p > 0 ? `<b class="fm-v">${mLbl(a + p)}</b>` : '') +
+        (a + p > 0 ? `<b class="fm-v">${mLbl(a + p, u)}</b>` : '') +
         (p > 0 ? `<i class="fm-p" style="height:${(p / max * 100).toFixed(1)}%"></i>` : '') +
         (a > 0 ? `<i class="fm-a" style="height:${(a / max * 100).toFixed(1)}%"></i>` : '') +
         `</span><span class="fm-m">${m.m}</span></span>`; }).join('');
@@ -415,7 +415,8 @@
       `<div class="cfc-leg"><span><i></i>입력된 실적</span><span><i class="p"></i>남은 달 예측</span></div>` +
       gapTxt.map(t => `<div class="cfc-gap">⚠ ${esc(t)}</div>`).join('') +
       (parts.length ? '<div class="calc-tw"><table class="calc-tbl"><thead><tr><th>항목</th><th>지금까지 실적</th><th>남은 달 예측</th><th>연말</th></tr></thead><tbody>' +
-        parts.map(p => { const uu = p.u ?? u, n = x => x ? `${fmt(x, p.d ?? d)}<span class="ct-u">${esc(uu)}</span>` : '—';
+        parts.map(p => { const uu = p.u ?? (isGhgU(u) ? '' : u),   // 온실가스 단위는 제목 옆에 이미 있음 — 칸마다 되풀이하면 좁은 화면에서 표가 잘림
+           n = x => x ? `${fmt(x, p.d ?? d)}<span class="ct-u">${esc(uu)}</span>` : '—';
           return `<tr${p.strong ? ' class="ct-sum"' : ''}><td class="ct-nm">${p.col ? `<i style="background:${p.col}"></i>` : ''}${esc(p.k)}${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</td>` +
             `<td class="ct-n">${n(p.act)}</td><td class="ct-n" style="color:var(--chart-pred)">${n(p.pred)}</td><td class="ct-n ct-val">${n((p.act || 0) + (p.pred || 0))}</td></tr>`; }).join('') +
         '</tbody></table></div>' : '') +
@@ -441,7 +442,7 @@
     if (/^k-(total|s1|s2|elec|gas|heat|gasoline|diesel)/.test(k)) return [{ k: '사용량', ...S_IN_E }, S_EF];
     if (/^k-s3|^k-waste/.test(k)) return [{ k: '봉투 매수', ...S_IN_W }, { k: '환산', kind: 'fix', from: '봉투 용량(L) × 0.174 kg/L · 소각 배출계수' }];
     if (/^k-re-(kwh|buy)|^k-regen/.test(k)) return [{ k: k.includes('buy') ? '구매량' : '발전량', ...S_IN_E }];
-    if (k === 'k-tgt-base') return [S_SET('기준배출량', c.value != null ? `${fq(c.value)} t` : null)];
+    if (k === 'k-tgt-base') return [S_SET('기준배출량', c.value != null ? `${fg(c.value)} t` : null)];
     if (/^k-ev|^k-pue|^k-cloud|^k-water/.test(k)) return [{ k: '입력값', ...S_IN_M }];
     return isCurFc ? [{ k: '지금까지 실적', ...S_IN_E }, S_FC()] : [];
   }
@@ -500,7 +501,7 @@
       ? `<span class="cs-v">${esc(c.valueTxt)}<span class="cs-u">${esc(u)}</span></span>${c.valueK ? `<span class="cs-amt">${esc(c.valueK)}</span>` : ''}`
       : c.value == null
       ? `<span class="ds-none">${esc(c.empty || '입력된 자료가 없어요')}</span>`
-      : `<span class="cs-v">${cNum(c.value)}<span class="cs-u">${esc(u)}</span></span>` +
+      : `<span class="cs-v">${cNum(c.value, u)}<span class="cs-u">${esc(u)}</span></span>` +
         (c.valueK ? `<span class="cs-amt">${esc(c.valueK)}</span>` : '') +
         (c.amt ? `<span class="cs-amt">사용량 ${fq(c.amt.v)} ${esc(c.amt.u)}</span>` : '');
     // 목표와 견주기 — 값 바로 아래 (연말 예측·실적이 목표를 맞추나)
@@ -522,11 +523,11 @@
           `<span><i style="background:${typeCol(r.k)}"></i>${esc(r.k)} <b>${fmt(r.ghg / tot * 100, 1)}%</b></span>`).join('') + '</div></div>');
     }
     // ② 계산식 (비율·목표 카드)
-    if (c.formula) out.push(calcEq(c.formula));
+    if (c.formula) out.push(calcEq(c.formula, u));
     // ④ 사실 목록 (목표 카드: 기준연도·감축률·실적 등) — factsFirst면 미리 만든 블록보다 먼저
     const factsHtml = () => !c.facts?.length ? '' : `<div class="calc-sec"><h4><span>${esc(c.factsTitle || '기준')}</span></h4><table class="calc-tbl"><tbody>` +
       c.facts.map(f => `<tr><td class="ct-nm" style="font-weight:500;color:var(--text2)">${esc(f.k)}</td>` +
-        `<td class="ct-n ct-val">${f.v == null ? '—' : (typeof f.v === 'number' ? cNum(f.v) : esc(f.v))}<span class="ct-u">${esc(f.u || '')}</span></td></tr>`).join('') +
+        `<td class="ct-n ct-val">${f.v == null ? '—' : (typeof f.v === 'number' ? cNum(f.v, f.u) : esc(f.v))}<span class="ct-u">${esc(f.u || '')}</span></td></tr>`).join('') +
       '</tbody></table></div>';
     if (c.factsFirst) out.push(factsHtml());
     // ②-1 미리 만든 블록 (전망: 목표와 견주기 · 에너지원별 셈 · 태양광 설비)
@@ -540,10 +541,10 @@
         rows.map(r => `<tr><td class="ct-nm"><i style="background:${typeCol(r.k)}"></i>${esc(r.k)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</td>` +
           `<td class="ct-n">${fq(r.amt)}<span class="ct-u">${esc(r.amtU || '')}</span></td>` +
           `<td class="ct-eq"${r.factor ? ` title="${esc(r.factor)}"` : ''}>${esc(shortEf(r.factor))}</td>` +
-          `<td class="ct-n ct-val">${cNum(r.ghg)}</td>` +
+          `<td class="ct-n ct-val">${cNum(r.ghg, u)}</td>` +
           (many ? `<td class="ct-share"><span class="ct-sbar"><span class="sb"><i style="width:${(r.ghg / tot * 100).toFixed(1)}%;background:${typeCol(r.k)}"></i></span><b>${cPct(r.ghg, tot)}%</b></span></td>` : '') +
           '</tr>').join('') +
-        (many ? `<tr class="ct-sum"><td>합계</td><td></td><td class="ct-eq"></td><td class="ct-n">${cNum(tot)}</td><td class="ct-share"><span class="ct-sbar"><b>100%</b></span></td></tr>` : '') +
+        (many ? `<tr class="ct-sum"><td>합계</td><td></td><td class="ct-eq"></td><td class="ct-n">${cNum(tot, u)}</td><td class="ct-share"><span class="ct-sbar"><b>100%</b></span></td></tr>` : '') +
         '</tbody></table></div>');
     }
     if (!c.factsFirst) out.push(factsHtml());
@@ -567,7 +568,7 @@
     });
     // ⑤ 거점별 · 월별 (넓은 화면에서는 나란히)
     const half = [];
-    if (c.sites?.length > 1) half.push(`<div class="calc-sec"><h4><span>거점별</span><em>${esc(u)}</em></h4>` + calcBars(c.sites.map(x => ({ k: x.k, v: x.ghg, col: x.col }))) + '</div>');
+    if (c.sites?.length > 1) half.push(`<div class="calc-sec"><h4><span>거점별</span><em>${esc(u)}</em></h4>` + calcBars(c.sites.map(x => ({ k: x.k, v: x.ghg, col: x.col })), u) + '</div>');
     if (c.months?.length) half.push(`<div class="calc-sec"><h4><span>월별</span><em>${esc(u)}</em></h4>` + calcMonths(c.months, u) + '</div>');
     out.push(...half);   // 위아래로 — 월별은 막대 위 숫자가 들어가도록 넓게
     // 숫자 출처 · 어디서 보나 (모든 팝업)
@@ -642,7 +643,7 @@
   const drillEditing = () => !!drillCtx && !drillLocked() && drillMode === 'edit';
   const thisYM = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
   const siteHd = s => `<span class="nm-l">${s}</span><span class="nm-s">${SITE_SHORT[s] || s}</span>`;   // 좁은 화면 = 짧은 이름
-  const numHtml = v => { const [i, d] = fq(v).split('.'); return d ? `${i}<small>.${d}</small>` : i; };   // 큰 숫자: 소수 부분은 조금 작게
+  const numHtml = (v, u) => { const [i, d] = fu(v, u).split('.'); return d ? `${i}<small>.${d}</small>` : i; };   // 큰 숫자: 소수 부분은 조금 작게
   const DRILL_TYPES = Object.keys(GHG);
   const drillTypes = sites => DRILL_TYPES.filter(t => sites.some(s => !itemNA(s, t)));
   const recsAt = (ym, site, t) => energyRecs.filter(r => r.date === ym && r.site === site && r.type === t);
@@ -717,12 +718,12 @@
       const kg = sumBy(rs, wKg); tk += kg;
       return `<tr data-month="${m}"><td class="dc-name">${i + 1}월</td>` +
         `<td class="dr-cell dr-bags">${Object.entries(by).sort((x, y) => x[0] - y[0]).map(([sz, q]) => bag(sz, q)).join('')}</td>` +
-        `<td class="dr-cell"><span class="dr-v">${fq(kg)}</span></td><td class="dr-cell dc-wg"><span class="dr-v">${fq(wasteGhg(kg / 1000, si))}</span></td>` +
+        `<td class="dr-cell"><span class="dr-v">${fq(kg)}</span></td><td class="dr-cell dc-wg"><span class="dr-v">${fg(wasteGhg(kg / 1000, si))}</span></td>` +
         (noteCol ? `<td class="dr-cell dr-note dc-wn">${esc(rs.map(r => r.note || '').find(Boolean) || '')}</td>` : '') + '</tr>';
     }).join('');
     return `<table class="dr-tbl dr-waste view"><thead><tr><th class="dc-name">월</th><th>산 봉투<small>규격 × 매수</small></th><th>발생량<small>kg</small></th><th class="dc-wg">배출량<small>tCO₂eq</small></th>${noteCol ? '<th class="dc-wn">비고</th>' : ''}</tr></thead>` +
       `<tbody>${body}</tbody>` + (any ? `<tfoot><tr class="dr-tot"><td class="dc-name">합계</td><td class="dr-bags">${Object.entries(tq).sort((x, y) => x[0] - y[0]).map(([sz, q]) => bag(sz, q, '')).join('')}</td>` +
-        `<td><span class="dr-v">${fq(tk)}</span></td><td class="dc-wg"><span class="dr-v">${fq(wasteGhg(tk / 1000, si))}</span></td>${noteCol ? '<td class="dc-wn"></td>' : ''}</tr></tfoot>` : '') + '</table>';
+        `<td><span class="dr-v">${fq(tk)}</span></td><td class="dc-wg"><span class="dr-v">${fg(wasteGhg(tk / 1000, si))}</span></td>${noteCol ? '<td class="dc-wn"></td>' : ''}</tr></tfoot>` : '') + '</table>';
   }
   // 전년 같은 칸(거점|에너지원|월)의 온실가스 — 요약의 전년 비교용 (팝업을 그릴 때 한 번 모아 둠)
   function drillPrevMap(c) {
@@ -735,7 +736,7 @@
   }
   // 요약 카드: 이름 · 큰 숫자 · 단위 · 전년 대비 (+ 거점별 칸)
   const dsMain = (k, sub, v, unit, yo, cmp, none) => `<div class="ds-main"><div class="ds-k">${k}${sub ? `<small>${sub}</small>` : ''}</div><div class="ds-v">` +
-    (v == null ? `<span class="ds-none">${none}</span>` : `<b>${numHtml(v)}</b><span class="ds-u">${unit}</span>${yo == null ? '' : `${yoyPill({ v: yo })}<span class="ds-cmp">${cmp}</span>`}`) + '</div></div>';
+    (v == null ? `<span class="ds-none">${none}</span>` : `<b>${numHtml(v, unit)}</b><span class="ds-u">${unit}</span>${yo == null ? '' : `${yoyPill({ v: yo })}<span class="ds-cmp">${cmp}</span>`}`) + '</div></div>';
   // 폐기물 요약: 그 해 발생량 + 전년 같은 달들 대비 · 배출량
   function wasteSummary(yr, si) {
     const rs = wasteRecs.filter(r => r.date?.startsWith(yr) && r.site === si);
@@ -743,7 +744,7 @@
     const kg = sumBy(rs, wKg), ms = new Set(rs.map(r => r.date.slice(5, 7)));
     const prs = wasteRecs.filter(r => r.date?.startsWith(String(+yr - 1)) && r.site === si && ms.has(r.date.slice(5, 7))), pkg = sumBy(prs, wKg);
     return dsMain(`${yrShort(yr)} 폐기물 발생량`, `${ms.size}개월`, kg / 1000, 'ton', prs.length && pkg > 0 ? (kg - pkg) / pkg * 100 : null, ms.size < 12 ? `전년 같은 ${ms.size}개월 대비` : '전년 대비') +
-      `<div class="ds-sites"><div class="ds-site"><span>배출량 (Scope 3)</span><b>${fq(wasteGhg(kg / 1000, si))}<small>tCO₂eq</small></b></div></div>`;
+      `<div class="ds-sites"><div class="ds-site"><span>배출량 (Scope 3)</span><b>${fg(wasteGhg(kg / 1000, si))}<small>tCO₂eq</small></b></div></div>`;
   }
   // 값이 바뀔 때마다 (보기 화면은 그릴 때 한 번): 합계 · 온실가스 열 · 달마다 온실가스 · 요약 카드 · 바뀐 칸 표시
   function drillRecalc() {
@@ -769,16 +770,16 @@
     // 온실가스 환산 (에너지원별 · 거점별): 배출원 = tCO₂eq · 자가발전·회생제동 = 회피 배출량(초록) · 구매 = —
     body.querySelectorAll('[data-g-t]').forEach(td => {
       const t = td.dataset.gT, s = td.dataset.gSite, xs = xsOf(el => el.dataset.t === t && (!s || el.dataset.site === s)), g = xs.length ? co2Of(t, sumArr(xs)) : null;
-      td.innerHTML = g == null ? empty : `<span class="dr-v${isAvoid(t) ? ' avoid' : ''}">${isAvoid(t) ? '회피 ' : ''}${fq(g)}</span>`;
+      td.innerHTML = g == null ? empty : `<span class="dr-v${isAvoid(t) ? ' avoid' : ''}">${isAvoid(t) ? '회피 ' : ''}${fg(g)}</span>`;
     });
     const emOf = f => cells.filter(el => isEmit(el.dataset.t) && f(el) && val(el) != null), ghgOf = xs => sumBy(xs, el => calcGHG(el.dataset.t, val(el)));
     // 그 해: 달마다 온실가스 = 막대(가장 많은 달 대비) + 값
     const ymTd = [...body.querySelectorAll('[data-ghg-ym]')], ymV = ymTd.map(td => { const xs = emOf(el => el.dataset.ym === td.dataset.ghgYm); return xs.length ? ghgOf(xs) : null; });
     const ymMax = Math.max(1e-9, ...ymV.filter(v => v != null));
     ymTd.forEach((td, i) => { td.innerHTML = ymV[i] == null ? empty
-      : `<span class="dr-mb"><span class="dr-mbar"><i style="width:${(ymV[i] / ymMax * 100).toFixed(1)}%"></i></span><span class="dr-v">${fq(ymV[i])}</span></span>`; });
+      : `<span class="dr-mb"><span class="dr-mbar"><i style="width:${(ymV[i] / ymMax * 100).toFixed(1)}%"></i></span><span class="dr-v">${fg(ymV[i])}</span></span>`; });
     const em = emOf(() => true), tot = ghgOf(em);
-    body.querySelectorAll('[data-ghg-all]').forEach(td => { td.innerHTML = em.length ? `<span class="dr-v">${fq(tot)}</span>` : empty; });
+    body.querySelectorAll('[data-ghg-all]').forEach(td => { td.innerHTML = em.length ? `<span class="dr-v">${fg(tot)}</span>` : empty; });
     // 요약 카드: 온실가스 합계 + 전년 같은 칸(거점·에너지원·달)끼리 비교 · 세 거점이면 거점별
     let cc = 0, pp = 0;
     em.forEach(el => { const k = `${el.dataset.site}|${el.dataset.t}|${el.dataset.ym.slice(5, 7)}`;
@@ -790,7 +791,7 @@
     const sitesHtml = c.kind !== 'month' || c.sites.length < 2 ? '' : '<div class="ds-sites">' + c.sites.map(s => {
       const xs = emOf(el => el.dataset.site === s);
       return `<div class="ds-site${xs.length ? '' : fut ? ' none fut' : ' none'}"><span><i class="sb-dot" style="background:${SITE_COL[s]}"></i>${siteHd(s)}</span>` +
-        `<b>${xs.length ? `${fq(ghgOf(xs))}<small>t</small>` : fut ? '—' : '미입력'}</b></div>`; }).join('') + '</div>';
+        `<b>${xs.length ? `${fg(ghgOf(xs))}<small>t</small>` : fut ? '—' : '미입력'}</b></div>`; }).join('') + '</div>';
     $('drill-sum').innerHTML = dsMain(k, 'Scope 1+2', em.length ? tot : null, 'tCO₂eq', pp > 0 ? (cc - pp) / pp * 100 : null, cmp,
       edit ? '칸에 사용량을 넣으면 바로 계산돼요' : '입력된 자료가 없어요') + sitesHtml;
     drillInfo();

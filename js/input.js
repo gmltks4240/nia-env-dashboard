@@ -21,7 +21,7 @@
     energyRecs
       .filter(r => r.date?.startsWith(yr) && r.site === si && r.type === ty)
       .forEach(r => { const m = r.date?.split('-')[1]; if (m) existing[m] = r; });
-    const ghgText = a => (!isEmit(ty) || !f) ? '' : fq(calcGHG(ty, a)) + ' tCO₂eq';
+    const ghgText = a => (!isEmit(ty) || !f) ? '' : fg(calcGHG(ty, a)) + ' tCO₂eq';
 
     tb.innerHTML = Array.from({ length: 12 }, (_, i) => {
       const m = pad(i + 1), ex = existing[m], na = !ex && isNaCell(si, ty, `${yr}-${m}`);
@@ -64,7 +64,7 @@
     tf.innerHTML = `<tr class="total-row">
       <td class="m-label">합계</td>
       <td style="font-family:var(--fdata);font-size:13px;padding:8px 8px">${fq(totalAmt)} ${f ? f.unit : ''}</td>
-      <td class="m-ghg">${!isEmit(ty) ? '' : fq(totalGhg) + ' tCO₂eq'}</td>
+      <td class="m-ghg">${!isEmit(ty) ? '' : fg(totalGhg) + ' tCO₂eq'}</td>
       <td colspan="2"></td>
     </tr>`;
   }
@@ -132,7 +132,7 @@
       const out = k => tr.querySelector(`[data-out="${k}"]`);
       out('vol').textContent = has ? `${fq(vol)} L` : dash ? '해당없음' : '';
       out('kg').textContent  = has ? fq(kg) : '';
-      out('ghg').textContent = has ? fq(wasteGhg(kg / 1000, tbl.dataset.site)) : '';
+      out('ghg').textContent = has ? fg(wasteGhg(kg / 1000, tbl.dataset.site)) : '';
       if (has) { tv += vol; tkg += kg; any = true; }
     });
     // 수량을 적었는데 규격이 없는 열은 머리글을 빨갛게
@@ -143,7 +143,7 @@
       heads.map(h => `<td class="m-ghg wq-sum">${qty[h.dataset.col] != null ? `${fmt(qty[h.dataset.col], 0)}매` : ''}</td>`).join('') + `<td></td>
       <td class="m-ghg" style="text-align:right;color:var(--indigo)">${fq(tv)} L</td>
       <td class="m-ghg" style="text-align:right">${fq(tkg)} kg<div class="wg-ton">${fq(tkg / 1000)} ton</div></td>
-      <td class="m-ghg" style="text-align:right">${fq(wasteGhg(tkg / 1000, tbl.dataset.site))} tCO₂eq</td><td colspan="2"></td></tr>`;
+      <td class="m-ghg" style="text-align:right">${fg(wasteGhg(tkg / 1000, tbl.dataset.site))} tCO₂eq</td><td colspan="2"></td></tr>`;
   }
   // 저장: 바꾼 칸만 → { n: 저장 칸 수, d: 삭제 칸 수 } | false
   //  빈칸 = 그 규격 삭제 · 같은 규격이 여러 건이면 하나로 합침 · 머리글 L값을 바꾼 열은 옛 규격 행을 지우고 새 규격으로 다시 저장

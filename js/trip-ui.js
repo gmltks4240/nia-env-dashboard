@@ -100,7 +100,7 @@
     $('trip-summary').innerHTML = `<thead><tr><th>연도</th><th class="r">산정</th><th class="r">제외(0원)</th><th class="r">확정</th><th class="r">추정</th><th class="r">만 인·km</th><th class="r">배출량 tCO₂eq</th><th class="r">그중 추정</th></tr></thead><tbody>` +
       years.map(y => { const s = trip.summary.byYear[y];
         return `<tr data-year="${y}"><td>${y}${isClosed(y) ? ' ' + icn('lock') : ''}</td><td class="r">${n0(s.n)}</td><td class="r">${n0(s.excluded)}</td><td class="r">${pc(s.A, s.n)}</td><td class="r">${pc(s.B + s.C + s.D, s.n)}</td>
-          <td class="r">${(s.km / 1e4).toFixed(1)}</td><td class="r"><b>${(s.kg / 1000).toFixed(1)}</b></td><td class="r">${(s.kgEst / 1000).toFixed(1)}</td></tr>`; }).join('') + '</tbody>';
+          <td class="r">${(s.km / 1e4).toFixed(1)}</td><td class="r"><b>${fg(s.kg / 1000)}</b></td><td class="r">${fg(s.kgEst / 1000)}</td></tr>`; }).join('') + '</tbody>';
     tripRenderReview();
     const dm = new Map();
     trip.results.forEach(({ row, res }) => { if (res.grade !== 'D') return; const k = row.fare, o = dm.get(k) || { n: 0, basis: res.basis, ex: `${row.origin}→${row.dest}` }; o.n++; dm.set(k, o); });
@@ -179,7 +179,7 @@
         const o = prev[y]?.summary, s = trip.summary.byYear[y];
         if (!o) return [];
         const gone = Object.keys(o.months || {}).filter(k => !trip.summary.byMonth[k]).sort();
-        return size(s) >= size(o) && !gone.length ? [] : [`${y}년: ${n0(size(o))}건 → ${n0(size(s))}건 · ${((o.kg || 0) / 1000).toFixed(1)}t → ${(s.kg / 1000).toFixed(1)}t`
+        return size(s) >= size(o) && !gone.length ? [] : [`${y}년: ${n0(size(o))}건 → ${n0(size(s))}건 · ${fg((o.kg || 0) / 1000)}t → ${fg(s.kg / 1000)}t`
           + (gone.length ? `\n   빠지는 달: ${gone.map(k => `${Number(k.slice(5))}월`).join(', ')}` : '')];
       });
       if (warn.length && !await confirmBox('저장된 것보다 적은 자료예요. 바꿀까요?', '바꾸기',

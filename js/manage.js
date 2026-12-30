@@ -78,9 +78,9 @@
         : im ? `<span class="num">${mu === '대' ? fmt(r.value, 0) : fq(r.value)}</span> ${esc(mu)}`
         : `<span class="num">${esc(r.bagSize)}L×${esc(r.qty)}매</span> = <span class="num" style="color:var(--indigo)">${fq(r.bagSize*r.qty)}</span>L → <span class="num">${fq(r.weightTon)}</span>ton`;
       const ghg = im ? `<span style="color:var(--muted);font-size:11px">해당 없음</span>`
-        : !ie ? `<span class="num">${fq(r.ghg || 0)}</span> tCO₂eq`
+        : !ie ? `<span class="num">${fg(r.ghg || 0)}</span> tCO₂eq`
         : !isEmit(r.type) ? `<span style="color:var(--muted);font-size:11px">배출 없음</span>`
-        : `<span class="num">${fq(r.ghg)}</span> tCO₂eq`;
+        : `<span class="num">${fg(r.ghg)}</span> tCO₂eq`;
       const locked = isClosed((r.date || '').slice(0, 4)), dis = locked ? ' disabled title="마감된 연도라 고칠 수 없어요"' : '';
       // 누가: 마지막으로 바꾼 사람 · 입력/수정 · 날짜 (마우스를 올리면 처음 입력한 사람까지) — 변경 이력이 없으면 등록일
       const w = whoOf(recTable(r), r.id), nm = whoLabel(w);
@@ -357,8 +357,8 @@
     const pct = v => `${(+Number(v).toPrecision(12)).toLocaleString('ko-KR', { maximumFractionDigits: 3 })}%`;
     const lawS = (y, o) => o?.rate == null ? '없음' : `${o.tent ? '미확정 ' : !!gbOrig[y]?.tent !== !!gbM[y].tent ? '확정 ' : ''}${pct(o.rate)}`;
     const show = (arr, f) => arr.slice(0, 3).map(y => `${yrShort(y)} ${f(y, gbOrig[y])} → ${f(y, gbM[y])}`).join(' · ') + (arr.length > 3 ? ` 외 ${arr.length - 3}개` : '');
-    const parts = [[ch.b, '기준배출량', show(ch.b, (y, o) => o?.b == null ? '없음' : fq(o.b))], [ch.law, '법적 목표', show(ch.law, lawS)],
-                   [ch.own, '자체 목표', show(ch.own, (y, o) => o?.own == null ? '없음' : `${fq(o.own)}t`)]].filter(([a]) => a.length);
+    const parts = [[ch.b, '기준배출량', show(ch.b, (y, o) => o?.b == null ? '없음' : fg(o.b))], [ch.law, '법적 목표', show(ch.law, lawS)],
+                   [ch.own, '자체 목표', show(ch.own, (y, o) => o?.own == null ? '없음' : `${fg(o.own)}t`)]].filter(([a]) => a.length);
     const closed = [...new Set([...ch.b, ...ch.law, ...ch.own].filter(y => isClosed(y)).map(yrShort))];
     if (!(await confirmBox(`${parts.map(([a, k]) => `${k} ${a.length}개 연도`).join(' · ')}를 바꿀까요?`, '저장',
       `${parts.map(([, k, t]) => `${k}: ${t}`).join('\n')}\n감축 로드맵·목표 달성 현황이 다시 계산돼요.` +
@@ -518,12 +518,12 @@
     tb.innerHTML = ogYears().map(y => {
       const o = officialGhg[y] || {}, calc = yearCalcTotal(y);
       const diff = (o.total != null) ? (+o.total - calc) : null;
-      const diffTxt = diff == null ? '-' : (diff >= 0 ? '+' + fq(diff) : '△' + fq(Math.abs(diff)));
+      const diffTxt = diff == null ? '-' : (diff >= 0 ? '+' + fg(diff) : '△' + fg(Math.abs(diff)));
       return `<tr data-y="${y}"><td class="ct-nm">${esc(yrShort(y))}</td>` +
         `<td><input type="number" class="og-total" data-y="${y}" step="any" min="0" value="${o.total != null ? o.total : ''}" placeholder="미기록" ${ed ? '' : 'disabled'} aria-label="${y} 공식 확정"></td>` +
         `<td><input type="month" class="og-date" data-y="${y}" value="${esc(ogMonth(o.date))}" ${ed ? '' : 'disabled'} aria-label="${y} 확정일"></td>` +
         `<td><input type="text" class="og-note" data-y="${y}" maxlength="80" value="${esc(o.note || '')}" placeholder="예: NGMS 명세서 확정" ${ed ? '' : 'disabled'} aria-label="${y} 비고"></td>` +
-        `<td class="fl-f">${calc > 0 ? fq(calc) : '-'}</td><td class="fl-f">${diffTxt}</td></tr>`;
+        `<td class="fl-f">${calc > 0 ? fg(calc) : '-'}</td><td class="fl-f">${diffTxt}</td></tr>`;
     }).join('');
     $('og-save').disabled = !ed;
   }
@@ -539,7 +539,7 @@
     if (JSON.stringify(next) === JSON.stringify(officialGhg)) { showToast('바뀐 값이 없습니다', 'err'); return; }
     const ys = Object.keys(next).sort();
     if (!(await confirmBox('공식 확정 배출량을 저장할까요?', '저장',
-      (ys.length ? ys.map(y => `${yrShort(y)}: ${fq(next[y].total)} tCO₂eq`).join('\n') : '모든 연도 비움') +
+      (ys.length ? ys.map(y => `${yrShort(y)}: ${fg(next[y].total)} tCO₂eq`).join('\n') : '모든 연도 비움') +
       '\n대시보드 산정값과 나란히 비교에 쓰여요.', 'primary'))) return;
     setBusy($('og-save'), true);
     try {
@@ -756,7 +756,7 @@
       if (key === 'ghg_base') {   // 처음 저장(추가)은 기본값과 비교
         if (r.action === 'DELETE') return '저장한 값 삭제 (기본값으로)';
         const before = r.action === 'INSERT' ? GHG_BASE_DEFAULT : cleanBase(o.value) || {}, ch = baseChanges(before, cleanBase(n.value) || {});
-        return ch.map(c => `${c.y}년 ${c.a == null ? '없음' : fq(c.a)} → ${c.b == null ? '없음' : fq(c.b)}`).join(' · ')
+        return ch.map(c => `${c.y}년 ${c.a == null ? '없음' : fg(c.a)} → ${c.b == null ? '없음' : fg(c.b)}`).join(' · ')
           || (r.action === 'INSERT' ? '기본값 그대로 저장' : '변경 없음');
       }
       if (key === 'it_metrics') {   // 연도별 PUE·클라우드 전환률
@@ -778,7 +778,7 @@
       if (key === 'ghg_own') {   // 연도별 자체 목표배출량 (없는 해 = 기본 로드맵 값) — 기본값과 합친 값끼리 비교
         const def = Object.fromEntries(Object.entries(ROADMAP_DEFAULT).map(([y, x]) => [y, x.target])), eff = v => ({ ...def, ...(cleanBase(v) || {}) });
         const ch = baseChanges(r.action === 'INSERT' ? def : eff(o.value), r.action === 'DELETE' ? def : eff(n.value));
-        return ch.map(c => `${c.y}년 ${c.a == null ? '없음' : fq(c.a)} → ${c.b == null ? '없음' : fq(c.b)}`).join(' · ') || '변경 없음';
+        return ch.map(c => `${c.y}년 ${c.a == null ? '없음' : fg(c.a)} → ${c.b == null ? '없음' : fg(c.b)}`).join(' · ') || '변경 없음';
       }
       if (key === 'site_na') {   // 거점마다 '해당 없음'으로 바뀐 항목 / 다시 '해당'이 된 항목
         const a = cleanSiteNa(o.value) || SITE_NA_DEFAULT, b = cleanSiteNa(n.value) || SITE_NA_DEFAULT;

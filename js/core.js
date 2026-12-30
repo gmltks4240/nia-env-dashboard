@@ -233,6 +233,10 @@
   // 표시 전용(입력·저장 경로에서는 쓰지 않음). 정밀값이 필요한 곳은 fmt(n, d) 로 자릿수를 직접 준다.
   const fqDigits = n => { const a = Math.abs(n); return a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : DQ; };
   const fq       = n => (n === null || n === undefined || isNaN(n)) ? '—' : (+Number(n).toPrecision(12)).toLocaleString('ko-KR', { minimumFractionDigits: 0, maximumFractionDigits: fqDigits(n) });
+  // 온실가스(tCO₂eq) 표시는 크기와 상관없이 늘 소수 셋째 자리까지 (끝의 0도 남김 — 자리가 맞아야 위아래로 견주기 쉬움)
+  const fg       = n => fmt(n, DQ);
+  const isGhgU   = u => String(u ?? '').startsWith('tCO₂eq');
+  const fu       = (n, u) => isGhgU(u) ? fg(n) : fq(n);   // 단위를 보고 고름: 온실가스면 fg · 그 밖(kWh·ton 등)은 fq
   const roundD   = (n, d = DQ) => +(+Number(n).toPrecision(12)).toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: d });   // CSV용 숫자
   const fmtYM    = ym => { if(!ym) return '—'; const [y,m] = String(ym).split('-'); return m ? `${y}년 ${+m}월` : `${y}년`; };
   const fmtTs    = ts => ts ? new Date(ts).toLocaleDateString('ko-KR') : '—';
