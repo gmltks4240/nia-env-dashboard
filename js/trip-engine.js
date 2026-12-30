@@ -458,13 +458,18 @@
     if (area === '수서') return { grade: 'A', label: 'A 업무상 확정(방문처 기준 · 운임표)', legs: 1, km: 269.2, basis: 'SRT 동대구↔수서 편도 일반' };
     return { grade: 'B', label: 'B 운임표+구간 일치(방문처를 몰라 역을 못 가림)', legs: 1, km: 269.2, basis: 'SRT 동대구↔수서 편도 일반 — 같은 금액이 KTX 동대구–서울 15% 할인일 수도 있음' };
   }
+  //  바로 이 도시·금액의 승차권·경로표끼리 거리가 갈렸으면(5% 넘게) 모른다고 둔다(081 사용자 결정) — 많이 나온 쪽으로 덮지 않는다.
+  //   갈린 것 가운데 긴 쪽을 돌려준다(D 의 자리값)
+  function tripSplit(key, f) {
+    const own = [...(window.TRIP_LABELS?.items || []).filter(l => l.key === `${key}|${f}`), ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f)]
+      .filter(t => t.period !== '후').sort((a, b) => b.km - a.km);
+    return own.length && own[0].km - own[own.length - 1].km > 0.05 * own[0].km ? { hi: own[0], lo: own[own.length - 1].km } : null;
+  }
   //  같은 도시 조합의 승차권에서 나온 경로 가운데 구간별 운임 합이 교통비와 같은 것. 여럿이면 많이 나온 쪽, 같으면 긴 쪽
   function tripPathSeen(key, f) {
     const P = window.TRIP_PATHS, L = window.TRIP_LABELS?.items || [];
     if (!P || !L.length) return null;
-    //  바로 이 도시·금액의 승차권끼리 거리가 갈렸으면 모른다고 둔다(081 사용자 결정) — 많이 나온 쪽으로 덮지 않는다
-    const own = [...L.filter(l => l.key === `${key}|${f}` && l.period !== '후'), ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f && t.period !== '후')].map(t => t.km);
-    if (own.length && Math.max(...own) - Math.min(...own) > 0.05 * Math.max(...own)) return null;
+    if (tripSplit(key, f)) return null;
     const fits = legs => {
       let sums = new Set([0]);
       legs.forEach(k => { const next = new Set(); sums.forEach(a => (P.fares[k] || []).forEach(b => { if (a + b <= f) next.add(a + b); })); sums = next; });
@@ -899,7 +904,10 @@
     }
     //  **그래도 D 면 승차권에서 나온 적 있는 경로로 추정한다** (2026-12-30 사용자 설계 · docs/decisions/099) — 자리값보다 오차가 작다(11.7% → 6.8%).
     //   정확히 맞는 것은 절반 정도라 A 로는 쓰지 않는다
-    const h = labs && period === '전' ? tripPathSeen([...new Set([...O, ...D])].sort().join('|'), f) : null;
+    const key = [...new Set([...O, ...D])].sort().join('|'), split = labs && period === '전' && key.includes('|') ? tripSplit(key, f) : null;
+    //  실제로 나온 경로를 아는데 운임표 자리값을 쓸 까닭이 없다 — 41,800 은 승차권 셋이 270.9~288.9 인데 자리값은 324 였다
+    if (split) return out('D', 'D 추정', split.hi.legs, split.hi.km, `같은 도시·금액의 승차권마다 경로가 달라(${split.lo}~${split.hi.km}km) 확정하지 못함 — 긴 쪽을 자리값으로 둠`);
+    const h = labs && period === '전' ? tripPathSeen(key, f) : null;
     if (h) return out('B', 'B 승차권 경로 이력으로 추정', h.legs.length, h.km,
       `${h.legs.map(k => k.replace('|', '-')).join(' + ')} — 같은 구간의 승차권에서 나온 적 있는 경로(${h.n}장)로 추정. 이 행의 승차권은 아님`);
     return r0;
