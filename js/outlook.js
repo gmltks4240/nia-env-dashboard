@@ -1959,7 +1959,7 @@
   //  종량제 봉투 실적과 재는 범위가 달라 판정하지 않고 나란히만 보여 줌 (docs/decisions/205)
   const W50 = Object.entries(CONFIG.wasteRoadmap || {}).map(([y, [tot, rec]]) => ({ y, tot, rec, net: +(tot - (rec || 0)).toFixed(3) }));
   const waste50Of = y => W50.find(r => r.y === String(y))?.tot ?? null;   // 그 해 총발생량 목표 (없는 해는 null)
-  const W50_WHY = '봉투 실적과 기준이 달라 달성 여부는 판정하지 않아요';
+  const W50_WHY = '봉투 실적과 기준이 달라 판정하지 않아요';
   function drawWaste50(chart) {
     $('h-wrm50-panel').hidden = !W50.length;
     $('h-wrm-foot').textContent = W50.length ? `※ ${CONFIG.wasteRoadmapNote} · 봉투 실적은 재는 범위가 달라 이 로드맵과 견주지 않아요 · 30년부터는 5년 간격` : '';

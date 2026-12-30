@@ -92,6 +92,9 @@ def run():
         card = p.evaluate("()=>[...document.querySelectorAll('#gs-cards .gs-card')].find(c=>c.textContent.includes('폐기물 감축 목표'))?.textContent||''")
         ok(y is None or (y in card and "판정하지 않아요" in card), f"목표 카드에 기관 로드맵 값과 안내 — got '{card[:120]}'")
 
+        tick = p.evaluate("()=>{document.querySelector('.tab-btn[data-tab=dashboard]').click();const t=waste50Of(new Date().getFullYear());return [t==null, !!document.querySelector('#wt-chart .tg-tick.goal')]}")
+        ok(tick[0] or tick[1], f"올해 현황 폐기물 막대에 목표 눈금 — got {tick}")
+
         # ── 탭 순회 오류 확인 ──
         test_name("탭 순회")
         for tab in ("history", "roadmap", "outlook", "input", "dashboard"):

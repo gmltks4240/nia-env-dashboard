@@ -116,7 +116,7 @@
   const qFromGoal = (i, num, area, name) => ({
     area, n: name || i.g.k, st: i.st,
     v: i.j.v != null ? num(i.j.v, i.g.unit, i.g.cu) : null, t: (i.j.t ?? i.j.r) != null ? num(i.j.t ?? i.j.r, i.g.unit, i.g.cu) : null, ref: i.j.r != null,
-    nv: i.j.v, nt: i.j.t, up: !i.g.lower,   // 목표 대비 막대용 숫자 (lower = 적을수록 좋음)
+    nv: i.j.v, nt: i.j.t ?? i.j.r, up: !i.g.lower,   // 목표 대비 막대용 숫자 (lower = 적을수록 좋음)
     say: i.st === 'na' ? i.why : `${EV_WORD[i.st]}${i.gapTxt ? ` · ${i.gapTxt}` : ''}`, tab: 'roadmap',
   });
   function qualList(items, num, curYr) {
@@ -172,14 +172,14 @@
         return `<span class="evq-op">${ai ? '+' : '='}</span>` +
           `<div class="ev-card ${cls}"><div class="ec-k">${a.icon} ${esc(a.n)}` +
           (a.en ? ` <small>${esc(a.en)}</small>` : '') +
-          `<em>${j.length ? `${ok} / ${j.length} 달성` : qs.some(q => q.ref) ? '목표 있음 · 판정 안 함' : '목표 미설정'}</em></div>` +
+          `<em>${j.length ? `${ok} / ${j.length} 달성` : qs.some(q => q.ref) ? '판정 안 함' : '목표 없음'}</em></div>` +
           '<ul class="qa-list">' + qs.map(q =>
             `<li class="${q.st}" role="button" tabindex="0" data-go="${q.tab}">` +
             `<span class="qi-k">${esc(q.n)}</span>` +
             `<span class="qi-v">${q.v == null ? '<i>자료 없음</i>' : esc(q.v)}` +
             `${q.t ? `<small>/ ${esc(q.t)}</small>` : ''}</span>` +
             `<span class="qi-r">${q.st === 'ok' ? '✓' : q.st === 'no' ? '✗' : '·'} ${esc(q.say)}</span>` +
-            (q.nv == null || (q.nt == null && !q.max) ? '' : gaugeHtml(q.nv, q.nt, { up: q.up, max: q.max, aria: `${q.n} ${q.v}${q.t ? ` · 목표 ${q.t}` : ''}` })) + '</li>').join('') +
+            (q.nv == null || (q.nt == null && !q.max) ? '' : gaugeHtml(q.nv, q.nt, { ref: q.ref, up: q.up, max: q.max, aria: `${q.n} ${q.v}${q.t ? ` · 목표 ${q.t}` : ''}` })) + '</li>').join('') +
           '</ul></div>';
       }).join('') + '</div>';
   }
@@ -230,12 +230,12 @@
         return gaugeHtml(x, 1, { up: true, max: Math.max(2, x * 1.1), tl: '만점 1%', aria: `절감률 ${fmt(x, 2)}% · 만점 기준 1%` }); } },
   ];
   // 목표 대비 막대 (불릿) — 값 막대 + 목표 눈금(있으면) · up = 클수록 좋음 · max를 안 주면 값·목표 중 큰 쪽의 1.15배
-  //  목표를 지키면 초록, 못 지키면 빨강, 목표가 없으면 파랑 · 눈금 이름(tl)은 막대 아래
+  //  목표를 지키면 초록, 못 지키면 빨강, 목표가 없거나 판정하지 않으면(ref) 파랑 · 눈금 이름(tl)은 막대 아래
   function gaugeHtml(v, t, o = {}) {
     if (v == null || !isFinite(v)) return '';
     const hasT = t != null && isFinite(t), max = o.max || Math.max(hasT ? t : 0, v, 1e-9) * 1.15;
     const pos = x => (Math.max(0, Math.min(x, max)) / max * 100).toFixed(1);
-    const st = !hasT ? 'n' : (o.up ? v >= t : v <= t) ? 'ok' : 'no', tp = hasT ? +pos(t) : 0;
+    const st = !hasT || o.ref ? 'n' : (o.up ? v >= t : v <= t) ? 'ok' : 'no', tp = hasT ? +pos(t) : 0;
     return `<div class="gauge ${st}" role="img" aria-label="${esc(o.aria || '')}"><div class="g-tr"><i class="g-f" style="width:${pos(v)}%"></i>` +
       (hasT ? `<i class="g-t" style="left:${tp}%"></i>` : '') + '</div>' +
       (hasT && o.tl ? `<div class="g-lb"><span class="${tp > 82 ? 'r' : tp < 18 ? 'l' : ''}" style="left:${tp}%">${esc(o.tl)}</span></div>` : '') + '</div>';

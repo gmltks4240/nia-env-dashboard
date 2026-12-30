@@ -1460,6 +1460,12 @@ body.modal-open{overflow:hidden}
 .evq-q{align-items:flex-start}
 .evq-q>.ev-card{padding:0;overflow:hidden}
 .evq-q>.ev-card .ec-k{margin:0;padding:12px 16px 12px;border-bottom:1px solid var(--border);background:var(--surface2)}
+.evq-q>.ev-card{container-type:inline-size}
+.evq-q>.ev-card .ec-k{gap:4px;justify-content:flex-start;white-space:nowrap}
+.evq-q>.ev-card .ec-k small{font-size:11px;font-weight:500;color:var(--muted)}
+.evq-q>.ev-card .ec-k em{margin-left:auto}
+@container (max-width:259px){.evq-q>.ev-card .ec-k small{display:none}}   /* 좁으면 영문 이름을 접어 제목을 한 줄로 */
+@container (max-width:179px){.evq-q>.ev-card .ec-k{flex-wrap:wrap;white-space:normal}}
 .qa-list{list-style:none}
 .qa-list li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 16px;border-bottom:1px solid var(--border);
   cursor:pointer;transition:background var(--dur-1) var(--ease-out)}
