@@ -486,6 +486,9 @@
   //  대구–서울 특실 왕복 (2026-12-30 · docs/decisions/099). SRT 특실 = 일반실 × 1.45(100원 반올림) — 통합 운임표의 37,100→53,800 · 37,500→54,400 과
   //   승차권 53,100(36,600) · 54,200(37,400) 이 모두 맞는다. 11만 원대를 운임÷km당 운임으로 나누면 750km 가 되는데 실제로는 특실 두 장이다.
   //   편도(5만 원대)는 두 구간을 탄 금액과 겹쳐 여기서 다루지 않는다
+  //  특실로 볼 수 있는 KTX 금액 (2026-12-30 사용자 지시: "특실 왕복 거의 없다니까" · docs/decisions/099). 특실을 되풀이해 타는 출장에서 나온 대구–서울 금액만이다.
+  //   그 밖의 금액이 특실 운임과 맞는 것은 우연으로 본다 — 67,300 은 '오송 특실 왕복' 으로 A 였는데 승차권은 일반실 SRT 세 장이었다
+  const TRIP_BIZ_SEEN = new Set([53900, 54100, 54200, 56300, 56400, 57800, 60300, 60900, 97200, 103500, 104000, 104400, 107500, 109200, 112100, 112600, 112700, 112800, 113400, 114600, 115100, 115600, 118700, 120600, 121200, 121600, 121800, 122200]);
   const TRIP_SRT_SEEN = [36300, 36500, 36600, 36700, 36800, 36900, 37000, 37100, 37200, 37300, 37400];
   function tripSpecialPair(f) {
     const srt = TRIP_SRT_SEEN.map(v => Math.round(v * 1.45 / 100) * 100), w = v => v.toLocaleString('ko-KR');
@@ -527,6 +530,9 @@
     const out = (grade, gradeLabel, legs, km, basis, x14 = false) => ({ grade, gradeLabel, legs, km, factor, kg: Math.round(km * factor * 1000) / 1000, basis, x14 });
     //  사용자가 확인한 설명(라벨) — [도시 모음(방향 무관) | 교통비 | 운임 개편 전/후]로 찾아 그대로 쓴다. 장소명은 들어 있지 않다(@trip-labels 블록)
     const labs = typeof window !== 'undefined' && window.TRIP_LABELS;
+    //  nobiz = 금액은 특실과 같지만 특실을 되풀이해 타는 출장이 아닌 행(날짜로 지정). 운임 개편 뒤는 새 운임의 승차권 근거가 없어 손대지 않는다(099)
+    const nobiz = !!labs && (labs.items || []).some(l => l.nobiz && l.date === String(row.date ?? '').slice(0, 10) && l.key === `${[...new Set([...O, ...D])].sort().join('|')}|${f}`);
+    const bizOk = (v, pairs) => period !== '전' || (!nobiz && TRIP_BIZ_SEEN.has(v) && pairs.every(x => x === TRIP_HOME || x === '서울'));
     if (labs) {
       const cities = [...new Set([...O, ...D])].sort(), lk = `${cities.join('|')}|${f}`;   // 방향 무관(2026-11-20)
       //  도시가 둘 이상인 라벨은 출발·목적 도시가 겹치지 않을 때만 — 서울→(경유 대구)→서울 같은 왕복 모양 행이 편도 라벨로 접혀
@@ -539,7 +545,7 @@
       const ptxt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ');
       //  date = 그 날짜 행에만 (승차권으로 그 한 행을 확인한 경우) · only = 글자에 이 말이 있어야 쓴다
       const rdate = String(row.date ?? '').slice(0, 10);
-      const hit = labs.items.find(l => (apart || l.date) && l.key === lk && !l.near && (!l.period || l.period === period)
+      const hit = labs.items.find(l => (apart || l.date) && l.key === lk && !l.near && !l.nobiz && (!l.period || l.period === period)
         && !(l.unless && new RegExp(l.unless).test(ptxt))
         && (!l.date || l.date === rdate)
         && (!l.only || new RegExp(l.only).test(ptxt)));
@@ -549,7 +555,7 @@
       if (half) return out('A', 'A 업무상 확정(고정 할인)', half.legs, half.km, half.basis);
       //  norail = 승차권을 보니 철도를 타지 않은 행(시외버스 등). 0km 인 A 로 두면 확정 비율만 부풀어 산정에서 뺀다
       if (hit?.norail) return { grade: '제외', gradeLabel: '제외(철도 이용 없음)', legs: 0, km: 0, factor: 0, kg: 0, basis: hit.basis, label: hit.id };
-      if (hit?.est) return { ...out('B', 'B 특실 운임으로 추정', hit.legs, hit.km, hit.basis), label: hit.id };   // est = 승차권을 보지 않은 추정
+      if (hit?.est) return { ...out('B', /↔|편도 특실|왕복 특실/.test(hit.basis) && !/일반실 승차권/.test(hit.basis) ? 'B 특실 운임으로 추정' : 'B 일반실 승차권 조합으로 추정', hit.legs, hit.km, hit.basis), label: hit.id };   // est = 승차권을 보지 않은 추정
       if (hit) return { ...out('A', 'A 업무상 확정(사용자 확인)', hit.legs, hit.km, hit.basis), label: hit.id };
     }
     //  37,000 · 36,700 — 같은 금액이 서울역·수서역·오송 왕복으로 읽힌다 (2026-12-30 사용자 결정 · docs/decisions/099)
@@ -742,7 +748,7 @@
     //   (#6 동대구↔서울 30,400 × 2 · #8 동대구↔오송 17,400 × 2). 섞인 조합을 열어 두면
     //   '동대구–서울 30% + 동대구–수서 30%' 처럼 **두 역·두 할인을 겹친 억지 설명**이 A 로 올라간다 —
     //   실제로 56,600(통합 뒤 특실 금액)·61,800 이 그렇게 A 가 되는 것을 보고 막았다(docs/decisions/065).
-    const okAll = cands.filter(c => c.dk <= TRIP_DK_MAX && !(c.legs === 2 && seatOnly(c) === 2)
+    const okAll = cands.filter(c => c.dk <= TRIP_DK_MAX && (c.cls === '일반' || sub || bizOk(f, [c.c1, c.c2])) && !(c.legs === 2 && seatOnly(c) === 2)
       && !c.subDer
       && !(c.dk > 0 && viaSeoul(c.c1, c.c2))
       && !(c.legs === 2 && c.seats.includes('할인') && !c.sym));
@@ -912,7 +918,7 @@
     };
     //  같은 도시·금액의 승차권 경로(B). 승차권끼리 거리가 5% 안에서 다르면 모른다고 하지 않고 긴 쪽을 쓴다 — B 는 추정이라 허용한다(A 의 오차 0 은 그대로 · 099)
     const nearHit = () => {
-      if (!labs) return null;
+      if (!labs || nobiz) return null;
       const cs = [...new Set([...O, ...D])].sort(), k = `${cs.join('|')}|${f}`, inP = t => !t.period || t.period === period;
       const near = cs.length > 1 && !O.some(x => D.includes(x)) ? labs.items.filter(l => l.key === k && inP(l) && !l.noext) : [];
       if (!near.length || !near.every(l => (l.date || l.near) && !l.only && !l.unless)) return null;
@@ -933,6 +939,7 @@
     for (let k = 2; k <= 5; k++) {
       if (f % k) continue;
       const rb = base(f / k, true);
+      if (/특실/.test(rb.basis) && period === '전' && (nobiz || !TRIP_BIZ_SEEN.has(f / k))) continue;
       if (rb.grade === 'D' || rb.legs !== 2 || !/↔|왕복/.test(rb.basis)) continue;
       const days = Number(row.days) >= 1 ? Math.floor(Number(row.days)) : null, n = Math.min(k, days || 1), check = n < k;
       //  서울과 세종을 함께 간 여러 날 출장은 '할인 왕복 × n' 보다 서울 왕복 + 오송 왕복이 먼저다 — 136,600 을 수서 왕복 2회(할인)로 보았는데
@@ -952,7 +959,7 @@
     //  **그래도 D 면 승차권에서 나온 적 있는 경로로 추정한다** (2026-12-30 사용자 설계 · docs/decisions/099) — 자리값보다 오차가 작다(11.7% → 6.8%).
     //   정확히 맞는 것은 절반 정도라 A 로는 쓰지 않는다
     const key = [...new Set([...O, ...D])].sort().join('|'), split = labs && period === '전' && key.includes('|') ? tripSplit(key, f) : null;
-    const sp = period === '전' && key === '대구|서울' ? tripSpecialPair(f) : null;
+    const sp = period === '전' && !nobiz && key === '대구|서울' ? tripSpecialPair(f) : null;
     if (sp) return out('B', 'B 특실 운임으로 추정', 2, sp.km, sp.basis);
     //  실제로 나온 경로를 아는데 운임표 자리값을 쓸 까닭이 없다 — 41,800 은 승차권 셋이 270.9~288.9 인데 자리값은 324 였다
     const tc = labs ? twoCity() : null;
