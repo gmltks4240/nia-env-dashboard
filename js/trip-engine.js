@@ -466,7 +466,7 @@
       const ptxt = [row.origin, row.via, row.dest, row.visit].map(t => String(t ?? '')).join(' ');
       //  date = 그 날짜 행에만 (승차권으로 그 한 행을 확인한 경우) · only = 글자에 이 말이 있어야 쓴다
       const rdate = String(row.date ?? '').slice(0, 10);
-      const hit = apart && labs.items.find(l => l.key === lk && (!l.period || l.period === period)
+      const hit = apart && labs.items.find(l => l.key === lk && !l.near && (!l.period || l.period === period)
         && !(l.unless && new RegExp(l.unless).test(ptxt))
         && (!l.date || l.date === rdate)
         && (!l.only || new RegExp(l.only).test(ptxt)));
@@ -847,12 +847,13 @@
       return r;
     }
     //  **날짜를 묶어 둔 승차권 라벨과 도시·금액이 같으면 B** (2026-12-29 사용자 결정 · docs/decisions/096).
+    //   near = 다른 행의 승차권에서 본 운임을 이 도시·금액에 옮겨 적은 것 — A 로는 쓰지 않고 여기서 B 로만 쓴다(docs/decisions/099)
     //   한 장만 본 금액이라 A 는 아니다. 라벨·경로표의 거리가 하나로 모일 때만 쓰고(081), 합이 안 맞던 승차권(noext)은 뺀다
     if (labs) {
       const cs = [...new Set([...O, ...D])].sort(), k = `${cs.join('|')}|${f}`, inP = t => !t.period || t.period === period;
       const near = cs.length > 1 && !O.some(x => D.includes(x)) ? labs.items.filter(l => l.key === k && inP(l)) : [];
       const kms = new Set([...near, ...((window.TRIP_ROUTES || {}).items || []).filter(t => t.fare === f && inP(t))].map(t => t.km));
-      if (near.length && kms.size === 1 && near.every(l => l.date && !l.noext && !l.only && !l.unless))
+      if (near.length && kms.size === 1 && near.every(l => (l.date || l.near) && !l.noext && !l.only && !l.unless))
         return { ...out('B', 'B 같은 도시·금액의 승차권 확인 경로', near[0].legs, near[0].km, `${near[0].basis} · 이 행의 승차권은 아님(같은 도시·금액)`), near: near[0].id };
     }
     return r0;
