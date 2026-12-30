@@ -302,15 +302,41 @@
   }
 
   /* ── 차트·카드 헬퍼 ──────────────────────────────────── */
-  const PRED_COLOR = cssVar('--chart-pred');
+  let PRED_COLOR = cssVar('--chart-pred');
   const ETYPES = ['전력', '도시가스', '지역난방', '휘발유', '경유', RE_SELF];   // 월별 에너지원별 작은 그래프 순서 (표 줄 순서와 같게)
   // 에너지원 색 (모든 그래프·표에서 같은 색) — 색각 이상(적록·청황)에서도 서로 구분되게 고른 값, 다크 모드는 밝은 단계
-  const TYPE_COLS = { '전력': cssVar('--chart-elec'), '도시가스': cssVar('--chart-gas'), '지역난방': cssVar('--chart-heat'),
-                      '휘발유': cssVar('--chart-gasoline'), '경유': cssVar('--chart-diesel'), [RE_SELF]: cssVar('--chart-re') };
+  let TYPE_COLS = {};
+  const readTypeCols = () => ({ '전력': cssVar('--chart-elec'), '도시가스': cssVar('--chart-gas'), '지역난방': cssVar('--chart-heat'),
+                                '휘발유': cssVar('--chart-gasoline'), '경유': cssVar('--chart-diesel'), [RE_SELF]: cssVar('--chart-re') });
+  TYPE_COLS = readTypeCols();
   const typeCol = t => TYPE_COLS[t] || cssVar('--chart-fallback');
   // 연도별 색 (실적 조회 비교 그래프) — 고른 해는 PICK, 지난 해들은 PAST 순서대로, 다음 해들은 NEXT.
   // 색각 이상에서도 서로 구분되게 고른 값. 차트 색은 여기와 CSS --chart-* 두 곳 밖에 없다.
-  const YEAR_COLS = { PICK: '#E0946A', PAST: ['#7FA3D1', '#A496C9', '#6EAFA6', '#C48DA8', '#C2AC6E', '#8A92C4', '#7FB08A', '#7AAAC4', '#C48888', '#8E99A8'], NEXT: ['#B48EBF', '#A0B377', '#CDA17E'] };
+  let YEAR_COLS = {};
+  const YEAR_COLS_SCREEN = { PICK: '#E0946A', PAST: ['#7FA3D1', '#A496C9', '#6EAFA6', '#C48DA8', '#C2AC6E', '#8A92C4', '#7FB08A', '#7AAAC4', '#C48888', '#8E99A8'], NEXT: ['#B48EBF', '#A0B377', '#CDA17E'] };
+  /* 종이에 찍을 때 — 화면 색은 어두운 바탕에 맞춰 밝게 고른 값이라 흰 종이에서는 흐리다.
+     색상(어느 해인지 알아보는 단서)은 그대로 두고 밝기만 낮춰 흰 종이 대비 3:1 을 넘긴다.
+     손으로 고른 어두운 색을 따로 적어 두는 방법도 있었지만, 연도 색은 14가지라
+     둘을 같이 고치다 어긋나기 쉽다 — 한 벌에서 계산해 쓰는 쪽을 골랐다. */
+  const onWhite = hex => {
+    const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    return 1.05 / (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] + 0.05);
+  };
+  const darkenForPaper = hex => {
+    let c = hex;
+    for (let i = 0; i < 24 && onWhite(c) < 3.2; i++)
+      c = '#' + [1, 3, 5].map(j => Math.round(parseInt(hex.slice(j, j + 2), 16) * (1 - (i + 1) * 0.04))
+        .toString(16).padStart(2, '0')).join('');
+    return c;
+  };
+  const readYearCols = () => document.body.classList.contains('printing')
+    ? { PICK: darkenForPaper(YEAR_COLS_SCREEN.PICK), PAST: YEAR_COLS_SCREEN.PAST.map(darkenForPaper), NEXT: YEAR_COLS_SCREEN.NEXT.map(darkenForPaper) }
+    : YEAR_COLS_SCREEN;
+  YEAR_COLS = readYearCols();
+  // 인쇄 모드로 바뀔 때 색을 다시 읽는다 (화면용 색이 종이에 그대로 찍히지 않도록)
+  function refreshPalette() { PRED_COLOR = cssVar('--chart-pred'); TYPE_COLS = readTypeCols(); YEAR_COLS = readYearCols(); }
+  window.refreshPalette = refreshPalette;
   const EMIT_TYPES = ['전력', '도시가스', '지역난방', '휘발유', '경유'];   // 온실가스 배출원 (월별 온실가스 '에너지원별' 순서)
   const amtTxt = (t, v) => `${fq(v)} ${GHG[t]?.unit || ''}`;   // 사용량 + 원래 단위
   // 사용량 → 온실가스 환산 (tCO₂eq): 배출원 = 배출량 · 재생에너지 자가발전·승강기 회생제동 = 회피 배출량(참고, 전력 배출계수) · 구매 = 환산 안 함

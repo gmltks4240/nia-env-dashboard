@@ -28,6 +28,7 @@ TESTS = [
     "test_trip_rail",
     "test_trip_ui",
     "test_access_log",
+    "test_print",
     "test_decisions",
 ]
 
