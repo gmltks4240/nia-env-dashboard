@@ -90,7 +90,9 @@ def run():
         p.evaluate("()=>document.querySelector('.tab-btn[data-tab=roadmap]').click()"); p.wait_for_timeout(400)
         y = p.evaluate("()=>{const t=waste50Of(new Date().getFullYear()); return t==null?null:fq(t)}")
         card = p.evaluate("()=>[...document.querySelectorAll('#gs-cards .gs-card')].find(c=>c.textContent.includes('폐기물 감축 목표'))?.textContent||''")
-        ok(y is None or (y in card and "판정하지 않아요" in card), f"목표 카드에 기관 로드맵 값과 안내 — got '{card[:120]}'")
+        ok(y is None or (y in card and ("달성" in card or "미달" in card)), f"목표 카드에 기관 로드맵 값과 판정 — got '{card[:120]}'")
+        flip = p.evaluate("()=>{const g=t=>{const G=goalSet(1,1,t),x=G.GOALS.find(q=>q.k==='폐기물 감축 목표');return G.judge(x,new Date().getFullYear()).st};const t=waste50Of(new Date().getFullYear());return t==null||wasteRoadmap(TARGET_SITES.waste)?null:[g(t-1),g(t+1)]}")
+        ok(flip in (None, ["ok", "no"]), f"폐기물이 목표보다 적으면 달성, 많으면 미달 — got {flip}")
 
         tick = p.evaluate("()=>{document.querySelector('.tab-btn[data-tab=dashboard]').click();const t=waste50Of(new Date().getFullYear());return [t==null, !!document.querySelector('#wt-chart .tg-tick.goal')]}")
         ok(tick[0] or tick[1], f"올해 현황 폐기물 막대에 목표 눈금 — got {tick}")
