@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=6aef916b30">
+<link rel="stylesheet" href="css/app.css?v=757195e4c5">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -799,6 +799,7 @@
     </div>
     <div class="kpi-section" id="h-goal-sec">
       <div class="kpi-section-hd">감축·이행 로드맵 <span class="tgt-site" id="h-goal-site"></span> <span class="hd-note" id="rmap-goal-note">연도별 실적과 목표</span></div>
+      <div class="rm-pair">
       <details class="chart-card chart-wide rm-card fold" id="h-rm-card" open>
         <summary class="chart-hd fold-hd">
           <h3><span class="org-short"></span> 온실가스 배출 감축 로드맵</h3>
@@ -807,14 +808,18 @@
           <span class="fold-ic" aria-hidden="true"></span>
         </summary>
         <div class="rm-track" id="h-rm-miles"></div>
-        <div class="rm-panels">
-          <div>
-            <div class="rm-h4-row"><h4 class="rm-h4">2030 중기 · 연도별 실적과 목표</h4><span class="rm-rng" id="h-rng-mid" role="group" aria-label="2030 중기 그래프 표시 기간"></span></div>
+        <div class="mini-seg rm-view" role="group" aria-label="온실가스 로드맵 보기 기간">
+          <button type="button" data-view="mid" aria-pressed="true">2030 중기</button>
+          <button type="button" data-view="long" aria-pressed="false">2050 장기</button>
+        </div>
+        <div class="rm-panels rm-one">
+          <div data-view="mid">
+            <div class="rm-h4-row"><h4 class="rm-h4">연도별 실적과 목표</h4><span class="rm-rng" id="h-rng-mid" role="group" aria-label="2030 중기 그래프 표시 기간"></span></div>
             <div class="chart-box"><canvas id="h-chart-path"></canvas></div>
             <div id="h-cp-empty" class="chart-empty" hidden>데이터가 없습니다</div>
           </div>
-          <div>
-            <div class="rm-h4-row"><h4 class="rm-h4">2050 장기 · 감축 경로</h4><span class="rm-rng" id="h-rng-long" role="group" aria-label="2050 장기 그래프 표시 기간"></span></div>
+          <div data-view="long" hidden>
+            <div class="rm-h4-row"><h4 class="rm-h4">50년까지의 감축 경로</h4><span class="rm-rng" id="h-rng-long" role="group" aria-label="2050 장기 그래프 표시 기간"></span></div>
             <div class="chart-box"><canvas id="h-chart-path50"></canvas></div>
             <div id="h-cp50-empty" class="chart-empty" hidden>데이터가 없습니다</div>
           </div>
@@ -829,20 +834,25 @@
           <span class="fold-ic" aria-hidden="true"></span>
         </summary>
         <div class="rm-track" id="h-re-miles"></div>
-        <div class="rm-panels">
-          <div>
-            <h4 class="rm-h4">2030 중기 · 연도별 이행률과 정부 목표</h4>
+        <div class="mini-seg rm-view" role="group" aria-label="RE100 로드맵 보기 기간">
+          <button type="button" data-view="mid" aria-pressed="true">2030 중기</button>
+          <button type="button" data-view="long" aria-pressed="false">2050 장기</button>
+        </div>
+        <div class="rm-panels rm-one">
+          <div data-view="mid">
+            <h4 class="rm-h4">연도별 이행률과 정부 목표</h4>
             <div class="chart-box"><canvas id="h-chart-re-path"></canvas></div>
             <div id="h-cre-empty" class="chart-empty" hidden>재생에너지 입력이 없어요</div>
           </div>
-          <div>
-            <h4 class="rm-h4">2050 장기 · 이행 경로 (50년 100%)</h4>
+          <div data-view="long" hidden>
+            <h4 class="rm-h4">50년 100%까지의 이행 경로</h4>
             <div class="chart-box"><canvas id="h-chart-re-path50"></canvas></div>
             <div id="h-cre50-empty" class="chart-empty" hidden>데이터가 없습니다</div>
           </div>
         </div>
         <div class="ol-link" id="h-ol-re-link" role="link" tabindex="0" data-go="outlook" data-scroll="o-re-sec" hidden></div>
       </details>
+      </div>
       <div class="chart-card chart-wide goal-solo" id="h-wrm-card">
         <div class="chart-hd"><h3 id="h-wrm-title">폐기물 감축 로드맵 (ton)</h3><span class="hd-note" id="h-wrm-note"></span></div>
         <div class="rm-panels">
@@ -1709,7 +1719,7 @@
 <script src="js/charts.js?v=6b00ed8458"></script>
 <script src="js/dashboard.js?v=0d9118bceb"></script>
 <script src="js/home.js?v=20e56888f7"></script>
-<script src="js/outlook.js?v=ccf5c501cf"></script>
+<script src="js/outlook.js?v=0fd5bc44df"></script>
 <script src="js/input.js?v=3ba3fd15bd"></script>
 <script src="js/manage.js?v=b069730e94"></script>
 <!-- Scope 3 출장: 데이터 → 엔진 → 화면 순서 -->
