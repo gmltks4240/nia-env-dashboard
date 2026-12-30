@@ -437,6 +437,27 @@
     for (const p of one) for (const q of one) if (p[0] + q[0] === f) return { legs: 4, km: tripR1(v.km * 2), basis: `동대구-오송-${x} 왕복 (${p[1]} · ${q[1]})` };
     return null;
   }
+  //  37,000 은 KTX 동대구–서울 15% 할인(43,500 × 0.85)과 SRT 동대구–수서 정가가 같다. 승차권에서 둘 다 나왔다 → 방문처로 가른다.
+  //   36,700 은 승차권에서 SRT 수서 운임으로만 나왔다 → 방문처가 도심이어도 수서로 두되 서로 어긋나므로 B.
+  //   건물 이름은 다른 행에 역·동네가 함께 적힌 것으로 확인했다. 이 두 금액에만 쓴다.
+  const TRIP_37_SEOUL = /대한상공회의소|대한상의|포스트\s*타워|삼경교육|비앤디파트너스|인스파이어\s*(회의실|나인)|오케스트로|은행회관|사파이어볼룸|종각|외교부|바비앵/;
+  const TRIP_37_SUSEO = /애플타워/;
+  function tripSame37(f, cs, txt) {
+    if (f !== 37000 && f !== 36700) return null;
+    const has = c => cs.includes(c), only = (...a) => cs.length > 0 && cs.every(c => a.includes(c));
+    if (f === 37000 && has('제주') && has('세종') && only('제주', '서울', '세종'))
+      return { grade: 'B', label: 'B 운임표+구간 일치', legs: 2, km: 249.4, basis: '서울↔오송 왕복 18,500×2(KTX). 124.7×2 = 249.4 — 제주에서 서울로 온 뒤 오송을 다녀온 것으로 봄' };
+    if (!has('서울')) return null;
+    const v = tripVisitArea(txt), a = TRIP_37_SEOUL.test(txt), b = TRIP_37_SUSEO.test(txt);
+    const both = (a && b) || (a && v === '수서') || (b && v === '서울역');
+    const area = both ? '' : v || (a ? '서울역' : b ? '수서' : '');
+    if (f === 36700) return area === '서울역' && has('대구') && only('대구', '서울', '세종')
+      ? { grade: 'B', label: 'B 승차권에서 본 운임(방문처와 어긋남)', legs: 1, km: 269.2, basis: 'SRT 동대구↔수서 편도 36,700 — 승차권에서 확인된 수서 운임. 방문처는 도심' } : null;
+    if (!only('대구', '서울')) return null;
+    if (area === '서울역') return { grade: 'A', label: 'A 업무상 확정(방문처 기준 · 좌석·할인 종류)', legs: 1, km: 286.7, basis: 'KTX 동대구↔서울 편도 일반 15% 할인(입석 또는 365 할인)' };
+    if (area === '수서') return { grade: 'A', label: 'A 업무상 확정(방문처 기준 · 운임표)', legs: 1, km: 269.2, basis: 'SRT 동대구↔수서 편도 일반' };
+    return { grade: 'B', label: 'B 운임표+구간 일치(방문처를 몰라 역을 못 가림)', legs: 1, km: 269.2, basis: 'SRT 동대구↔수서 편도 일반 — 같은 금액이 KTX 동대구–서울 15% 할인일 수도 있음' };
+  }
   function classifyRail(row, ref, placeMap) {
     const period = tripRefFor(ref, row) === ref ? '전' : '후';   // 운임 개편(2026-09-01) 전·후
     ref = tripRefFor(ref, row);
@@ -472,6 +493,9 @@
         && (!l.only || new RegExp(l.only).test(ptxt)));
       if (hit) return { ...out('A', 'A 업무상 확정(사용자 확인)', hit.legs, hit.km, hit.basis), label: hit.id };
     }
+    //  37,000 · 36,700 — 같은 금액이 서울역·수서역·오송 왕복으로 읽힌다 (2026-12-30 사용자 결정 · docs/decisions/099)
+    const amb = period === '전' && O.length && D.length ? tripSame37(f, [...new Set([...O, ...D])], [row.visit, row.dest].map(t => String(t ?? '')).join(' ')) : null;
+    if (amb) return out(amb.grade, amb.label, amb.legs, amb.km, amb.basis);
     //  일반선(경춘선·장항선) — KTX 가 안 가는 노선. 거리는 공식(@trip-lines · 철도운행거리 2024-09-01),
     //   노선 운임은 사용자가 승차권으로 확인한 역 하나(TRIP_LINE_REF)만 '확인'이고 나머지 역은 거리에 비례해 추정한다.
     //   KTX 쪽과 계수가 같아(일반철도 0.0219) 강릉선처럼 구간별로 계수를 나누지 않는다.
