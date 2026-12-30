@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=c7a963bb76">
+<link rel="stylesheet" href="css/app.css?v=6aef916b30">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -845,8 +845,19 @@
       </details>
       <div class="chart-card chart-wide goal-solo" id="h-wrm-card">
         <div class="chart-hd"><h3 id="h-wrm-title">폐기물 감축 로드맵 (ton)</h3><span class="hd-note" id="h-wrm-note"></span></div>
-        <div class="chart-box sm"><canvas id="h-chart-wrm"></canvas></div>
-        <div id="h-cwr-empty" class="chart-empty" hidden>데이터가 없습니다</div>
+        <div class="rm-panels">
+          <div id="h-wrm50-panel">
+            <h4 class="rm-h4">2050 장기 · 총발생량 = 순배출량 + 재활용량</h4>
+            <div class="chart-box"><canvas id="h-chart-wrm50"></canvas></div>
+            <div id="h-cwr50-empty" class="chart-empty" hidden>데이터가 없습니다</div>
+          </div>
+          <div>
+            <h4 class="rm-h4" id="h-wrm-h4">종량제 봉투 실적</h4>
+            <div class="chart-box"><canvas id="h-chart-wrm"></canvas></div>
+            <div id="h-cwr-empty" class="chart-empty" hidden>데이터가 없습니다</div>
+          </div>
+        </div>
+        <p class="hd-note" id="h-wrm-foot"></p>
       </div>
     </div>
       <details class="hist-details" id="rmap-ghg-details">
@@ -860,10 +871,11 @@
       </div>
       </details>
       <details class="hist-details" id="rmap-wt-details">
-        <summary><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg> 폐기물 감축 로드맵 표 <span class="hd-note">기준연도 → 연도별 실적·목표·달성 여부 — 보고서용 숫자</span></summary>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg> 폐기물 감축 로드맵 표 <span class="hd-note">연도별 총발생량·재활용량·순배출량 — 보고서용 숫자</span></summary>
       <div class="kpi-section" style="margin-bottom:0">
         <div class="kpi-section-hd">폐기물 감축 로드맵 <span class="hd-note" id="h-rm-note"></span></div>
-        <div class="table-wrap cmp-wrap"><table class="main-tbl cmp-tbl" id="h-rm-tbl"></table></div>
+        <div class="table-wrap cmp-wrap" id="h-wrm50-wrap"><table class="main-tbl cmp-tbl" id="h-wrm50-tbl"></table></div>
+        <div class="table-wrap cmp-wrap" id="h-rm-wrap"><table class="main-tbl cmp-tbl" id="h-rm-tbl"></table></div>
       </div>
       </details>
 </section>
@@ -1690,16 +1702,16 @@
 })();
 </script>
 <!-- 앱 스크립트: 순서가 중요함 (core → … → main). 고친 뒤 python tools/bump_version.py -->
-<script src="js/config.js?v=c91fee6b32"></script>
-<script src="js/core.js?v=638aedb37d"></script>
+<script src="js/config.js?v=4b6f0edffc"></script>
+<script src="js/core.js?v=7c4fba30b7"></script>
 <script src="js/demo-data.js?v=5896809b0e"></script>
 <script src="js/ui.js?v=21bd414136"></script>
-<script src="js/charts.js?v=98984a8121"></script>
-<script src="js/dashboard.js?v=6e9c438eda"></script>
+<script src="js/charts.js?v=6b00ed8458"></script>
+<script src="js/dashboard.js?v=13749a8234"></script>
 <script src="js/home.js?v=9a8a0732ff"></script>
-<script src="js/outlook.js?v=8676fa9f43"></script>
+<script src="js/outlook.js?v=baa87c3661"></script>
 <script src="js/input.js?v=3ba3fd15bd"></script>
-<script src="js/manage.js?v=8b3105ada0"></script>
+<script src="js/manage.js?v=b069730e94"></script>
 <!-- Scope 3 출장: 데이터 → 엔진 → 화면 순서 -->
 <script src="js/trip-data.js?v=cf4aacfbdb"></script>
 <script src="js/trip-engine.js?v=81efd28bda"></script>

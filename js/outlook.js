@@ -476,9 +476,10 @@
     $('h-re-note').textContent = `※ ${sitesLabel(RS)} · 이행률 = 두 거점 (자가발전 + 구매) ÷ 두 거점 총 전력 · 정부 기준 이행 목표`;
     drawReRoadmap(set.re, set.re50, reIds('h'), rmapYear, RS, isCur ? rePred : null, ROL);
     renderRmOlLinks(OL, ROL);
-    $('h-wrm-card').hidden = !v2;
+    $('h-wrm-card').hidden = !v2 && !W50.length;
+    drawWaste50(set.wrm50);
     if (v2) renderWasteRoadmapChart(set.wrm, years, WS, isCur ? wtPred : null);
-    $('rmap-wt-details').hidden = !v2;
+    $('rmap-wt-details').hidden = !v2 && !W50.length;
     renderWasteRoadmapTable(WS);
     try { renderRoadmapToc(); } catch (e) { console.warn('[목표·로드맵: 바로가기]', e); }
   }
@@ -526,7 +527,7 @@
       ...(v2 ? [{ k: '폐기물 감축 목표', gn: '감축 목표', sites: WS, sub: `${sitesLabel(WS)} · 폐기물 감축 로드맵`, unit: 't', lower: true, cu: 'ton',
         note: WT_NOTE,
         eq: (y, t) => rm && t != null && rm.baseTon != null ? wEq(rm, y, t) : null,
-        noneAll: rm ? '' : '감축 로드맵 미설정 · 데이터 관리에서 정해요',
+        noneAll: rm ? '' : W50.length ? '봉투 실적과 견줄 목표 없음 · 로드맵은 아래에서 봐요' : '감축 로드맵 미설정 · 데이터 관리에서 정해요',
         t: y => rm && y !== rm.baseYear ? rm.target(y) ?? null : null,
         v: y => +y === curYr ? wtPred : (+y < curYr ? wasteYearTon(y, WS) : null), by: wtBy }] : []),
     ];
@@ -1932,13 +1933,35 @@
                           : ` · <span class="bad">✗ 목표보다 ${fg(v - t)}t ${isPred ? '많을 전망' : '많음'}</span>`) + goal30;
   }
 
+  // 기관 폐기물 감축·자원순환 로드맵 (js/config.js wasteRoadmap): 연도별 총발생량 = 순배출량 + 재활용량
+  //  종량제 봉투 실적과 재는 범위가 달라 판정하지 않고 나란히만 보여 줌 (docs/decisions/205)
+  const W50 = Object.entries(CONFIG.wasteRoadmap || {}).map(([y, [tot, rec]]) => ({ y, tot, rec, net: +(tot - (rec || 0)).toFixed(3) }));
+  function drawWaste50(chart) {
+    $('h-wrm50-panel').hidden = !W50.length;
+    $('h-wrm-foot').textContent = W50.length ? `※ ${CONFIG.wasteRoadmapNote} · 봉투 실적은 재는 범위가 달라 이 로드맵과 견주지 않아요 · 30년부터는 5년 간격` : '';
+    if (chart) chart.data.labels = W50.map(r => yrShort(r.y));
+    const [net, rec] = [cssVar('--chart-elec'), cssVar('--chart-re')], bar = { type: 'bar', stack: 'w', borderRadius: 2, maxBarThickness: 40 };
+    setChart(chart, 'h-chart-wrm50', 'h-cwr50-empty', [
+      { ...bar, label: '순배출량', data: W50.map(r => r.net), backgroundColor: net, legendColor: net },
+      { ...bar, label: '재활용량', data: W50.map(r => r.rec), backgroundColor: rec, legendColor: rec },
+    ]);
+  }
+  function waste50Table() {
+    $('h-wrm50-wrap').hidden = !W50.length;
+    if (!W50.length) return;
+    const row = (k, f, cls = '') => `<tr class="${cls}"><td>${k}</td><td class="cmp-unit">ton</td>${W50.map(r => `<td class="cmp-val">${f(r) != null ? fmt(f(r), 3) : '<span class="cmp-na">—</span>'}</td>`).join('')}</tr>`;
+    $('h-wrm50-tbl').innerHTML = `<thead><tr><th>구분</th><th>단위</th>${W50.map(r => `<th class="cmp-val">${yrShort(r.y)}</th>`).join('')}</tr></thead><tbody>` +
+      row('총발생량', r => r.tot) + row('재활용량', r => r.rec) + row('순배출량', r => r.net, 'cmp-strong') + '</tbody>';
+  }
+
   // 폐기물 감축 로드맵 차트 (고른 청사): 실적(막대) vs 목표(선) — 로드맵이 없으면 실적만
   // 폐기물 감축 로드맵 (세 거점 합산): 거점별로 쌓은 실적 막대 + 합산 감축 목표(선) · 기준연도 막대는 연하게
   const WRM_COL = SITE_COL;
   function renderWasteRoadmapChart(chart, years, sites, proj = null) {   // proj = 올해 연말 예측 (올해를 고를 때만)
     sites = Array.isArray(sites) ? sites : [sites];
     const rm = wasteRoadmap(sites), curYr = new Date().getFullYear(), wYears = years.filter(yy => wasteYearTon(yy, sites) != null);
-    $('h-wrm-title').textContent = `폐기물 감축 로드맵 · ${sitesLabel(sites)} (ton)`;
+    $('h-wrm-title').textContent = W50.length ? '폐기물 감축·자원순환 로드맵 (ton)' : `폐기물 감축 로드맵 · ${sitesLabel(sites)} (ton)`;
+    $('h-wrm-h4').textContent = `종량제 봉투 실적${rm ? '과 감축 목표' : W50.length ? ' (참고)' : ''} · ${sitesLabel(sites)}`;
     // 가로축 = 기준연도(또는 첫 자료) ~ 목표를 정한 마지막 해 (올해까지는 늘) — 목표를 안 정한 뒤쪽 해는 빈칸만 남아 그리지 않음
     let xs = wYears, lastT = null;
     if (rm) {
@@ -1946,7 +1969,7 @@
       lastT = tYears.length ? Math.max(...tYears) : null;
       xs = []; for (let yy = Math.min(+rm.baseYear, ...wYears.map(Number)); yy <= Math.max(curYr, lastT || 0); yy++) xs.push(String(yy));
     }
-    $('h-wrm-note').textContent = !v2 ? 'DB 설정 후 목표선 표시' : !rm ? '로드맵 미설정 (데이터 관리에서 설정)'
+    $('h-wrm-note').textContent = !v2 ? 'DB 설정 후 목표선 표시' : !rm ? (W50.length ? '왼쪽 = 기관 로드맵 · 오른쪽 = 입력된 봉투 실적' : '로드맵 미설정 (데이터 관리에서 설정)')
       : `기준 ${yrShort(rm.baseYear)}${rm.baseTon != null ? ` ${fq(rm.baseTon)}t (합산)` : ''} · 막대 = 거점별 실적` + (proj > 0 ? ` · 연한 막대 = ${yrShort(curYr)} 연말 예측` : '') +
         ((lastT || 0) < rmEnd() ? ` · ${yrShort(Math.max(curYr, lastT || 0) + 1)}부터 목표는 아직 정하지 않았어요` : '');
     if (chart) {
@@ -2074,7 +2097,9 @@
   function renderWasteRoadmapTable(sites) {
     sites = Array.isArray(sites) ? sites : [sites];
     const tbl = $('h-rm-tbl'), note = $('h-rm-note'), msg = t => `<tbody><tr><td class="table-empty">${t}</td></tr></tbody>`;
-    note.textContent = '';
+    note.textContent = W50.length ? CONFIG.wasteRoadmapNote : '';
+    waste50Table();
+    $('h-rm-wrap').hidden = W50.length && !wasteRoadmap(sites);   // 봉투 기준 목표를 따로 정했을 때만 아래 표
     if (!v2) { tbl.innerHTML = msg('DB 설정을 한 번 하면 사용할 수 있어요 (방법: 데이터 입력 → 기타 지표)'); return; }
     const rm = wasteRoadmap(sites);
     if (!rm) { tbl.innerHTML = msg('감축 로드맵이 아직 없어요 · ' + (isAdmin() ? '데이터 관리 → 연도 마감·로드맵에서 기준연도와 연도별 목표를 정하세요' : '관리자가 기준연도와 연도별 목표를 정하면 보여요')); return; }

@@ -93,7 +93,7 @@
     return best;
   }
   // 온실가스 감축 목표 — 자체 로드맵(2050 중장기 전략), 본사 기준 연도별 목표배출량(tCO₂eq) · 값은 js/config.js
-  //  감축률은 그 해 기준배출량 대비로 계산 (기준배출량을 고치면 함께 바뀜 · 지금 값이면 24년 26.4% … 50년 87.6%)
+  //  감축률은 그 해 기준배출량 대비로 계산 (기준배출량을 고치면 함께 바뀜 · 지금 값이면 24년 26.4% … 50년 100%)
   const ROADMAP_DEFAULT = Object.fromEntries(
     (CONFIG.roadmap || []).map((t, i) => [(CONFIG.roadmapFrom || 2024) + i, { target: t }]));
   // 지금 쓰는 자체 목표 = 기본 로드맵 + 데이터 관리에서 입력한 값 (loadAll에서 다시 채움 · 같은 객체를 고쳐 씀)
@@ -829,10 +829,10 @@
     Object.entries(v).forEach(([y, r]) => { if (/^\d{4}$/.test(y) && Number.isFinite(+r) && +r >= 0 && +r <= 100) out[y] = +r; });
     return Object.keys(out).length ? out : null;
   }
-  function cleanBase(v) {
+  function cleanBase(v, zeroOk = false) {   // zeroOk: 자체 목표는 0t(2050 Net-Zero)도 값
     if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
     const out = {};
-    Object.entries(v).forEach(([y, b]) => { if (/^\d{4}$/.test(y) && Number.isFinite(+b) && +b > 0 && +b < 1e7) out[y] = +b; });
+    Object.entries(v).forEach(([y, b]) => { if (/^\d{4}$/.test(y) && Number.isFinite(+b) && (zeroOk ? b != null && b !== '' && +b >= 0 : +b > 0) && +b < 1e7) out[y] = +b; });
     return Object.keys(out).length ? out : null;
   }
   /* 태양광 설비 (env_settings.solar_plants = [{ site, name, kw, from }]) — from = 가동 시작 'YYYY-MM' (비우면 기존 설비)
@@ -921,7 +921,7 @@
       closed_years: (Array.isArray(st.closed_years) ? st.closed_years : []).map(String).filter(y => /^\d{4}$/.test(y)),
       waste_roadmap: cleanRoadmap(st.waste_roadmap),
       ghg_base: cleanBase(st.ghg_base),
-      ghg_own: cleanBase(st.ghg_own),
+      ghg_own: cleanBase(st.ghg_own, true),
       ghg_law: cleanRates(st.ghg_law),
       ghg_law_tent: cleanRates(st.ghg_law_tent),
       na_cells: cleanNa(st.na_cells),

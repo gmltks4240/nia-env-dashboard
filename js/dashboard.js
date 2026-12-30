@@ -865,7 +865,7 @@
     if (ref) { $$('wt-base-k').textContent = yrShort(ref.y); $$('wt-base-v').textContent = fq(ref.x);
                $$('wt-k-base').title = ref.base ? `기준연도(${yrShort(ref.y)}) 발생량` : `${yrShort(ref.y)} 발생량 (참고 — 감축 목표가 없어 전년과 견줌)`; }
     // 목표가 없는 경우의 안내 (아래 한 줄)
-    const noTgt = !rm ? '감축 로드맵 미설정' + forAdmin(' · 데이터 관리 → 연도 마감·로드맵에서 정하세요')
+    const noTgt = !rm ? (Object.keys(CONFIG.wasteRoadmap || {}).length ? '봉투 실적과 견줄 목표 없음 · 로드맵은 목표·로드맵 탭에서 봐요' : '감축 로드맵 미설정') + forAdmin(' · 데이터 관리 → 연도 마감·로드맵에서 정하세요')
       : !isCur && yr === rm.baseYear ? `${yS}${josa(yS, '은', '는')} 기준연도${rm.baseTon != null ? ` · ${fq(rm.baseTon)}t` : ''}`
       : +yr < +rm.baseYear ? `기준연도(${yrShort(rm.baseYear)}) 이전이라 목표 없음`
       : rm.baseTon == null ? `기준연도(${rm.baseYear}년) ${siteName} 폐기물 데이터 없음`

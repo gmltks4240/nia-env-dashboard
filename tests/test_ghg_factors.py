@@ -72,6 +72,20 @@ def run():
         txt = p.text_content("#k-waste-vol-co2") or ""
         ok("미산정" in txt, f"서울 폐기물 미산정 표기 — got '{txt}'")
 
+        # ── 기관 로드맵 (결정기록 205) ──
+        test_name("감축 로드맵")
+        r = p.evaluate("""()=>{ const ys=[...Array(21)].map((_,i)=>2030+i);
+            const rate=y=>(1-ROADMAP_DEFAULT[y].target/CONFIG.ghgBase[2026])*100, law=y=>LAW_RATE_DEFAULT[y]??LAW_RATE_TENT_DEFAULT[y];
+            const w=CONFIG.wasteRoadmap, net=y=>+(w[y][0]-(w[y][1]||0)).toFixed(3);
+            return { loose:ys.filter(y=>rate(y)<law(y)-1e-6), r36:rate(2036).toFixed(2), r49:rate(2049).toFixed(2), t50:ROADMAP_DEFAULT[2050].target,
+                     up:ys.slice(1).filter(y=>ROADMAP_DEFAULT[y].target>=ROADMAP_DEFAULT[y-1].target),
+                     zero:cleanBase({2050:0},true)?.[2050], base0:cleanBase({2050:0}), nul:cleanBase({2050:null},true), net:[2026,2030,2035,2045,2050].map(net) }; }""")
+        ok(r["loose"] == [], f"30~50년 자체 목표가 법적 목표보다 느슨하지 않음 — got {r['loose']}")
+        ok(r["up"] == [], f"자체 목표가 해마다 줄어듦 — got {r['up']}")
+        ok([r["r36"], r["r49"], r["t50"]] == ["57.04", "96.93", 0], f"36년 57.04% · 49년 96.93% · 50년 0t — got {r['r36']} {r['r49']} {r['t50']}")
+        ok(r["zero"] == 0 and r["base0"] is None and r["nul"] is None, "자체 목표 0t 는 값으로 받고, 기준배출량 0·빈칸은 버림")
+        ok(r["net"] == [32.34, 20, 19.381, 11.505, 5], f"폐기물 순배출량 = 총발생량 − 재활용량 — got {r['net']}")
+
         # ── 탭 순회 오류 확인 ──
         test_name("탭 순회")
         for tab in ("history", "roadmap", "outlook", "input", "dashboard"):
