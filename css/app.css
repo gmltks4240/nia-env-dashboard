@@ -19,6 +19,7 @@
   --chart-re-goal:#34D399; --chart-re-gen:#0D9488; --chart-gov:#0F766E; --chart-current:#EA580C;
   --chart-ghost:#94A3B8; --chart-label:#CBD5E1; --chart-label-strong:#F1F5F9; --chart-fallback:#64748B;
   --chart-yr-from:#64789A; --chart-yr-to:#DBEAFE;
+  --chart-grid:rgba(255,255,255,.07);   /* 그래프 격자 — 인쇄할 때 어두운 선으로 바뀐다 */
   --danger-bg:#B91C1C;   /* 위험한 확인 단추 바탕 (--bad 는 글자용 밝은 빨강이라 바탕으로 쓰면 대비가 안 나옴) */
   --green:#4ADE80; --orange:#FB923C; --indigo:#818CF8;
   --text:#F1F5F9; --text2:#CBD5E1; --muted:#94A3B8;
@@ -2828,7 +2829,34 @@ html.is-demo #demo-note { display: none !important; }
    일곱 구역을 다 쌓으면 8,000px 가 넘어 아래쪽은 아무도 보지 않는다.
    칩(#o-toc)이 '이동' 이 아니라 '전환' 으로 동작한다. */
 #tab-outlook .o-off { display: none; }
+#tab-history .h-off { display: none; }   /* 지난 실적도 한 번에 한 구역 (결정 157) */
 #o-toc a { cursor: pointer; }
 
 /* (좁은 화면 팝업 = 바텀시트는 이미 841~850줄에 있다. 중복으로 쓰지 말 것) */
 
+
+/* ── 인쇄 · PDF 저장 (body.printing) ──────────────────────────────────────
+   브라우저는 기본으로 배경색을 빼고 인쇄한다. 어두운 화면 그대로 두면 흰 종이에
+   옅은 회색 글씨만 남아 읽을 수 없었다. 그래서 인쇄할 때만 색 토큰을 종이에 맞게 바꾸고,
+   누를 수 없는 것(탭 줄 · 단추 · 바로가기)은 빼고, 한 번에 한 구역만 보이던 곳을 모두 펴고,
+   카드가 쪽 경계에서 반으로 잘리지 않게 한다.
+   js/main.js 가 beforeprint 에 이 클래스를 붙이고 그래프를 다시 그린다(캔버스는 CSS 로 색이 안 바뀐다). */
+body.printing{
+  --bg:#fff; --surface:#fff; --surface2:#f3f4f6; --sel-bg:#e8eef8;
+  --text:#111827; --text2:#374151; --muted:#4b5563;
+  --border:#d1d5db; --border2:#9ca3af;
+  --chart-ghost:#4b5563; --chart-label:#111827; --chart-label-strong:#000; --chart-grid:rgba(0,0,0,.14);
+  --shadow:none; --shadow-md:none; --shadow-pop:none;
+  background:#fff; color:#111827;
+}
+body.printing :is(.tab-nav,.header-right,.header-mascot,.hero-mascot,.tab-mascot,.empty-mascot,
+  .h-toc,.d-toc,.o-toc,.r-toc,.fold-ic,.btn-export,.intro-x,.chart-tools,.gh-link,.user-menu,
+  .rm-view,.hv-tabs,.subtab-nav,.yr-fold,.pagination,.site-seg,.nav-site){display:none!important}
+body.printing .fold-sec>summary::after{content:''!important;border:0;padding:0}   /* '접기 ▴' 단추는 종이에서 쓸모없다 */
+body.printing .nia-logo{filter:brightness(0)}   /* 흰 로고는 흰 종이에서 안 보인다 */
+body.printing :is(#tab-history .h-off,#tab-outlook .o-off){display:block!important}
+body.printing .rm-panels>[data-view]{display:block!important}
+body.printing .rm-panels.rm-one{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.printing :is(.kpi-section,.chart-card,.home-sec,.card,.kpi-card,.hist-details,.fold-sec){break-inside:avoid}
+body.printing :is(.tab-panel,.rm-pair){break-inside:auto}
+@media print{ @page{ margin:12mm } }

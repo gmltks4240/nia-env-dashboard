@@ -124,8 +124,34 @@
     e.preventDefault();
     if (el.tagName === 'DETAILS') el.open = true;
     if (a.dataset.to === 'h-sec-tbl') $('h-cmp-details').open = true;
-    el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    showHistSection(a.dataset.to, true);
   });
+  /* ── 인쇄 · PDF 저장 ───────────────────────────────────────────────
+     브라우저가 배경색을 빼고 인쇄하므로 어두운 화면 그대로는 흰 종이에 옅은 글씨만 남았다.
+     beforeprint 에 body.printing 을 붙여(색 토큰이 종이용으로 바뀐다) 접힌 것을 모두 펴고,
+     그래프를 다시 그린다 — 캔버스에 이미 칠해진 색은 CSS 로 바뀌지 않기 때문이다.
+     afterprint 에 되돌린다. @media print 안에서 클래스를 붙이지 않은 이유: 인쇄 스타일이
+     적용되기 전에 beforeprint 가 오므로, 그 시점에 숨어 있던 구역은 크기가 0 이라 그래프를 못 잰다. */
+  let printFolds = null;
+  function setPrintMode(on) {
+    if (on === !!printFolds) return;            // 같은 상태로 두 번 부르지 않기
+    if (on) {
+      printFolds = [...document.querySelectorAll('details:not([open])')];
+      printFolds.forEach(d => { d.open = true; });
+      document.body.classList.add('printing');
+    } else {
+      printFolds.forEach(d => { d.open = false; });
+      printFolds = null;
+      document.body.classList.remove('printing');
+    }
+    try { buildCharts(); renderAll({ force: true }); }
+    catch (e) { console.error('[인쇄 준비 실패]', e); }
+  }
+  window.addEventListener('beforeprint', () => setPrintMode(true));
+  window.addEventListener('afterprint', () => setPrintMode(false));
+  window.matchMedia?.('print')?.addEventListener?.('change', e => setPrintMode(e.matches));
+  window.setPrintMode = setPrintMode;   // 테스트에서 직접 켜 본다
+
   // 스크롤하면 바로가기에 지금 구역 표시 · 창 크기가 바뀌면 붙는 막대 높이 다시 재기
   let tocRaf = 0;
   window.addEventListener('scroll', () => { if (!tocRaf) tocRaf = requestAnimationFrame(() => { tocRaf = 0; histTocSpy(); dashTocSpy(); outlookTocSpy(); roadmapTocSpy(); }); }, { passive: true });

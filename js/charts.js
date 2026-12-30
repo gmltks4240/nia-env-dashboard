@@ -4,8 +4,9 @@
   /* ── 차트 ─────────────────────────────────────────────── */
   // 화면마다 차트 묶음을 따로 가짐: '' = 올해 현황, 'y-' = 실적 조회 한 해(올해 현황 복제), h = 실적 조회 연도별 비교
   const CHARTS = { '': {}, 'y-': {}, h: {}, o: {} };   // o = 📈 전망 탭
+  // 격자·눈금 색은 토큰에서 — 인쇄할 때 흰 종이에 맞게 바뀐다 (body.printing)
   const chartTheme = () => {
-    return { grid: 'rgba(255,255,255,.07)', tick: cssVar('--chart-ghost') };
+    return { grid: cssVar('--chart-grid') || 'rgba(255,255,255,.07)', tick: cssVar('--chart-ghost') };
   };
 
   /* ── 막대 값 레이블 (Chart.js 플러그인, 외부 라이브러리 없이) ──────────
