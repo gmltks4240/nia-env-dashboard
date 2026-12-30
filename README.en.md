@@ -280,15 +280,12 @@ The app itself has a **"sources · where to check"** panel per category. In shor
 
 ## How this is built
 
-Three students, in the open. **Leaving a record of the reasoning counts as much as the
-code**, so:
+**Leaving a record of the reasoning counts as much as the code**, so:
 
-- **Changes went through PRs during the semester.** Commit messages and PR
-  bodies explain *why*, and say what was tried and abandoned
+- **Commit messages and PR bodies explain *why***, and say what was tried and abandoned
 - **Hard-to-reverse decisions land in [`docs/decisions/`](docs/decisions/)** — the
   situation, the options considered, the reason, and what we accept by choosing it
-- **Meetings in [`docs/activity/meetings/`](docs/activity/meetings/)**, and a development journal
-  generated weekly during the semester in [`docs/activity/`](docs/activity/)
+- **Development journals** live in [`docs/activity/`](docs/activity/)
 - **Thirteen test suites run on every push to `main`** — design tokens, keyboard accessibility,
   calculation correctness, CSV export, cache busting, and more
 
