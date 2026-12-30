@@ -2182,6 +2182,27 @@ body:not([data-signedin]) [data-login-only]{opacity:.6}
 .users-tbl td,.users-tbl th{white-space:nowrap}
 .users-tbl td{font-size:13px}
 .users-tbl .u-me{font-size:12px;font-weight:500;color:var(--accent);margin-left:6px}
+/* 사용자 표 '계정' 칸 — 비밀번호 초기화 · 탈퇴 처리 */
+.users-tbl .u-acct{white-space:nowrap}
+.users-tbl .u-acct .btn-sm+.btn-sm{margin-left:4px}
+.u-self-note{font-size:12px;color:var(--muted)}
+/* 접속 기록 */
+.ac-tbl .ac-ip{font-family:var(--fdata);color:var(--muted)}
+.ac-ev{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:500;background:var(--surface2);color:var(--text2)}
+.ac-ev.ok{background:rgba(74,222,128,.14);color:var(--green)}
+.ac-ev.new{background:rgba(96,165,250,.16);color:var(--accent)}
+.ac-ev.warn{background:rgba(251,191,36,.16);color:var(--amber)}
+.ac-ev.bad{background:var(--bad-bg);color:var(--red)}
+/* 임시 비밀번호 — 지금 한 번만 보이는 창 */
+.tmp-pw-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;display:flex;align-items:center;justify-content:center}
+.tmp-pw-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:26px 28px;max-width:420px;width:90%;text-align:center}
+.tmp-pw-box h3{font-size:16px;font-weight:600;color:var(--text);margin-bottom:2px}
+.tp-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.tp-code{display:block;font-family:var(--fdata);font-size:24px;font-weight:600;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px 10px;letter-spacing:1px;user-select:all}
+.tp-warn{font-size:12px;color:var(--text2);line-height:1.6;margin:14px 0 18px}
+.tp-act{display:flex;gap:10px;justify-content:center}
+.tp-act button{padding:8px 20px;border-radius:8px;font-size:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}
+.tp-act .tp-ok{border:0;background:var(--accent);color:#fff;font-weight:600}
 .users-tbl select{min-height:34px;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);font-size:13px;color:var(--text)}
 .users-tbl tr.u-pend td{background:rgba(217,119,6,.07)}
 .users-tbl tr.u-off td{color:var(--muted)}

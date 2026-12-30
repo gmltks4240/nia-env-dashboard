@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=1d95b97a59">
+<link rel="stylesheet" href="css/app.css?v=817c02c8d2">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -1377,6 +1377,7 @@
     <button class="subtab-btn" data-sub="settings" data-need="admin"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> 연도 마감·로드맵</button>
     <button class="subtab-btn" data-sub="log"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> 변경 이력</button>
     <button class="subtab-btn" data-sub="users" data-need="admin"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> 사용자·권한 <span class="tab-badge warn" id="badge-pending" hidden>0</span></button>
+    <button class="subtab-btn" data-sub="access" data-need="admin"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg> 접속 기록</button>
   </div>
 
   <div id="sub-list">
@@ -1579,11 +1580,37 @@
     <div id="users-pend"></div>
     <div class="table-wrap">
       <table class="main-tbl users-tbl">
-        <thead><tr><th>이름</th><th>부서</th><th>이메일</th><th>가입</th><th>권한</th><th>마지막 처리</th></tr></thead>
-        <tbody id="users-tbody"><tr><td colspan="6" class="table-empty">불러오는 중…</td></tr></tbody>
+        <thead><tr><th>이름</th><th>부서</th><th>이메일</th><th>가입</th><th>권한</th><th>마지막 처리</th><th>계정</th></tr></thead>
+        <tbody id="users-tbody"><tr><td colspan="7" class="table-empty">불러오는 중…</td></tr></tbody>
       </table>
     </div>
-    <p class="set-desc" style="margin:10px 0 0">계정 삭제·비밀번호를 잊은 경우: Supabase 대시보드 → Authentication → Users에서 그 계정을 지우면 같은 이메일로 다시 가입할 수 있어요</p>
+    <p class="set-desc" style="margin:10px 0 0"><b>비밀번호 초기화</b>를 누르면 임시 비밀번호가 한 번만 보여요 — 본인에게 전해 주고, 받은 사람은 로그인한 뒤 바꾸면 됩니다 (그 사람이 다른 기기에서 쓰던 로그인은 모두 끊겨요) · <b>탈퇴 처리</b>는 계정을 지워요. 입력했던 자료와 변경 이력은 그대로 남고, 같은 이메일로 다시 가입할 수 있어요</p>
+  </div>
+
+  <!-- 접속 기록 — 누가 언제 로그인·로그아웃했는지 (관리자만) -->
+  <div id="sub-access" hidden>
+    <div class="manage-toolbar">
+      <div class="manage-filters">
+        <select id="ac-who" aria-label="사람"><option value="">사람 전체</option></select>
+        <select id="ac-event" aria-label="한 일">
+          <option value="">전체</option>
+          <option value="login">로그인</option>
+          <option value="logout">로그아웃</option>
+          <option value="signup">가입</option>
+          <option value="pw_change">비밀번호 바꿈</option>
+          <option value="pw_reset">비밀번호 초기화</option>
+          <option value="withdraw">탈퇴</option>
+        </select>
+      </div>
+      <button class="btn-export" id="ac-reload" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> 새로고침</button>
+    </div>
+    <div class="table-wrap">
+      <table class="main-tbl ac-tbl">
+        <thead><tr><th>시각</th><th>이름</th><th>이메일</th><th>한 일</th><th>접속 주소</th></tr></thead>
+        <tbody id="ac-tbody"><tr><td colspan="5" class="table-empty">불러오는 중…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="set-desc" id="ac-foot" style="margin:10px 0 0">최근 300건까지 보여요 · 로그아웃은 <b>로그아웃 단추를 눌렀을 때</b>만 남아요 (창을 그냥 닫으면 기록되지 않아요)</p>
   </div>
 
   <!-- 변경 이력 (DB 트리거가 자동 기록) -->
@@ -1726,6 +1753,6 @@
 <script src="js/trip-data.js?v=54ea4f09fe"></script>
 <script src="js/trip-engine.js?v=dcfbac51a4"></script>
 <script src="js/trip-ui.js?v=bc82952e63"></script>
-<script src="js/main.js?v=4844aa74bf"></script>
+<script src="js/main.js?v=6556840ed9"></script>
 </body>
 </html>

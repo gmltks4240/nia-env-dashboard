@@ -69,6 +69,7 @@
     });
     if (b.dataset.sub === 'log') loadChangeLog();
     if (b.dataset.sub === 'users') loadUsers();
+    if (b.dataset.sub === 'access') loadAccess();
   }));
 
   /* ── 필터 변경 리스너 ─────────────────────────────── */
@@ -1225,6 +1226,7 @@
     try {
       saveSession(toSession(await authApi('token?grant_type=password', { email, password: pw })));
       $('li-pw').value = '';
+      logAccess('login');
       await boot();
     } catch (err) { $('li-err').textContent = err.message; }
     finally { busy('li-btn', false, '로그인'); }
@@ -1247,8 +1249,14 @@
     } catch (err) { $('su-err').textContent = err.message; }
     finally { busy('su-btn', false, '가입 신청'); }
   });
+  /* 접속 기록 — 서버가 시각·이메일·접속 주소를 정한다 (화면은 '무엇을 했는지'만 보냄).
+     기록이 실패해도 로그인·로그아웃 자체는 막지 않는다. */
+  function logAccess(event) {
+    return sb('POST', 'rpc/log_access', '', { event }).catch(() => { /* 기록 실패는 조용히 넘어감 */ });
+  }
   async function logout() {
     const tok = session?.access_token;
+    await logAccess('logout');   // 세션이 살아 있을 때 먼저 남긴다
     stopAutoRefresh();
     saveSession(null); me = null;
     if (tok) authApi('logout', {}, 'POST', tok).catch(() => { /* 서버에 못 알려도 이 브라우저에서는 로그아웃 */ });
@@ -1285,7 +1293,7 @@
     if (pw.length < 8) { $('pw-err').textContent = '비밀번호는 8자 이상으로 해 주세요'; return; }
     if (pw !== $('pw-new2').value) { $('pw-err').textContent = '비밀번호 확인이 달라요'; return; }
     busy('pw-save', true);
-    try { await ensureToken(); await authApi('user', { password: pw }, 'PUT', session.access_token); pwModal(false); showToast('비밀번호를 바꿨어요', 'ok', 'key'); }
+    try { await ensureToken(); await authApi('user', { password: pw }, 'PUT', session.access_token); pwModal(false); logAccess('pw_change'); showToast('비밀번호를 바꿨어요', 'ok', 'key'); }
     catch (err) { $('pw-err').textContent = err.message; }
     finally { busy('pw-save', false); }
   });
@@ -1295,7 +1303,7 @@
   async function loadUsers(quiet = false) {
     if (!isAdmin()) return;
     try { users = await sb('GET', 'app_users', '?select=*&order=created_at.desc'); }
-    catch (e) { if (!quiet) $('users-tbody').innerHTML = `<tr><td colspan="6" class="table-empty">사용자 목록을 불러오지 못했어요: ${esc(e.message)}</td></tr>`; return; }
+    catch (e) { if (!quiet) $('users-tbody').innerHTML = `<tr><td colspan="7" class="table-empty">사용자 목록을 불러오지 못했어요: ${esc(e.message)}</td></tr>`; return; }
     renderUsers();
   }
   function renderUsers() {
@@ -1307,13 +1315,16 @@
     $('users-pend').innerHTML = !n ? '' : `<div class="users-pend"><h4>${icn('clock')} 승인 대기 ${n}명</h4>` +
       pend.map(u => `<div class="up-row"><div class="up-id">${who(u)}</div><div class="up-act">` +
         ['viewer', 'editor', 'admin'].map(r => `<button type="button" data-uid="${esc(u.user_id)}" data-role="${r}">${ROLE_NAME[r]}${r === 'admin' ? '로' : '으로'} 승인</button>`).join('') + '</div></div>').join('') + '</div>';
-    $('users-tbody').innerHTML = !users.length ? '<tr><td colspan="6" class="table-empty">아직 가입한 사람이 없어요</td></tr>'
+    $('users-tbody').innerHTML = !users.length ? '<tr><td colspan="7" class="table-empty">아직 가입한 사람이 없어요</td></tr>'
       : users.map(u => `<tr class="${!u.role ? (u.approved_by ? 'u-off' : 'u-pend') : ''}"><td>${esc(u.name || '—')}${u.user_id === me?.user_id ? '<span class="u-me">나</span>' : ''}</td><td>${esc(u.dept || '—')}</td>` +
         `<td>${esc(u.email)}</td><td>${fmtDT(u.created_at)}</td>` +
         `<td><select data-uid="${esc(u.user_id)}" aria-label="${esc(`${u.name || u.email} 권한`)}">` +
           [['', '권한 없음'], ['viewer', '모니터링'], ['editor', '입력·수정'], ['admin', '관리자']].map(([v, l]) => `<option value="${v}"${(u.role || '') === v ? ' selected' : ''}>${l}</option>`).join('') +
         `</select></td><td>${u.approved_by ? `${!u.role ? '<span class="u-role r-none">권한 거둠</span> ' : ''}${esc(whoName(u.approved_by))} · ${fmtDT(u.approved_at)}`
-          : !u.role ? '<span class="u-role r-none">승인 대기</span>' : '—'}</td></tr>`).join('');
+          : !u.role ? '<span class="u-role r-none">승인 대기</span>' : '—'}</td>` +
+        `<td class="u-acct">${u.user_id === me?.user_id ? '<span class="u-self-note">내 계정</span>'
+          : `<button class="btn-sm btn-edit" data-pw="${esc(u.user_id)}" type="button">비밀번호 초기화</button>` +
+            `<button class="btn-sm btn-del" data-del="${esc(u.user_id)}" type="button">탈퇴 처리</button>`}</td></tr>`).join('');
   }
   async function setUserRole(uid, role, sel) {
     const u = users.find(x => x.user_id === uid); if (!u) return;
@@ -1332,6 +1343,95 @@
   $('users-pend').addEventListener('click', e => { const b = e.target.closest('button[data-uid]'); if (b) setUserRole(b.dataset.uid, b.dataset.role); });
   $('users-tbody').addEventListener('change', e => { const sel = e.target.closest('select[data-uid]'); if (sel) setUserRole(sel.dataset.uid, sel.value, sel); });
   $('users-reload').addEventListener('click', () => loadUsers());
+
+  /* ── 계정: 비밀번호 초기화 · 탈퇴 처리 (관리자) ─────────────────
+     둘 다 DB 함수(admin_reset_password · admin_delete_user)가 '부르는 사람이 관리자인가' 를
+     먼저 확인한다 — 화면에서 단추를 숨기는 것만으로는 막는 것이 아니다.
+     서비스 롤 키는 쓰지 않는다(공개 저장소라 화면에 둘 수 없다). */
+  async function resetPw(uid) {
+    const u = users.find(x => x.user_id === uid); if (!u) return;
+    const nm = u.name || u.email;
+    if (!(await confirmBox(`${nm}님의 비밀번호를 초기화할까요?`, '초기화', '임시 비밀번호가 한 번만 보여요. 그 사람이 다른 기기에서 쓰던 로그인은 모두 끊깁니다.', 'primary'))) return;
+    try {
+      const tmp = await sb('POST', 'rpc/admin_reset_password', '', { target: uid });
+      const pw = typeof tmp === 'string' ? tmp : (tmp?.[0] ?? '');
+      await showTempPw(nm, u.email, String(pw).replace(/^"|"$/g, ''));
+      loadAccess(true);
+    } catch (e) { showToast(e.message, 'err'); }
+  }
+  // 임시 비밀번호는 지금 한 번만 보인다 — 복사해서 본인에게 전하라고 분명히 적는다
+  function showTempPw(nm, email, pw) {
+    return new Promise(resolve => {
+      const ov = document.createElement('div');
+      ov.className = 'tmp-pw-ov';
+      ov.innerHTML = `<div role="dialog" aria-modal="true" class="tmp-pw-box">
+        <h3>${esc(nm)}님의 임시 비밀번호</h3>
+        <p class="tp-sub">${esc(email)}</p>
+        <code class="tp-code"></code>
+        <p class="tp-warn">이 창을 닫으면 다시 볼 수 없어요. 본인에게 전해 주고, 받은 사람은 로그인한 뒤 <b>내 이름 → 비밀번호 바꾸기</b>로 바꾸면 됩니다.</p>
+        <div class="tp-act"><button type="button" class="tp-copy">복사</button><button type="button" class="tp-ok">닫기</button></div></div>`;
+      ov.querySelector('.tp-code').textContent = pw;
+      const done = () => { ov.remove(); resolve(); };
+      ov.querySelector('.tp-ok').onclick = done;
+      ov.querySelector('.tp-copy').onclick = async e => {
+        try { await navigator.clipboard.writeText(pw); e.target.textContent = '복사됨'; }
+        catch { e.target.textContent = '복사 실패 — 직접 드래그해 주세요'; }
+      };
+      document.body.appendChild(ov);
+      ov.querySelector('.tp-ok').focus();
+    });
+  }
+  async function withdrawUser(uid) {
+    const u = users.find(x => x.user_id === uid); if (!u) return;
+    const nm = u.name || u.email;
+    if (!(await confirmBox(`${nm}님을 탈퇴 처리할까요?`, '탈퇴 처리',
+      '계정이 지워집니다. 그 사람이 입력한 자료와 변경 이력은 그대로 남고, 같은 이메일로 다시 가입할 수 있어요.', 'danger'))) return;
+    try {
+      await sb('POST', 'rpc/admin_delete_user', '', { target: uid });
+      showToast(`✅ ${nm} 탈퇴 처리`);
+      await loadUsers(); loadAccess(true);
+    } catch (e) { showToast(e.message, 'err'); }
+  }
+  $('users-tbody').addEventListener('click', e => {
+    const pw = e.target.closest('button[data-pw]'), del = e.target.closest('button[data-del]');
+    if (pw) resetPw(pw.dataset.pw);
+    if (del) withdrawUser(del.dataset.del);
+  });
+
+  /* ── 접속 기록 (관리자) — 누가 언제 로그인·로그아웃했는지 ─────── */
+  const AC_EVENT = { login: ['로그인', 'ok'], logout: ['로그아웃', ''], signup: ['가입', 'new'],
+                     pw_change: ['비밀번호 바꿈', ''], pw_reset: ['비밀번호 초기화', 'warn'], withdraw: ['탈퇴', 'bad'] };
+  let accessRows = [];
+  async function loadAccess(quiet = false) {
+    if (!isAdmin()) return;
+    if (!users.length) await loadUsers(true);   // 이름을 붙이려면 사용자 목록이 필요하다 (접속 기록을 먼저 열었을 때)
+    try { accessRows = await sb('GET', 'access_log', '?select=*&order=at.desc&limit=300'); }
+    catch (e) {
+      if (!quiet) $('ac-tbody').innerHTML = `<tr><td colspan="5" class="table-empty">접속 기록을 불러오지 못했어요: ${esc(e.message)}` +
+        `<br><small>접속 기록 표가 아직 없으면 supabase/access_log.sql 을 한 번 실행해 주세요</small></td></tr>`;
+      return;
+    }
+    const who = $('ac-who'), keep = who.value;
+    who.innerHTML = '<option value="">사람 전체</option>' +
+      [...new Set(accessRows.map(r => r.email).filter(Boolean))].sort()
+        .map(m => `<option value="${esc(m)}">${esc(whoName(m))}</option>`).join('');
+    who.value = [...who.options].some(o => o.value === keep) ? keep : '';
+    renderAccess();
+  }
+  function renderAccess() {
+    const who = $('ac-who').value, ev = $('ac-event').value;
+    const rows = accessRows.filter(r => (!who || r.email === who) && (!ev || r.event === ev));
+    const name = m => users.find(u => u.email === m)?.name || '';
+    $('ac-tbody').innerHTML = !rows.length
+      ? `<tr><td colspan="5" class="table-empty">${accessRows.length ? '고른 조건에 맞는 기록이 없어요' : '아직 기록이 없어요 · 다음 로그인부터 쌓여요'}</td></tr>`
+      : rows.map(r => { const [lbl, tone] = AC_EVENT[r.event] || [r.event, ''];
+          return `<tr><td>${fmtDT(r.at)}</td><td>${esc(name(r.email) || '—')}</td><td>${esc(r.email || '—')}</td>` +
+            `<td><span class="ac-ev${tone ? ' ' + tone : ''}">${lbl}</span></td><td class="ac-ip">${esc(r.ip || '—')}</td></tr>`;
+        }).join('');
+    $('ac-foot').dataset.n = rows.length;
+  }
+  ['ac-who', 'ac-event'].forEach(id => $(id).addEventListener('change', renderAccess));
+  $('ac-reload').addEventListener('click', () => loadAccess());
 
   /* ── 재시도 버튼 ─────────────────────────────────────── */
   $('btn-retry').addEventListener('click', boot);
