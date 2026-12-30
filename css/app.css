@@ -335,6 +335,7 @@ button.sb-btn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .rm-panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 /* 중기·장기를 한 번에 하나만 (단추로 바꿈) — 둘을 나란히 놓으면 카드 하나가 화면을 다 먹었다 */
 /* 온실가스·RE100 로드맵 카드를 좌우로 (중기·장기를 단추로 바꾼 자리에 카드를 나란히 놓는다) */
+.hd-zero{color:var(--muted)}
 .rm-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .rm-pair>.chart-wide{grid-column:auto}
 @media(max-width:1120px){.rm-pair{grid-template-columns:minmax(0,1fr)}}
@@ -2718,6 +2719,11 @@ table.main-tbl tbody tr:hover>td,.sb-tbl tbody tr:hover>td{background:rgba(255,2
 .ib-chip[open] > summary { border-color: var(--accent); color: var(--accent); }
 .ib-chip > p { margin: 10px 0 0; max-width: 620px; font-size: 12px; line-height: 1.8; color: var(--muted); background: var(--surface2); border-radius: 10px; padding: 12px 14px; }
 .ib-login { display: flex; flex-wrap: wrap; gap: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+/* 로그인한 사람에게 '로그인하면 더 되는 것' 은 필요 없다 — 이미 다 되는 사람이다 */
+body[data-signedin] .ib-login{display:none}
+/* 처음 온 사람을 위한 안내다(#43). 로그인한 직원에게는 '설명 ▾' 를 폈을 때만 보인다 —
+   손님에게는 접기와 상관없이 늘 보인다 */
+body[data-signedin].intro-min .intro-band{display:none}
 .ibl-col { flex: 1 1 260px; font-size: 12px; line-height: 1.8; color: var(--muted); }
 .ibl-h { display: block; font-weight: 600; margin-bottom: 4px; color: var(--text); }
 .ibl-h.ok { color: var(--ok); }

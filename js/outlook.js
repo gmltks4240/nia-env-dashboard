@@ -1852,8 +1852,17 @@
     histExports.monthly = { prefix: '실적조회', head: ['월', ...ys.map(yy => `${yy}년 (${unit})`)], rows: mRows,
       name: [si || '전체거점', isGhg ? '온실가스' : t, histCum ? '월별누적' : '월별', ys.length > 1 ? `${ys[0]}-${ys[ys.length - 1]}` : ys[0]]
         .map(s => String(s).replace(/[\\/:*?"<>|\s]+/g, '')).join('_') };
-    $('h-mon-note').innerHTML = `${esc(si || '전체 거점')} · ${ys.length}개 연도 비교<span class="hd-legend"> · 굵은 주황 선 = 고른 연도(${yrShort(fy)})</span>`;
-    if (chart) chart.options.scales.y.title.text = isGhg ? unit : `${unit} (${t})`;
+    /* 월별 보기에서 세로축을 0 에 묶지 않는다 — 해마다 값이 비슷해서 0~최대 로 그리면
+       네 해 선이 위쪽에 눌려 붙어 '어느 달이 높았나' 가 안 보였다 (33~40t 를 0~40 축에 그린 꼴).
+       값이 0 가까이 내려오는 자료와 누적 보기는 0 에서 시작하는 게 맞으므로 그대로 둔다.
+       축이 0 에서 시작하지 않을 때는 제목 옆에 그렇다고 적는다 — 폭을 과장해 읽지 않도록. */
+    const vAll = Object.values(shown).flat().filter(v => v != null);
+    const liftY = !histCum && vAll.length > 1 && Math.min(...vAll) > Math.max(...vAll) * 0.4;
+    $('h-mon-note').innerHTML = `${esc(si || '전체 거점')} · ${ys.length}개 연도 비교` +
+      (liftY ? '<span class="hd-zero"> · 세로축 0 아님</span>' : '') +
+      `<span class="hd-legend"> · 굵은 주황 선 = 고른 연도(${yrShort(fy)})</span>`;
+    if (chart) { chart.options.scales.y.title.text = isGhg ? unit : `${unit} (${t})`;
+      chart.options.scales.y.beginAtZero = !liftY; }
     setChart(chart, 'h-chart-energy', 'h-ce-empty', ys.map((yy, i) => { const d = data[yy]; return {
       label: yy === fy ? `${yrShort(yy)} (고른 연도)` : yrShort(yy), data: histCum ? cum(d) : d, ...(({ c, shape }) => ({
         borderColor: c, backgroundColor: c, pointBackgroundColor: c, pointBorderColor: c, legendColor: c, pointStyle: shape })) (styleOf(yy)),
