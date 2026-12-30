@@ -285,8 +285,7 @@ The app itself has a **"sources · where to check"** panel per category. In shor
 - **Commit messages and PR bodies explain *why***, and say what was tried and abandoned
 - **Hard-to-reverse decisions land in [`docs/decisions/`](docs/decisions/)** — the
   situation, the options considered, the reason, and what we accept by choosing it
-- **Meetings in [`docs/activity/meetings/`](docs/activity/meetings/)**, and development journals
-  in [`docs/activity/`](docs/activity/)
+- **Development journals** live in [`docs/activity/`](docs/activity/)
 - **Thirteen test suites run on every push to `main`** — design tokens, keyboard accessibility,
   calculation correctness, CSV export, cache busting, and more
 

@@ -216,8 +216,7 @@ flowchart LR
 - **커밋 메시지와 PR 본문에** '무엇을' 이 아니라 **'왜'** 와 해보고 접은 방법을 적습니다
 - **되돌리기 어려운 결정은 [`docs/decisions/`](docs/decisions/)** 에 남깁니다 —
   그때 상황 · 고려한 선택지 · 고른 이유 · 감수하는 것
-- **회의는 [`docs/activity/meetings/`](docs/activity/meetings/)**, **주간 개발 일지는
-  [`docs/activity/`](docs/activity/)** 에 있습니다
+- **주간 개발 일지는 [`docs/activity/`](docs/activity/)** 에 있습니다
 - **테스트 13종이 올릴 때마다 자동으로 돕니다** — 디자인 토큰, 키보드 접근성, 계산 검증 등
 
 함께 만드는 방법은 [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) 에 있습니다.
@@ -229,7 +228,7 @@ flowchart LR
 | `index.html` | 환경경영 대시보드 메인화면 파일 |
 | `css/` | 화면(대시보드) 디자인 · 스타일 |
 | `js/` | 기능(계산 · 차트 · 탭 전환 · 로그인) |
-| `docs/` | 회의록, 주간일지 등 작업기록 |
+| `docs/` | 결정기록, 주간일지 등 작업기록 |
 | `tests/` | 검사도구(수정 코드가 오류가 없는지 검증) |
 | `tools/` | 도구(Scope 3 자동산정 · 대시보드 최신화) |
 | `tools/scope3-trip/` | 출장(철도) 탄소 산정 도구 6개 |
@@ -240,7 +239,7 @@ flowchart LR
 | `.claude/` | Claude 작업 설정(시작 준비 · 올리기 전 검사) |
 
 <sub>폴더를 눌러 들어가면 그 안에 더 자세한 설명이 있는 곳도 있습니다
-(`docs/decisions/` · `docs/activity/` · `docs/activity/meetings/` · `docs/promotion/` ·
+(`docs/decisions/` · `docs/activity/` ·
 `tests/` · `tools/scope3-trip/`).</sub>
 
 ## 어떻게 알리고 있나
@@ -257,9 +256,6 @@ flowchart LR
 데모 링크가 저장소 어디에도 없던 때가 있었습니다 — 사람을 데려와도 그냥 나가는 상태였습니다
 ([`docs/decisions/100-홍보-순서.md`](docs/decisions/100-홍보-순서.md)).
 해외 목록은 **영문 README 가 생기고 나서야** 올릴 수 있었습니다. 영어 설명이 없는 저장소는 자격이 안 됩니다.
-
-어디에 무엇을 올렸고 반응이 어땠는지는 [`docs/promotion/`](docs/promotion/) 에 날짜별로 남깁니다.
-**반응이 없었던 것도 적습니다** — 어디가 안 통했는지가 다음 판단의 근거입니다.
 
 ## 누가 쓸 수 있나
 
@@ -371,7 +367,7 @@ js/main.js      탭 이벤트 · boot()  ← 반드시 마지막에 로드
 - [`AUDIT.md`](docs/AUDIT.md) — 코드 구조 점검 기록
 - [`DESIGN-REVIEW.md`](docs/DESIGN-REVIEW.md) — 디자인 시스템 결정 사항
 
-(협업 규칙·결정 기록·회의록은 위 [어떻게 만들었나](#어떻게-만들었나) 참고)
+(협업 규칙·결정 기록은 위 [어떻게 만들었나](#어떻게-만들었나) 참고)
 
 </details>
 
