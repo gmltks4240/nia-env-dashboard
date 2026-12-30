@@ -283,13 +283,13 @@ The app itself has a **"sources · where to check"** panel per category. In shor
 Three students, in the open. **Leaving a record of the reasoning counts as much as the
 code**, so:
 
-- **Everything goes through a PR.** No direct pushes to `main`. Commit messages and PR
+- **Changes went through PRs during the semester.** Commit messages and PR
   bodies explain *why*, and say what was tried and abandoned
 - **Hard-to-reverse decisions land in [`docs/decisions/`](docs/decisions/)** — the
   situation, the options considered, the reason, and what we accept by choosing it
 - **Meetings in [`docs/activity/meetings/`](docs/activity/meetings/)**, and a development journal
   generated weekly during the semester in [`docs/activity/`](docs/activity/)
-- **Thirteen test suites run on every PR** — design tokens, keyboard accessibility,
+- **Thirteen test suites run on every push to `main`** — design tokens, keyboard accessibility,
   calculation correctness, CSV export, cache busting, and more
 
 The decision records are in Korean, but they are the most honest part of this
