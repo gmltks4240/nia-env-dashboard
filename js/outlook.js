@@ -645,34 +645,20 @@
     cmp:  [['h-sec-sum', '핵심 성과'], ['h-sec-why', '증감 요인'], ['h-sec-trend', '지표 추이'], ['h-sec-mon', '월별 패턴'], ['h-sec-mix', '배출 구성'], ['h-sec-tbl', '표']],
     year: [['y-sec-ghg', '온실가스'], ['y-sec-target', '목표'], ['y-sec-usage', '사용량'], ['y-sec-charts', '월별 그래프'], ['h-year-details', '거점별 표']],
   };
-  /* 한 번에 한 구역만 — 여섯 구역을 다 쌓으면 2,979px 라 아래쪽(배출 구성·표)은 잘 안 본다.
-     전망 탭에서 쓴 방법(결정 152)과 같다. 칩이 이미 있어 '이동' 이 '전환' 으로 바뀌었을 뿐이고,
-     구역도 내용도 순서도 그대로다. 보기(연도별 비교 · 그 해 자세히)마다 따로 기억한다. */
-  const hSecOf = { cmp: 'h-sec-sum', year: 'y-sec-ghg' };
-  const histSections = () => H_TOC[histView].map(([id]) => id).filter(id => $(id) && !$(id).hidden);
-  function showHistSection(id, scroll) {
-    const list = histSections();
-    if (!list.length) return;
-    if (!list.includes(id)) id = list[0];
-    hSecOf[histView] = id;
-    list.forEach(sid => $(sid).classList.toggle('h-off', sid !== id));
-    [...$('h-toc').querySelectorAll('a[data-to]')].forEach(a => a.classList.toggle('on', a.dataset.to === id));
-    // 숨어 있는 동안 그려진 그래프는 크기가 0 이다 — 보이게 된 것만 다시 잰다
-    // (window 에 resize 를 쏘면 main.js 의 listener 를 타고 되돌아와 고리가 된다 — 결정 152)
-    requestAnimationFrame(() => {
-      if (!window.Chart) return;
-      Object.values(Chart.instances || {}).forEach(c => {
-        try { if (c.canvas?.offsetParent) c.resize(); } catch { /* 지워진 그래프는 건너뜀 */ }
-      });
-    });
-    if (scroll) $('h-bar')?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
-  }
+  /* 2026-12-30: '한 번에 한 구역' 을 되돌렸다(157). 길이는 줄었지만 휠로 훑을 수가 없어
+     올해 현황과 움직임이 달라졌다 — 같은 모양의 칩이 한쪽에서는 이동, 다른 쪽에서는 전환이었다.
+     올해 현황·목표·로드맵과 같게 '이동' 으로 통일하고, 스크롤하면 지금 구역을 칩에 표시한다. */
   function renderHistToc() {
     $('h-toc').innerHTML = H_TOC[histView].filter(([id]) => $(id) && !$(id).hidden)
       .map(([id, t]) => `<a href="#${id}" data-to="${id}">${t}</a>`).join('');
-    showHistSection(hSecOf[histView]);
+    histTocSpy();
   }
-  window.histGoSection = id => showHistSection(id, true);
+  window.histGoSection = id => {
+    const el = $(id); if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true;
+    el.closest('details')?.setAttribute('open', '');
+    el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+  };
   // 붙는 탭 줄·실적 조회 막대의 높이 → CSS 변수: --nav-h = 막대가 붙을 위치 · --h-stick = 구역으로 이동할 때 가리지 않을 여백
   //  (휴대폰에서는 막대가 붙지 않으므로 탭 줄 높이만)
   function syncStick() {
@@ -779,7 +765,6 @@
   // 다른 화면에서 data-scroll 로 전망의 한 구역을 가리킬 때도 그 구역으로 전환한다
   window.outlookGoSection = id => showOutlookSection(id, true);
   function histTocSpy() {
-    if (true) return;   // 한 번에 한 구역만 보이므로 스크롤 추적은 쓰지 않는다 (호출부는 그대로 둔다)
     const links = [...$('h-toc').querySelectorAll('a[data-to]')];
     if (!links.length || !$('tab-history').classList.contains('active')) return;
     const line = stickPx() + 8;
