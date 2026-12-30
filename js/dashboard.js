@@ -852,9 +852,10 @@
     $$('wt-na').hidden = hasV; $$('wt-n-a').hidden = !hasV; $$('wt-n-p').hidden = !(hasV && est != null);
     $$('wt-n-ak').textContent = isCur ? '누적' : `${yS} 실적`;
     $$('k-wt-act').textContent = hasV ? fq(act ?? 0) : '—'; $$('k-wt-est').textContent = est != null ? fq(est) : '—';
+    const orgT = rm ? null : waste50Of(yr);   // 기관 로드맵 총발생량 — 막대에 눈금만 (판정 안 함)
     famChart($$('wt-chart'), { mode: 'stack', act: act ?? 0, est, col,
-      ticks: [tgt != null && { k: 'goal', x: tgt, n: '목표' }, ref && { k: 'base', x: ref.x, n: yrShort(ref.y) }].filter(Boolean),
-      aria: `${isCur ? '누적' : `${yS} 실적`} ${fq(act ?? 0)}t${est != null ? ` · 연말 예측 ${fq(est)}t` : ''}${tgt != null ? ` · 목표 ${fq(tgt)}t` : ''}${ref ? ` · ${yrShort(ref.y)} ${fq(ref.x)}t` : ''}` });
+      ticks: [(tgt ?? orgT) != null && { k: 'goal', x: tgt ?? orgT, n: '목표' }, ref && { k: 'base', x: ref.x, n: yrShort(ref.y) }].filter(Boolean),
+      aria: `${isCur ? '누적' : `${yS} 실적`} ${fq(act ?? 0)}t${est != null ? ` · 연말 예측 ${fq(est)}t` : ''}${(tgt ?? orgT) != null ? ` · 목표 ${fq(tgt ?? orgT)}t` : ''}${ref ? ` · ${yrShort(ref.y)} ${fq(ref.x)}t` : ''}` });
     // 열쇠: ■ 26년 목표 5.951t ▼5.0% · ■ 25년 6.264t (기준연도 또는 전년)
     $$('k-wt-year').textContent = '목표';
     $$('k-wt-target').textContent = tgt != null ? fq(tgt) : '—';
@@ -865,7 +866,6 @@
     if (ref) { $$('wt-base-k').textContent = yrShort(ref.y); $$('wt-base-v').textContent = fq(ref.x);
                $$('wt-k-base').title = ref.base ? `기준연도(${yrShort(ref.y)}) 발생량` : `${yrShort(ref.y)} 발생량 (참고 — 감축 목표가 없어 전년과 견줌)`; }
     // 목표가 없는 경우의 안내 (아래 한 줄)
-    const orgT = rm ? null : waste50Of(yr);   // 기관 로드맵 총발생량 — 보여만 줌
     if (orgT != null) { $$('wt-k-goal').hidden = false; $$('k-wt-year').textContent = '기관 전체 목표'; $$('k-wt-target').textContent = fq(orgT); }
     const noTgt = orgT != null ? W50_WHY : !rm && W50.length ? `${yS} 목표 없음 · 기관 로드맵은 25년부터` : !rm ? '감축 로드맵 미설정' + forAdmin(' · 데이터 관리 → 연도 마감·로드맵에서 정하세요')
       : !isCur && yr === rm.baseYear ? `${yS}${josa(yS, '은', '는')} 기준연도${rm.baseTon != null ? ` · ${fq(rm.baseTon)}t` : ''}`
