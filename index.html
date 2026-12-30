@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=6aef916b30">
+<link rel="stylesheet" href="css/app.css?v=3013574ac4">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -807,14 +807,18 @@
           <span class="fold-ic" aria-hidden="true"></span>
         </summary>
         <div class="rm-track" id="h-rm-miles"></div>
-        <div class="rm-panels">
-          <div>
-            <div class="rm-h4-row"><h4 class="rm-h4">2030 중기 · 연도별 실적과 목표</h4><span class="rm-rng" id="h-rng-mid" role="group" aria-label="2030 중기 그래프 표시 기간"></span></div>
+        <div class="mini-seg rm-view" role="group" aria-label="온실가스 로드맵 보기 기간">
+          <button type="button" data-view="mid" aria-pressed="true">2030 중기</button>
+          <button type="button" data-view="long" aria-pressed="false">2050 장기</button>
+        </div>
+        <div class="rm-panels rm-one">
+          <div data-view="mid">
+            <div class="rm-h4-row"><h4 class="rm-h4">연도별 실적과 목표</h4><span class="rm-rng" id="h-rng-mid" role="group" aria-label="2030 중기 그래프 표시 기간"></span></div>
             <div class="chart-box"><canvas id="h-chart-path"></canvas></div>
             <div id="h-cp-empty" class="chart-empty" hidden>데이터가 없습니다</div>
           </div>
-          <div>
-            <div class="rm-h4-row"><h4 class="rm-h4">2050 장기 · 감축 경로</h4><span class="rm-rng" id="h-rng-long" role="group" aria-label="2050 장기 그래프 표시 기간"></span></div>
+          <div data-view="long" hidden>
+            <div class="rm-h4-row"><h4 class="rm-h4">50년까지의 감축 경로</h4><span class="rm-rng" id="h-rng-long" role="group" aria-label="2050 장기 그래프 표시 기간"></span></div>
             <div class="chart-box"><canvas id="h-chart-path50"></canvas></div>
             <div id="h-cp50-empty" class="chart-empty" hidden>데이터가 없습니다</div>
           </div>
@@ -829,14 +833,18 @@
           <span class="fold-ic" aria-hidden="true"></span>
         </summary>
         <div class="rm-track" id="h-re-miles"></div>
-        <div class="rm-panels">
-          <div>
-            <h4 class="rm-h4">2030 중기 · 연도별 이행률과 정부 목표</h4>
+        <div class="mini-seg rm-view" role="group" aria-label="RE100 로드맵 보기 기간">
+          <button type="button" data-view="mid" aria-pressed="true">2030 중기</button>
+          <button type="button" data-view="long" aria-pressed="false">2050 장기</button>
+        </div>
+        <div class="rm-panels rm-one">
+          <div data-view="mid">
+            <h4 class="rm-h4">연도별 이행률과 정부 목표</h4>
             <div class="chart-box"><canvas id="h-chart-re-path"></canvas></div>
             <div id="h-cre-empty" class="chart-empty" hidden>재생에너지 입력이 없어요</div>
           </div>
-          <div>
-            <h4 class="rm-h4">2050 장기 · 이행 경로 (50년 100%)</h4>
+          <div data-view="long" hidden>
+            <h4 class="rm-h4">50년 100%까지의 이행 경로</h4>
             <div class="chart-box"><canvas id="h-chart-re-path50"></canvas></div>
             <div id="h-cre50-empty" class="chart-empty" hidden>데이터가 없습니다</div>
           </div>
@@ -1709,7 +1717,7 @@
 <script src="js/charts.js?v=6b00ed8458"></script>
 <script src="js/dashboard.js?v=13749a8234"></script>
 <script src="js/home.js?v=9a8a0732ff"></script>
-<script src="js/outlook.js?v=baa87c3661"></script>
+<script src="js/outlook.js?v=42d31907a5"></script>
 <script src="js/input.js?v=3ba3fd15bd"></script>
 <script src="js/manage.js?v=b069730e94"></script>
 <!-- Scope 3 출장: 데이터 → 엔진 → 화면 순서 -->
