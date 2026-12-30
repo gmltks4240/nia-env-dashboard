@@ -1212,6 +1212,12 @@
 
   /* ── 로그인 · 회원가입 · 로그아웃 · 비밀번호 ───────────── */
   $('auth-logo').src = document.querySelector('.loading-mascot')?.src || document.querySelector('#loading img')?.src || '';
+  // 비밀번호를 잊었을 때: 무엇을 해야 하는지 그 자리에서 펴 보여 준다
+  $('li-forgot').addEventListener('click', e => {
+    e.preventDefault();
+    const n = $('li-forgot-note'); n.hidden = !n.hidden;
+    $('li-forgot').setAttribute('aria-expanded', String(!n.hidden));
+  });
   $('at-login').addEventListener('click', () => setAuthTab('login'));
   $('at-signup').addEventListener('click', () => setAuthTab('signup'));
   document.querySelectorAll('[data-auth-tab]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); setAuthTab(a.dataset.authTab); $('su-name').focus(); }));

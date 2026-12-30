@@ -34,7 +34,7 @@
 <script src="vendor/anime.min.js"></script>
 <script>window.anime || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"><\/script>');</script>
 <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');</script>
-<link rel="stylesheet" href="css/app.css?v=817c02c8d2">
+<link rel="stylesheet" href="css/app.css?v=c7044530c3">
 </head>
 <body>
 <!-- 선 아이콘 모음 (currentColor · 굵기 1.8) -->
@@ -88,9 +88,11 @@
     <form id="f-login" class="auth-form" novalidate>
       <label>이메일<input id="li-email" type="email" autocomplete="username" inputmode="email"></label>
       <label>비밀번호<input id="li-pw" type="password" autocomplete="current-password"></label>
+      <p class="auth-forgot"><a href="#" id="li-forgot" aria-expanded="false" aria-controls="li-forgot-note">비밀번호를 잊으셨나요?</a></p>
+      <p class="auth-help" id="li-forgot-note" hidden>관리자에게 <b>비밀번호 초기화</b>를 요청하세요 · 관리자가 임시 비밀번호를 발급해 전해 드립니다 (받은 뒤 오른쪽 위 내 이름 → 비밀번호 바꾸기 에서 바꾸면 돼요)</p>
       <p class="auth-err" id="li-err" role="alert"></p>
       <button class="btn-primary auth-submit" type="submit" id="li-btn">로그인</button>
-      <p class="auth-note">현황을 보기만 할 때는 로그인하지 않아도 돼요 · 입력·수정은 <a href="#" data-auth-tab="signup">회원가입</a> 뒤 관리자 승인을 받으면 할 수 있어요 · 비밀번호를 잊었으면 관리자에게 문의하세요</p>
+      <p class="auth-note">현황을 보기만 할 때는 로그인하지 않아도 돼요 · 입력·수정은 <a href="#" data-auth-tab="signup">회원가입</a> 뒤 관리자 승인을 받으면 할 수 있어요</p>
     </form>
     <form id="f-signup" class="auth-form" novalidate hidden>
       <div class="auth-row">
@@ -1753,6 +1755,6 @@
 <script src="js/trip-data.js?v=a75097f19d"></script>
 <script src="js/trip-engine.js?v=dcfbac51a4"></script>
 <script src="js/trip-ui.js?v=bc82952e63"></script>
-<script src="js/main.js?v=6556840ed9"></script>
+<script src="js/main.js?v=2b94bb44ef"></script>
 </body>
 </html>
