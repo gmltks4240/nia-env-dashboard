@@ -316,23 +316,32 @@ button.sb-btn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .chart-sel{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .chart-hd .hd-note{font-size:11px;color:var(--muted)}
 .chart-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
-/* 감축 로드맵: 이정표 + 2030·2050 두 그래프 */
-.rm-track{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:2px 0 18px}
-.rm-ms{flex:1 1 140px;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2)}
-.rm-ms .rm-k{font-size:11px;font-weight:500;color:var(--muted)}
-.rm-ms b{font-family:var(--fdata);font-size:16px;color:var(--text)}
-.rm-ms .rm-sub{font-size:11px;color:var(--text2)}
-.rm-ms .rm-sub2{font-size:11px;font-weight:500;color:var(--accent)}
-.rm-ms .rm-sub2.good{color:var(--green)}
-.rm-ms .rm-sub2.bad{color:var(--red)}
-.rm-ms.now{border-color:var(--green)}
-.rm-ms.over{border-color:var(--red)}
-.rm-ms.goal{border-color:color-mix(in srgb,var(--teal) 55%,var(--border))}
-.rm-ms.goal.amber{border-color:color-mix(in srgb,var(--amber) 55%,var(--border))}
-.rm-ms .rm-law{font-size:11px;font-weight:500;color:var(--amber)}
-.rm-ms .rm-law.tent{color:color-mix(in srgb,var(--amber) 55%,var(--muted))}
-.rm-ms .rm-law.warn{font-style:normal;color:var(--amber)}
-.rm-arrow{align-self:center;color:var(--muted);font-size:13px}
+/* 감축 로드맵 이정표 — 한 줄 타임라인 (상자 5장이 줄바꿈되어 카드의 37%를 먹었다)
+   한 칸 = 연도 · 값(반올림) · 한마디 · 누르면 아래 띠에 정확한 값과 설명 */
+.rm-track{margin:2px 0 14px}
+.rm-line{display:flex;align-items:flex-end;gap:2px;padding:8px 6px;border:1px solid var(--border);border-radius:8px;background:var(--surface2)}
+.rm-pt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;align-items:center;
+  padding:6px 2px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;text-align:center}
+.rm-pt:hover{border-color:var(--border2)}
+.rm-pt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rm-pt .rp-k{font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+.rm-pt b{font-family:var(--fdata);font-size:16px;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rm-pt .rp-t{font-size:11px;font-weight:500;color:var(--accent);white-space:nowrap}
+.rm-pt .rp-t.good{color:var(--green)}
+.rm-pt .rp-t.bad{color:var(--red)}
+.rm-pt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.rm-pt.now.on{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
+.rm-pt.over.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.rp-ar{align-self:center;color:var(--muted);font-size:11px;padding-bottom:2px}
+.rm-det{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:8px;padding:10px 12px;
+  border:1px solid var(--border);border-left:2px solid var(--accent);border-radius:8px;background:var(--surface2)}
+.rm-det .rd-k{font-size:12px;font-weight:500;color:var(--muted)}
+.rm-det b{font-family:var(--fdata);font-size:16px;color:var(--text)}
+.rm-det .rd-s{font-size:12px;color:var(--text2)}
+.rm-det .rd-s.good{color:var(--green)}
+.rm-det .rd-s.bad{color:var(--red)}
+.rm-det .rm-law{font-size:12px;font-weight:500;color:var(--amber)}
+.rm-det .rm-law.tent{color:color-mix(in srgb,var(--amber) 55%,var(--muted))}
 .rm-panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 /* 중기·장기를 한 번에 하나만 (단추로 바꿈) — 둘을 나란히 놓으면 카드 하나가 화면을 다 먹었다 */
 /* 온실가스·RE100 로드맵 카드를 좌우로 (중기·장기를 단추로 바꾼 자리에 카드를 나란히 놓는다) */
@@ -511,7 +520,7 @@ button.o-fit:focus-visible{outline:2px solid var(--vio);outline-offset:2px}
 .rm-rng select{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:2px 4px;font-size:12px;color:var(--text);font-family:var(--font)}
 .rm-rng button{font-size:11px;color:var(--accent);padding:2px 6px;border-radius:6px}
 .rm-rng button:hover{background:var(--surface2)}
-@media(max-width:1023px){.rm-panels{grid-template-columns:minmax(0,1fr)}.rm-arrow{display:none}.rm-ms{flex-basis:45%}}
+@media(max-width:1023px){.rm-panels{grid-template-columns:minmax(0,1fr)}}
 .tab-nav-inner{overflow-x:auto;scrollbar-width:none}
 .tab-nav-inner::-webkit-scrollbar{display:none}
 .chart-sel select{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--text)}
@@ -714,7 +723,7 @@ button.st:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 :is(#sec-ghg,#y-sec-ghg) .kpi-label small{font-size:11px;font-weight:500;color:var(--muted)}
 .dec{font-size:.62em;font-weight:600;letter-spacing:0;color:var(--text2)}
 .kpi-h .dec{font-size:.7em}
-.rm-ms b .dec{font-size:.8em}
+.rm-pt b .dec,.rm-det b .dec{font-size:.8em}
 .sec-unit{text-align:right;font-size:12px;font-weight:500;color:var(--muted);margin:-6px 2px 6px}
 :is(#sec-ghg,#y-sec-ghg) .kpi-row .kpi-value{font-size:24px}
 #sec-ghg .kpi-grid-lead>.kpi-total .kpi-row .kpi-value{font-size:32px}   /* 넷 중 대표 숫자 */
@@ -798,7 +807,7 @@ table.main-tbl.gs-tbl tr:hover td:first-child{background:var(--surface2)}
 #rmap-wt-details{margin-top:4px}
 #tab-roadmap .rm-card{margin-bottom:20px}
 /* 온실가스 감축 로드맵: 위쪽 이정표와 아래 그래프 사이를 조금 띄움 */
-#h-rm-card .rm-track{margin-bottom:32px}
+#h-rm-card .rm-track{margin-bottom:22px}
 #h-rm-card .rm-panels{padding-top:4px}
 /* 실적 조회: 구역 사이를 넉넉히 띄움 */
 #h-cmp-view>.kpi-section{margin-bottom:44px}
@@ -2845,12 +2854,19 @@ html.is-demo #demo-note { display: none !important; }
 .read-chart-summary strong.good{color:var(--green)}
 .read-chart-summary strong.bad{color:var(--red)}
 .read-chart-summary p{flex:1 0 100%;margin:0}
-#tab-roadmap .rm-track{gap:8px}
-#tab-roadmap .rm-ms{padding:14px;gap:4px}
-#tab-roadmap .rm-ms .rm-k{font-size:13px}
-#tab-roadmap .rm-ms b{font-size:24px;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-#tab-roadmap .rm-ms .rm-sub,#tab-roadmap .rm-ms .rm-law{font-size:12px}
-#tab-roadmap .rm-ms .rm-sub2{font-size:13px;line-height:1.5;padding-top:6px;border-top:1px solid var(--border);word-break:keep-all}
+#tab-roadmap .rm-pt{padding:8px 2px}
+#tab-roadmap .rm-pt .rp-k{font-size:12px}
+#tab-roadmap .rm-pt b{font-size:20px;line-height:1.3}
+#tab-roadmap .rm-pt .rp-t{font-size:12px}
+#tab-roadmap .rm-det b{font-size:18px}
+/* 좁은 화면: 연도 글씨가 줄바꿈되지 않게 값만 남긴다 */
+/* 휴대폰: 다섯 칸을 한 줄에 넣으면 숫자가 붙는다 — 3칸씩 두 줄 격자로 */
+@media(max-width:640px){
+  .rm-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:start}
+  .rm-pt b{font-size:14px}.rm-pt .rp-k,.rm-pt .rp-t{font-size:11px}
+  .rp-ar{display:none}
+  .rm-det{gap:2px 10px}
+}
 @media(max-width:480px){#tab-roadmap .rm-ms{padding:10px;flex-basis:40%}#tab-roadmap .rm-ms b{font-size:20px}.read-chart-summary strong{font-size:16px}}
 /* ── 전망: 한 번에 한 구역만 ────────────────────────────────────────
    일곱 구역을 다 쌓으면 8,000px 가 넘어 아래쪽은 아무도 보지 않는다.
@@ -2889,6 +2905,7 @@ body.printing .fold-sec>summary::after{content:''!important;border:0;padding:0} 
 body.printing .nia-logo{filter:brightness(0)}   /* 흰 로고는 흰 종이에서 안 보인다 */
 body.printing #tab-outlook .o-off{display:block!important}   /* 전망 탭은 한 번에 한 구역 — 종이에는 모두 */
 body.printing .rm-panels>[data-view]{display:block!important}
+body.printing .rm-pt.on{background:none;border-color:var(--border2)}
 body.printing .rm-panels.rm-one{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 body.printing :is(.kpi-section,.chart-card,.home-sec,.card,.kpi-card,.hist-details,.fold-sec){break-inside:avoid}
 body.printing :is(.tab-panel,.rm-pair){break-inside:auto}

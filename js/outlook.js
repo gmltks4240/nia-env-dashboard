@@ -1794,20 +1794,25 @@
   function renderReMilestones(boxId, peekId, y, site, pred) {
     const isPred = pred != null, yy0 = isPred ? new Date().getFullYear() : +y, v = isPred ? pred : reOfYear(y, site);
     const g = reGoalOf(yy0), yS = yrShort(yy0), what = isPred ? '연말 예측' : '실적';
-    const box = (cls, k, val, sub, extra = '', tone = '') => `<div class="rm-ms ${cls}"><span class="rm-k">${k}</span><b>${val}</b>` +
-      `<span class="rm-sub">${sub}</span>${extra ? `<span class="rm-sub2 ${tone}">${extra}</span>` : ''}</div>`;
+    const box = (cls, k, short, val, note, sub, extra = '', tone = '') =>
+      ({ cls, key: k, short, val, valFull: val, note, sub, extra, tone });
     const ok = v != null && g != null && v >= g;
-    const ms = [box(v == null ? 'base' : g == null ? 'now' : ok ? 'now' : 'over', `${yS} ${what}`, v == null ? '—' : `${fmt(v, 1)}%`,
+    const ms = [box(v == null ? 'base' : g == null ? 'now' : ok ? 'now' : 'over', `${yS} ${what}`,
+      `${yS} ${isPred ? '예측' : '실적'}`, v == null ? '—' : `${fmt(v, 1)}%`,
+      v == null || g == null ? '' : ok ? '✓ 목표 달성' : `✗ ${fmt(g - v, 1)}%p 부족`,
       g == null ? `정부 이행 목표는 ${yrShort(RE_FIRST)}부터` : `${yS} 정부 목표 ${g}%`,
       v == null ? '-' : g == null ? '' : ok ? `✓ 목표 달성${isPred ? ' 전망' : ''}` : `✗ 목표까지 ${fmt(g - v, 1)}%p${isPred ? ' (전망)' : ''}`,
       v == null || g == null ? '' : ok ? 'good' : 'bad')];
+    ms[0].cur = true;
     const next = Object.keys(RE_GOAL).map(Number).sort((a, b) => a - b).find(gy => gy > yy0);
     [next, 2030, 2050].filter((gy, i, a) => gy && gy > yy0 && a.indexOf(gy) === i).forEach(gy => {
       const need = v != null ? RE_GOAL[gy] - v : null;
-      ms.push(box('goal amber', `${gy}년 목표`, `${RE_GOAL[gy]}%`, gy === 2050 ? 'RE100 완전 이행' : '정부 기준 이행 목표',
+      ms.push(box('goal amber', `${gy}년 목표`, `${yrShort(gy)} 목표`, `${RE_GOAL[gy]}%`,
+        need == null ? '' : need > 0 ? `+${fmt(need, 1)}%p` : '이미 달성',
+        gy === 2050 ? 'RE100 완전 이행' : '정부 기준 이행 목표',
         need == null ? '' : need > 0 ? `${yS} ${what} 대비 ${fmt(need, 1)}%p 추가 확보 필요` : `${yS} ${what}이 이미 목표 이상`));
     });
-    $(boxId).innerHTML = ms.join('<span class="rm-arrow" aria-hidden="true">→</span>');
+    renderMsTimeline(boxId, ms);
     if (!peekId || !$(peekId)) return;
     $(peekId).innerHTML = (v == null ? `${yS} -` : `${yS} ${what} <b>${fmt(v, 1)}%</b>` +
       (g == null ? ` · 정부 목표는 ${yrShort(RE_FIRST)}부터` : ok ? ` · <span class="good">✓ 목표 ${g}% 달성${isPred ? ' 전망' : ''}</span>`
@@ -1934,26 +1939,63 @@
       }).join('') + '</ol>' +
       `<div class="srow-tot"><span>${SITES.length}개 거점 합계</span><b>${fu(tot, o.unitFull)}</b><span>${o.unitFull}</span>${o.py ? dl(tot, ptot) : ''}</div>`;
   }
+  /* 이정표 — 한 줄 타임라인 (2026-12-30)
+     상자 다섯 장(각 202px)이 줄바꿈되어 카드 세로의 37%(392px)를 먹었다. 로드맵은
+     '지금에서 50년까지 어떻게 가는가' 를 보는 화면이라 다섯 값을 동시에 봐야 해서,
+     기간 단추로 셋만 남기는 대신 한 줄로 눕히고 자세한 설명만 아래 띠 한 줄로 뺐다.
+     한 칸 = 연도 · 값(반올림) · 한마디. 누르면 그 칸의 정확한 값과 설명이 띠에 나온다. */
+  const msPick = {};   // 카드마다 어느 칸을 보고 있었는지 (h-rm-miles · h-re-miles)
+  function renderMsTimeline(boxId, items) {
+    const box = $(boxId); if (!box || !items.length) return;
+    const cur = Math.max(items.findIndex(m => m.cur), 0);   // 기본은 올해 칸 (온실가스는 둘째, RE100 은 첫째)
+    const pick = Math.min(msPick[boxId] ?? cur, items.length - 1);
+    msPick[boxId] = pick;
+    box.innerHTML = '<div class="rm-line">' + items.map((m, i) =>
+      `<button type="button" class="rm-pt ${m.cls}${i === pick ? ' on' : ''}" data-i="${i}" aria-pressed="${i === pick}">` +
+      `<span class="rp-k">${m.short}</span><b>${m.val}</b>` +
+      `<span class="rp-t ${m.tone || ''}">${m.note || ''}</span></button>`).join('<span class="rp-ar" aria-hidden="true">→</span>') +
+      '</div><div class="rm-det" role="status"></div>';
+    const det = box.querySelector('.rm-det');
+    const paint = () => { const m = items[msPick[boxId]];
+      det.innerHTML = `<span class="rd-k">${m.key}</span><b>${m.valFull}</b>` +
+        (m.sub ? `<span class="rd-s">${m.sub}</span>` : '') +
+        (m.extra ? `<span class="rd-s ${m.tone || ''}">${m.extra}</span>` : '') + (m.tail || ''); };
+    paint();
+    box.querySelectorAll('.rm-pt').forEach(b => b.addEventListener('click', () => {
+      msPick[boxId] = +b.dataset.i;
+      box.querySelectorAll('.rm-pt').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      paint();
+    }));
+  }
   // 감축 로드맵 이정표: 기준배출량 → 기준 연도 실적(또는 올해 연말 예측) → 2030·2040·2050 목표 (2030까지 얼마나 남았는지 함께)
   function renderRoadmapMilestones(boxId, y, pred, peekId) {
     const isPred = pred != null, yy0 = isPred ? new Date().getFullYear() : +y, v = isPred ? pred : dgbOf(y);
     const t = ROADMAP[yy0]?.target, b = baseOf(yy0), what = isPred ? '예측' : '실적';
-    const box = (cls, k, val, sub, extra = '', tone = '', tail = '') => `<div class="rm-ms ${cls}"><span class="rm-k">${k}</span><b>${val}</b>` +
-      `<span class="rm-sub">${sub}</span>${extra ? `<span class="rm-sub2 ${tone}">${extra}</span>` : ''}${tail}</div>`;
+    const box = (cls, k, short, val, valFull, note, sub, extra = '', tone = '', tail = '') =>
+      ({ cls, key: k, short, val, valFull, note, sub, extra, tone, tail });
     // 목표 상자 아래 법적 목표 (31년~ 미확정 참고값) · 자체 목표가 법적 목표보다 많으면 ⚠
     const lawLine = (yy, own) => { const l = lawOf(yy); if (!l) return '';
       return `<span class="rm-law${l.tent ? ' tent' : ''}">법적 ${fg(l.t)}t${l.tent ? ' (미확정)' : ''}</span>` +
         (own > l.t + 1e-9 ? `<span class="rm-law warn">⚠ 법적보다 ${fg(own - l.t)}t 많음</span>` : ''); };
-    const ms = [box('base', `${yrShort(yy0)} 기준배출량`, b ? `${fg(b)}t` : '—', '그 해 적용값 · 감축의 출발점')];
-    if (v > 0) ms.push(box(t && v > t ? 'over' : 'now', `${yrShort(yy0)} ${isPred ? '연말 예측' : '실적'}`, `${fg(v)}t`, !b ? '기준배출량 없음' : `기준 대비 ${v <= b ? '▼' : '▲'}${fmt(Math.abs(b - v) / b * 100, 1)}%`,
-      !t ? '' : v <= t ? `✓ 목표(${fg(t)}t) 달성${isPred ? ' 전망' : ''}` : `✗ 목표보다 ${fg(v - t)}t ${isPred ? '많을 전망' : '많음'}`, !t ? '' : v <= t ? 'good' : 'bad'));
+    const ms = [box('base', `${yrShort(yy0)} 기준배출량`, `${yrShort(yy0)} 기준`, b ? `${fmt(b, 0)}t` : '—', b ? `${fg(b)}t` : '—',
+      '출발점', '그 해 적용값 · 감축의 출발점')];
+    if (v > 0) ms.push(box(t && v > t ? 'over' : 'now', `${yrShort(yy0)} ${isPred ? '연말 예측' : '실적'}`,
+      `${yrShort(yy0)} ${isPred ? '예측' : '실적'}`, `${fmt(v, 0)}t`, `${fg(v)}t`,
+      !t ? '' : v <= t ? '✓ 목표 달성' : '✗ 목표 초과',
+      !b ? '기준배출량 없음' : `기준 대비 ${v <= b ? '▼' : '▲'}${fmt(Math.abs(b - v) / b * 100, 1)}%`,
+      !t ? '' : v <= t ? `✓ 목표(${fg(t)}t) 달성${isPred ? ' 전망' : ''}` : `✗ 목표보다 ${fg(v - t)}t ${isPred ? '많을 전망' : '많음'}`,
+      !t ? '' : v <= t ? 'good' : 'bad'));
+    if (ms.length > 1) ms[ms.length - 1].cur = true;
     [2030, 2040, 2050].forEach(yy => {
       const r = ROADMAP[yy]; if (!r) return;
       const need = yy > yy0 && v > 0 ? v - r.target : null;
-      ms.push(box('goal', `${yy}년 목표`, `${fg(r.target)}t`, `기준 대비 ▼${fmt(ownRate(yy), 1)}%`,
-        need == null ? '' : need > 0 ? `${yrShort(yy0)} ${what} 대비 ${fg(need)}톤 추가 감축 필요` : `${yrShort(yy0)} ${what}이 이미 목표 이하`, '', lawLine(yy, r.target)));
+      ms.push(box('goal', `${yy}년 목표`, `${yrShort(yy)} 목표`, `${fmt(r.target, 0)}t`, `${fg(r.target)}t`,
+        need == null ? '' : need > 0 ? `−${fmt(need, 0)}t` : '이미 달성',
+        `기준 대비 ▼${fmt(ownRate(yy), 1)}%`,
+        need == null ? '' : need > 0 ? `${yrShort(yy0)} ${what} 대비 ${fg(need)}톤 추가 감축 필요` : `${yrShort(yy0)} ${what}이 이미 목표 이하`,
+        '', lawLine(yy, r.target)));
     });
-    $(boxId).innerHTML = ms.join('<span class="rm-arrow" aria-hidden="true">→</span>');
+    renderMsTimeline(boxId, ms);
     // 접었을 때 머리글에 보이는 한 줄 요약
     if (!peekId || !$(peekId)) return;
     const r30 = ROADMAP[2030], goal30 = r30 ? ` · 2030년 목표 <b>${fg(r30.target)}t</b>` : '';
