@@ -477,6 +477,12 @@
     };
     return P.items.filter(t => t.key === key && fits(t.legs)).sort((a, b) => b.n - a.n || b.km - a.km)[0] || null;
   }
+  //  서울 왕복 + 오송 왕복 (2026-12-30 · docs/decisions/099). 할인 없는 운임 네 장의 합일 때만 — 할인까지 풀면 100,000 도 897km 로 맞아 버린다
+  function tripTwoCity(f) {
+    const S = [43100, 43300, 43500, 43800], G = [21800, 21900, 22000, 22100, 22300, 24400, 24800, 24900];
+    for (const a of S) for (const b of S) for (const c of G) for (const d of G) if (a + b + c + d === f) return [a + b, c + d];
+    return null;
+  }
   //  대구–서울 특실 왕복 (2026-12-30 · docs/decisions/099). SRT 특실 = 일반실 × 1.45(100원 반올림) — 통합 운임표의 37,100→53,800 · 37,500→54,400 과
   //   승차권 53,100(36,600) · 54,200(37,400) 이 모두 맞는다. 11만 원대를 운임÷km당 운임으로 나누면 750km 가 되는데 실제로는 특실 두 장이다.
   //   편도(5만 원대)는 두 구간을 탄 금액과 겹쳐 여기서 다루지 않는다
@@ -894,6 +900,10 @@
       if (!l || hi - Math.min(...kms) > 0.05 * hi) return null;
       return { ...out('B', 'B 같은 도시·금액의 승차권 확인 경로', l.legs, l.km, `${l.basis} · 이 행의 승차권은 아님(같은 도시·금액)`), near: l.id };
     };
+    const twoCity = () => {
+      const t = period === '전' && Number(row.days) >= 2 && [...new Set([...O, ...D])].sort().join('|') === '대구|서울|세종' ? tripTwoCity(f) : null;
+      return t && out('B', 'B 서울·오송 왕복 합으로 추정', 4, 897.4, `동대구↔서울 왕복 ${t[0].toLocaleString('ko-KR')} + 동대구↔오송 왕복 ${t[1].toLocaleString('ko-KR')}로 추정. 286.7×2 + 162×2 = 897.4 — 이 행의 승차권은 아님`);
+    };
     const r0 = base(f);
     //  승차권에서 본 경로가 운임표만 보고 맞춘 조합(B·C)보다 앞선다 — 77,300 은 '광명+서대구' 로 맞춰 두었는데 승차권은 서울+영등포였다
     if (r0.grade !== 'A') { const h = nearHit(); if (h) return h; }
@@ -904,6 +914,9 @@
       const rb = base(f / k, true);
       if (rb.grade === 'D' || rb.legs !== 2 || !/↔|왕복/.test(rb.basis)) continue;
       const days = Number(row.days) >= 1 ? Math.floor(Number(row.days)) : null, n = Math.min(k, days || 1), check = n < k;
+      //  서울과 세종을 함께 간 여러 날 출장은 '할인 왕복 × n' 보다 서울 왕복 + 오송 왕복이 먼저다 — 136,600 을 수서 왕복 2회(할인)로 보았는데
+      //   승차권은 서울 43,500×2 + 오송 24,800×2 였다(2026-12-30 · docs/decisions/099)
+      if (labs && days >= 2 && /할인/.test(rb.basis)) { const t = twoCity(); if (t) return t; }
       //  왕복 n회(n ≥ 2)는 교통비 배수와 출장 일수로 추론한 것이라 가정이다 — 새 A 정의에서는 A 가 될 수 없다(설계서 §4, 2026-11-20 사용자 결정).
       //   그래서 한 번 왕복이 A 로 서 있어도 등급만 B 로 내린다. 거리(2 × n 회분)는 종전 그대로 두고 승격 경로는 사용자 라벨뿐이다.
       const nKey = rb.pair ? `${rb.pair}|${period}|${f}|×${k}` : '';   // 생성 도구가 '왕복 n회' 조합의 반복 횟수를 세는 열쇠
@@ -921,6 +934,8 @@
     const sp = period === '전' && key === '대구|서울' ? tripSpecialPair(f) : null;
     if (sp) return out('B', 'B 특실 운임으로 추정', 2, sp.km, sp.basis);
     //  실제로 나온 경로를 아는데 운임표 자리값을 쓸 까닭이 없다 — 41,800 은 승차권 셋이 270.9~288.9 인데 자리값은 324 였다
+    const tc = labs ? twoCity() : null;
+    if (tc) return tc;
     if (split) return out('D', 'D 추정', split.hi.legs, split.hi.km, `같은 도시·금액의 승차권마다 경로가 달라(${split.lo}~${split.hi.km}km) 확정하지 못함 — 긴 쪽을 자리값으로 둠`);
     const h = labs && period === '전' ? tripPathSeen(key, f) : null;
     if (h) return out('B', 'B 승차권 경로 이력으로 추정', h.legs.length, h.km,
