@@ -115,7 +115,7 @@
   // 목표가 있는 지표 한 줄 — goalSet의 판정 결과(i)를 그대로 씀
   const qFromGoal = (i, num, area, name) => ({
     area, n: name || i.g.k, st: i.st,
-    v: i.j.v != null ? num(i.j.v, i.g.unit, i.g.cu) : null, t: i.j.t != null ? num(i.j.t, i.g.unit, i.g.cu) : null,
+    v: i.j.v != null ? num(i.j.v, i.g.unit, i.g.cu) : null, t: (i.j.t ?? i.j.r) != null ? num(i.j.t ?? i.j.r, i.g.unit, i.g.cu) : null, ref: i.j.r != null,
     nv: i.j.v, nt: i.j.t, up: !i.g.lower,   // 목표 대비 막대용 숫자 (lower = 적을수록 좋음)
     say: i.st === 'na' ? i.why : `${EV_WORD[i.st]}${i.gapTxt ? ` · ${i.gapTxt}` : ''}`, tab: 'roadmap',
   });
@@ -153,7 +153,7 @@
   function renderQual(items, num, curYr) {
     const L = qualList(items, num, curYr);
     const judged = L.filter(q => q.st === 'ok' || q.st === 'no'), nOk = L.filter(q => q.st === 'ok').length;
-    const noGoal = L.filter(q => q.st === 'na').length;
+    const noGoal = L.filter(q => q.st === 'na' && !q.ref).length;
     const pct = judged.length ? nOk / judged.length * 100 : 0;
     const tone = !judged.length ? ' na' : nOk === judged.length ? '' : nOk >= judged.length / 2 ? ' warn' : ' bad';
     $('home-qual-note').textContent = `지표 ${L.length}개` + (noGoal ? ` · ${noGoal}개는 목표 미설정` : '');
@@ -172,7 +172,7 @@
         return `<span class="evq-op">${ai ? '+' : '='}</span>` +
           `<div class="ev-card ${cls}"><div class="ec-k">${a.icon} ${esc(a.n)}` +
           (a.en ? ` <small>${esc(a.en)}</small>` : '') +
-          `<em>${j.length ? `${ok} / ${j.length} 달성` : '목표 미설정'}</em></div>` +
+          `<em>${j.length ? `${ok} / ${j.length} 달성` : qs.some(q => q.ref) ? '목표 있음 · 판정 안 함' : '목표 미설정'}</em></div>` +
           '<ul class="qa-list">' + qs.map(q =>
             `<li class="${q.st}" role="button" tabindex="0" data-go="${q.tab}">` +
             `<span class="qi-k">${esc(q.n)}</span>` +
@@ -363,7 +363,7 @@
       const gapTxt = gap == null ? '' : `${num(gap, g.unit, g.cu).replace('%', '%p')} ${g.lower ? (st === 'ok' ? '여유' : '더 줄여야') : (st === 'ok' ? '여유' : '더 올려야')}` +
         (need > 0 ? ` (${needTxt(need)})` : '');
       return { g, j, st, gap, gapTxt,
-        why: j.st === 'none' ? noneMsg(g, curYr, curYr) : j.st === 'nodata' || j.st === 'fut' ? '예측할 자료가 아직 없어요' : gapTxt };
+        why: j.st === 'ref' ? W50_WHY : j.st === 'none' ? noneMsg(g, curYr, curYr) : j.st === 'nodata' || j.st === 'fut' ? '예측할 자료가 아직 없어요' : gapTxt };
     });
     // 계량 점수 — 올해(연말 예측)가 주, 지난 해(확정 실적)는 참고
     const EV = evalScore(curYr, ghgPred), EVP = evalScore(curYr - 1, null);
@@ -401,7 +401,7 @@
     if (st.late) todo.push({ i: '⚠', t: `올해 입력이 <b>${st.late}칸</b> 비어 있어요`, d: '달마다 넣어야 실적과 예측이 정확해져요', tab: 'input', go: '입력하러 가기', need: 'edit' });
     else if (st.due) todo.push({ i: icn('calendar'), t: `지난달 입력할 차례예요 (<b>${st.due}칸</b>)`, d: '', tab: 'input', go: '입력하러 가기', need: 'edit' });
     items.filter(i => i.st === 'no').forEach(i => todo.push({ i: icn('target'), t: `<b>${esc(i.g.k)}</b> ${EV_WORD.no} · ${esc(i.gapTxt)}`, d: '', tab: 'roadmap', go: '목표 보기' }));
-    items.filter(i => i.j.t == null).forEach(i => todo.push({ i: icn('sliders'), t: `<b>${esc(i.g.k)}</b>가 아직 설정되지 않았어요`, d: esc(i.why), tab: 'manage', go: '설정하러 가기', need: 'admin' }));
+    items.filter(i => i.j.t == null && i.j.r == null).forEach(i => todo.push({ i: icn('sliders'), t: `<b>${esc(i.g.k)}</b>가 아직 설정되지 않았어요`, d: esc(i.why), tab: 'manage', go: '설정하러 가기', need: 'admin' }));
     if (pastOpen.length) todo.push({ i: icn('lock'), t: `<b>${pastOpen.map(yrShort).join('·')}</b>이 아직 마감 전이에요`, d: '마감하면 실적이 바뀌지 않게 잠겨요', tab: 'manage', go: '마감하러 가기', need: 'admin' });
     if (isAdmin() && users.some(u => !u.role && !u.approved_by))
       todo.push({ i: icn('users'), t: `가입 승인을 기다리는 사람이 <b>${users.filter(u => !u.role && !u.approved_by).length}명</b> 있어요`, d: '', tab: 'manage', go: '승인하러 가기', need: 'admin' });

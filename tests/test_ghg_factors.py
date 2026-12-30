@@ -86,6 +86,12 @@ def run():
         ok(r["zero"] == 0 and r["base0"] is None and r["nul"] is None, "자체 목표 0t 는 값으로 받고, 기준배출량 0·빈칸은 버림")
         ok(r["net"] == [32.34, 20, 19.381, 11.505, 5], f"폐기물 순배출량 = 총발생량 − 재활용량 — got {r['net']}")
 
+        test_name("폐기물 목표 표시")
+        p.evaluate("()=>document.querySelector('.tab-btn[data-tab=roadmap]').click()"); p.wait_for_timeout(400)
+        y = p.evaluate("()=>{const t=waste50Of(new Date().getFullYear()); return t==null?null:fq(t)}")
+        card = p.evaluate("()=>[...document.querySelectorAll('#gs-cards .gs-card')].find(c=>c.textContent.includes('폐기물 감축 목표'))?.textContent||''")
+        ok(y is None or (y in card and "판정하지 않아요" in card), f"목표 카드에 기관 로드맵 값과 안내 — got '{card[:120]}'")
+
         # ── 탭 순회 오류 확인 ──
         test_name("탭 순회")
         for tab in ("history", "roadmap", "outlook", "input", "dashboard"):
