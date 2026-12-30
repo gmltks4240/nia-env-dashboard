@@ -865,7 +865,9 @@
     if (ref) { $$('wt-base-k').textContent = yrShort(ref.y); $$('wt-base-v').textContent = fq(ref.x);
                $$('wt-k-base').title = ref.base ? `기준연도(${yrShort(ref.y)}) 발생량` : `${yrShort(ref.y)} 발생량 (참고 — 감축 목표가 없어 전년과 견줌)`; }
     // 목표가 없는 경우의 안내 (아래 한 줄)
-    const noTgt = !rm ? (Object.keys(CONFIG.wasteRoadmap || {}).length ? '봉투 실적과 견줄 목표 없음 · 로드맵은 목표·로드맵 탭에서 봐요' : '감축 로드맵 미설정') + forAdmin(' · 데이터 관리 → 연도 마감·로드맵에서 정하세요')
+    const orgT = rm ? null : waste50Of(yr);   // 기관 로드맵 총발생량 — 보여만 줌
+    if (orgT != null) { $$('wt-k-goal').hidden = false; $$('k-wt-year').textContent = '기관 전체 목표'; $$('k-wt-target').textContent = fq(orgT); }
+    const noTgt = orgT != null ? W50_WHY : !rm && W50.length ? `${yS} 목표 없음 · 기관 로드맵은 25년부터` : !rm ? '감축 로드맵 미설정' + forAdmin(' · 데이터 관리 → 연도 마감·로드맵에서 정하세요')
       : !isCur && yr === rm.baseYear ? `${yS}${josa(yS, '은', '는')} 기준연도${rm.baseTon != null ? ` · ${fq(rm.baseTon)}t` : ''}`
       : +yr < +rm.baseYear ? `기준연도(${yrShort(rm.baseYear)}) 이전이라 목표 없음`
       : rm.baseTon == null ? `기준연도(${rm.baseYear}년) ${siteName} 폐기물 데이터 없음`
@@ -873,7 +875,8 @@
     sub.className = 'kpi-sub tg-msg'; sub.textContent = noTgt; sub.title = '';
     vd.className = 're-verdict'; vd.textContent = ''; vd.title = '';
     if (noTgt) {
-      wCalc({ value: null, empty: noTgt, note: '기준연도 발생량에 연도별 감축률을 적용해 목표를 정해요 · 데이터 관리 → 연도 마감·로드맵',
+      if (orgT != null) wCalc({ value: orgT, note: `${CONFIG.wasteRoadmapNote} · ${W50_WHY}`, src: [{ k: '기관 전체 총발생량 목표', v: `${fq(orgT)}t`, kind: 'fix', from: '2050 폐기물 감축·자원순환 로드맵' }, { k: `${yS} 발생량`, ...S_IN_W }] });
+      else wCalc({ value: null, empty: noTgt, note: '기준연도 발생량에 연도별 감축률을 적용해 목표를 정해요 · 데이터 관리 → 연도 마감·로드맵',
               src: [S_SET('폐기물 감축 로드맵 (기준연도·연도별 감축률)', rm ? `${yrShort(rm.baseYear)} 기준` : '미설정'), { k: `${yS} 발생량`, ...S_IN_W }] });
       return null;
     }
